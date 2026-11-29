@@ -1121,6 +1121,9 @@ var exp = 0;
 var red_lvl = 1.1;
 var mesh_pair = 1;
 var pdf_size = 192; // size in mm of pdf when printing two charts (ctrl-shift P)
+var T_ping = 0.512;  // ping in ms
+var Q_tr = 7;       // quality factor of tranducer
+var f_step = 250;  // step in the band
 
 //var wh = Math.max(window.innerHeight-150,400);
 var wh = document.getElementById("svg1").getAttribute("width")-0;
@@ -3340,8 +3343,8 @@ function msave(pname,generated_mesh) {
 
 var js_soft_sphere_worker_header=`
 onmessage = function(e) {
-	[lines,th,f0,c0,ph,r0,b0,band] = JSON.parse(e.data);
-	var s = js_soft_sphere_worker(lines,th,f0,c0,ph,r0,b0,band);
+	[lines,th,f0,c0,ph,r0,b0,band,f_step] = JSON.parse(e.data);
+	var s = js_soft_sphere_worker(lines,th,f0,c0,ph,r0,b0,band,f_step);
 	//postMessage(JSON.stringify(s));  // done in the worker
 }
 const cmath = { // Complex math functions 
@@ -3764,17 +3767,20 @@ if(s3) {
 	ph = parseFloat(document.getElementById("ph").value);
 	r0 = parseFloat(document.getElementById("r0").value);
 	b0 = parseFloat(document.getElementById("b0").value);
-	band = document.getElementById("f0").value[0]=='+'?10e3:0;
-	worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,r0,b0,band]));	
+	band = document.getElementById("f0").value[0]=='+'?1000*Math.ceil(2*f0/Q_tr/1000):0;
+	worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,r0,b0,band,f_step]));	
 }
 
-function js_soft_sphere_worker(obj, th, f0, c0, ph, r0, b0, band) {
+function js_soft_sphere_worker(obj, th, f0, c0, ph, r0, b0, band,f_step) {
 	var fmin,fmax,fstep,thmin,thmax,thstep,phmin,phmax,phstep,re,im;
 
 postMessage('[Soft sphere exact solution: ...]');
 
     if(band>0) {
-	   fmin=f0-band/2;  fstep=500;/*band/20;*/ fmax=f0+band/2+fstep/2;
+           fstep=f_step;
+           const halfSteps = Math.round((band / 2) / fstep);
+	   fmin=f0-halfSteps*fstep;
+           fmax=f0+halfSteps*fstep+fstep/2;
 	   re=0;im=0;
     } else {
    	   if(f0<0) {fmin=10e3; fmax=360e3; fstep=-f0;} else {fmin=f0; fmax=f0; fstep=f0;}
@@ -4057,7 +4063,7 @@ function computeEchoEnvelope(dataString, T_ping=0.512e-3, Q_trans=7, t_shift=und
     return { t, x_bb, ee };
 }
 function echo(sdata, dt=0) {
-  var T=0.512e-3, Q=7, N=256;
+  var T=T_ping*1e-3, Q=Q_tr, N=256;
   const res = computeEchoEnvelope(sdata, T, Q, dt, N);
   var s = "# mm-bem-echo:\n# T="+T.toFixed(6)+" Q="+Q+"\n";
   for(var i=0; i<res.t.length; i++) { 
@@ -4089,7 +4095,7 @@ function echo_plot(x, y1, y2) {
     return el;
   }
   var xMin = 0; // Math.min.apply(null, x);
-  var xMax = 0.002; // Math.max.apply(null, x);
+  var xMax = 1/f_step; // f_step=250 -> xMax= 0.004; // Math.max.apply(null, x);
   if (xMin === xMax) xMax += 1;
   var logMin = -4, logMax = 0;  // log10(0.0001) // log10(1) 
   function mapX(val) {return margin + ((val - xMin) / (xMax - xMin)) * plotW;}
@@ -4297,11 +4303,11 @@ if(s3) {
 		var lines = document.getElementById("msh").value.split('\n');
 		th = parseFloat(document.getElementById("th").value);
 		f0 = parseFloat(document.getElementById("f0").value);
-		if(document.getElementById("f0").value[0]=='+') {band=f0*10e3/38e3;} else {band=0;}
+		if(document.getElementById("f0").value[0]=='+'){band=1000*Math.ceil(2*f0/Q_tr/1000);} else {band=0;}
 		c0 = parseFloat(document.getElementById("c0").value);
 		ph = parseFloat(document.getElementById("ph").value);
 		rr = parseFloat(document.getElementById("r0")?.value) || 0; // point source distance
-		var rest = {nf_r0:nf_r0, nf_m:nf_m, nf_n:nf_n, nf_cx:nf_cx, nf_cy:nf_cy, nf_cz:nf_cz, krm_ang:krm_ang, ipa_iter:ipa_iter, band:band, reduce_msh:reduce_msh, mm_nn:mm_nn};
+		var rest = {nf_r0:nf_r0, nf_m:nf_m, nf_n:nf_n, nf_cx:nf_cx, nf_cy:nf_cy, nf_cz:nf_cz, krm_ang:krm_ang, ipa_iter:ipa_iter, band:band, reduce_msh:reduce_msh, mm_nn:mm_nn, f_step:f_step};
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
 		if(f0<0 || rest.band>0) {
@@ -4493,24 +4499,25 @@ function elem_data(s2,t,n,mode=1) { // s2: data_string t:time, n:n_seq, mode==0:
 
 function plot2(s) {
 
-/* MM 29-11-2026 */
-const s3 = s.match(/#\s*T=(-?\d+(?:\.\d+)?)\s+Q=(-?\d+(?:\.\d+)?)\b/); // # T=%d Q=%d
-if(s3) {
+  /* MM 29-11-2026 (inclding 4-col echo envelope) */
+  const s3 = s.match(/#\s*T=(-?\d+(?:\.\d+)?)\s+Q=(-?\d+(?:\.\d+)?)\b/);
+  if(s3) { // data signature '# T=%d Q=%d' (no,time,inc_ping,scat_envelope)
     const d = s.split('\n').map(line => line.split('#')[0].trim())
-        .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
+      .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
     const t = d.map(row => row[1]);
     const x_bb = d.map(row => row[2]);
     const ee = d.map(row => row[3]);
     echo_plot(t, x_bb, ee);
-} else {
-  echo_plot(); // clear
-	if(s.substring(0,11)=="# abs(p_sc)") {
-		update_near_field(s);
-		update_near_field2(); 
-	} else {
-		plot("Q",s,"#4da6ff");
-	}
-}
+  } else {
+    echo_plot(); // clear echo envelope
+
+    if(s.substring(0,11)=="# abs(p_sc)") {
+      update_near_field(s);
+      update_near_field2(); 
+    } else {
+      plot("Q",s,"#4da6ff");
+    }
+  }
 }
 
 function change2() {
@@ -9861,7 +9868,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 
   var band = parseFloat(rest.band);
   if (band > 0) {
-    fmin = f0 - band / 2; fstep = 500; /*band/20;*/ fmax = f0 + band / 2 + fstep/2; 
+    fmin = f0 - band / 2; fstep = rest.f_step; fmax = f0 + band / 2 + fstep/2; 
   } else {
     if (f0 < 0) { fmin = -f0; fmax = 360e3; fstep = -f0; }
     else { fmin = f0; fmax = f0; fstep = f0; }
