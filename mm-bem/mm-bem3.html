@@ -943,7 +943,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(21.11.2026)" style="text-align:center">mm-bem v3.17 (2025-2026)</p>
+<p title="(29.11.2026)" style="text-align:center">mm-bem v3.18 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -2565,7 +2565,8 @@ async function init_nn_file() {
      if(select) {
        const option = document.createElement("option");
        option.value = 8;
-       option.textContent = "NN Model";
+       option.textContent = "NN Model*";
+       option.ttitle = "Experimental NN Model";
        select.appendChild(option);
      }
   } catch(err) {
@@ -3714,6 +3715,22 @@ function js_soft_sphere() {
 			s = '# mm-bem-soft-sphere: '+ t.toFixed(3) + 's ' + s0.join('\n');
 			document.getElementById("txt").value = s;
 			var v = s.match(/th0=(\S+)\s+ph0=(\S+)\s+f0=(\S+)\s+c0=(\S+)\s+lbs=(\S+)/);
+
+
+/* --- MM 29-11-2026 --- echo envelope --- */
+var s3 = s.match(/^#\s*(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)\s*$/m)
+console.log("js_soft_sphere:",s3);
+if(s3) {
+  const f1 = parseFloat(s3[1]); 
+  const f2 = parseFloat(s3[2]);  
+  console.log("Band scanning detected: ",f1, f2);
+  f0 = parseFloat(document.getElementById("f0").value);
+  c0 = parseFloat(document.getElementById("c0").value);
+  echo(s,  2/c0 );
+} else {
+  echo_plot(); // clear
+}
+
 			if(v) {
 				var th0 = parseFloat(v[1]), ph0 = parseFloat(v[2]), f00 = parseFloat(v[3]), c0 = parseFloat(v[4]);
 				update_wave_direction(document.getElementById("svg1"), th0, ph0, f00, c0);
@@ -3757,7 +3774,7 @@ function js_soft_sphere_worker(obj, th, f0, c0, ph, r0, b0, band) {
 postMessage('[Soft sphere exact solution: ...]');
 
     if(band>0) {
-	   fmin=f0-band/2; fmax=f0+band/2+band/8; fstep=band/20;
+	   fmin=f0-band/2;  fstep=500;/*band/20;*/ fmax=f0+band/2+fstep/2;
 	   re=0;im=0;
     } else {
    	   if(f0<0) {fmin=10e3; fmax=360e3; fstep=-f0;} else {fmin=f0; fmax=f0; fstep=f0;}
@@ -3786,11 +3803,11 @@ postMessage('[Soft sphere exact solution: ...]');
 		LBS2.push([f00,parseFloat(v[1]),parseFloat(v[2]),re,im,parseFloat(v[5])]);
 	}
 	if( (thmin!=thmax) || (phmin!=phmax)) {
-		s2 = '# '+ ((thmax-thmin)/thstep+1) + 'x' +((phmax-phmin)/phstep+1) + '\n' + s2;
+		s2 = '\n# '+ ((thmax-thmin)/thstep+1) + 'x' +((phmax-phmin)/phstep+1) + '\n' + s2;
 		postMessage(JSON.stringify(s2));  // type 2 - backscattering length 2D or 3D
 	}
 	if( (fmin!=fmax) ) {
-		s2 = '# ' +  (fmin) + (band?'+':'-') + (fmax) +'\n'; 
+		s2 = '\n# ' +  (fmin) + (band?'+':'-') + (fmax) +'\n'; 
 		for(var i=0;i<LBS2.length;i++) {
 			s2 += '' + (LBS2[i][0])+ ' '+ (LBS2[i][1])+ ' '+(LBS2[i][2])+' ' + (LBS2[i][3].toFixed(6))+' ' + (LBS2[i][4].toFixed(6))+' ' + (LBS2[i][5].toFixed(6))+'\n'; 
 		}
@@ -3949,6 +3966,187 @@ function change3() {
 	calculate();
 }
 
+// --- signal processing code
+
+const cAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const cSub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+const cMul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re});
+const cConj = (a) => ({ re: a.re, im: -a.im });
+const cAbs = (a) => Math.hypot(a.re, a.im);
+
+function filter1stOrder(alpha, x) {
+    const y = new Array(x.length).fill(0);
+    for (let n = 0; n < x.length; n++) {y[n] = alpha*x[n] - (n>0 ?(alpha-1)*y[n-1] : 0);}
+    return y;
+}
+function fft(x) {
+    const N = x.length;
+    if (N <= 1) return [{ re: x[0].re ?? x[0], im: x[0].im ?? 0 }];
+    const even = fft(x.filter((_, i) => i % 2 === 0));
+    const odd  = fft(x.filter((_, i) => i % 2 === 1));
+    const out = new Array(N);
+    for (let k = 0; k < N / 2; k++) {
+        const angle = (-2 * Math.PI * k) / N;
+        const twiddle = { re: Math.cos(angle), im: Math.sin(angle) };
+        const t = cMul(twiddle, odd[k]);
+        out[k] = cAdd(even[k], t);
+        out[k + N / 2] = cSub(even[k], t);
+    }
+    return out;
+}
+function ifft(X) {
+    const N = X.length;
+    const conjX = X.map(cConj);
+    const y = fft(conjX);
+    return y.map(val => ({ re: val.re / N, im: -val.im / N }));
+}
+function fftshift(arr) {
+    const half = Math.floor(arr.length / 2);
+    return [...arr.slice(half), ...arr.slice(0, half)];
+}
+function tukeyWindow(M, alpha = 0.4) {
+    if (alpha <= 0) return new Array(M).fill(1);
+    if (alpha >= 1) {
+        return Array.from({ length: M }, (_, n) => 0.5*(1-Math.cos((2*Math.PI*n)/(M-1))));
+    }
+    const w = new Array(M).fill(1);
+    const edge = (alpha * (M - 1)) / 2;
+    for (let n = 0; n < M; n++) {
+        if (n < edge) {
+            w[n] = 0.5 * (1 + Math.cos(Math.PI * (n / edge - 1)));
+        } else if (n > M - 1 - edge) {
+            w[n] = 0.5 * (1 + Math.cos(Math.PI * ((n - (M - 1)) / edge + 1)));
+        }
+    }
+    return w;
+}
+
+function computeEchoEnvelope(dataString, T_ping=0.512e-3, Q_trans=7, t_shift=undefined, N=256) {
+    if(t_shift==undefined) {t_shift = 0; } //(2*1)/1480;}
+    const d = dataString.split('\n').map(line => line.split('#')[0].trim())
+        .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
+    const f_bem = d.map(row => row[0]);
+    const H_bem = d.map(row => ({ re: row[3], im: row[4] }));
+    const f0 = (Math.min(...f_bem)+Math.max(...f_bem))/2
+    const df = f_bem[1]-f_bem[0];
+    const fs_IQ = N * df;       // sampling frequency ( (2^5,500) -> 16 000 Hz)
+    console.log("computeEchoEnvelope :",f0, df, T_ping, Q_trans, t_shift, N, fs_IQ);
+    const t = Array.from({ length: N }, (_, i) => i / fs_IQ);
+    const gate = t.map(ti => (ti < T_ping ? 1.0 : 0.0));
+    const tau_trans = Q_trans / (Math.PI * f0);
+    const alpha = (1 / fs_IQ) / (tau_trans + 1 / fs_IQ);
+    let x_bb = filter1stOrder(alpha, filter1stOrder(alpha, gate));
+    const maxAbs = Math.max(...x_bb.map(Math.abs));
+    x_bb = x_bb.map(v => v / maxAbs); // normalizaction
+    const f_bb = Array.from({ length: N }, (_, i) => (-N / 2 + i) * df);
+    const f_bem_bb = f_bem.map(f => f - f0);
+    const minF = Math.min(...f_bem_bb);
+    const idx_start = f_bb.indexOf(minF);
+    const w = tukeyWindow(H_bem.length, 1);
+    console.log(w); 
+    const H_shifted = H_bem.map((h, i) => { const ph = -2*Math.PI * f_bem_bb[i] * t_shift;
+        return cMul(cConj(h), {re: w[i]*Math.cos(ph), im: w[i]*Math.sin(ph)});
+    });
+    const H_bb = Array.from({ length: N }, () => ({ re: 0, im: 0 }));
+    for (let i = 0; i < H_shifted.length; i++) {H_bb[idx_start + i] = H_shifted[i];}
+    const X_bb = fftshift(fft(x_bb));
+    const Y_bb = X_bb.map((xVal, i) => cMul(xVal, H_bb[i]));
+    const y_bb = ifft(fftshift(Y_bb));
+    const ee = y_bb.map(cAbs);
+    echo_plot(t, x_bb, ee);
+    return { t, x_bb, ee };
+}
+function echo(sdata, dt=0) {
+  var T=0.512e-3, Q=7, N=256;
+  const res = computeEchoEnvelope(sdata, T, Q, dt, N);
+  var s = "# mm-bem-echo:\n# T="+T.toFixed(6)+" Q="+Q+"\n";
+  for(var i=0; i<res.t.length; i++) { 
+    s += "" +(i+1)+" " + res.t[i].toFixed(6)+' '+res.x_bb[i].toFixed(6)+' '+res.ee[i].toFixed(6)+'\n';
+  }
+  document.getElementById("txt2").value = s;
+}
+
+function echo_plot(x, y1, y2) {
+  var svg = document.getElementById("svg");
+  if (!svg) return;
+  var ns = svg.namespaceURI; // "http://www.w3.org/2000/svg";
+  var oldLayer = svg.querySelector("#ee"); 
+  if (oldLayer) {oldLayer.remove();}
+  if(!x || x.length==0) return; // clear only
+  var layer = document.createElementNS(ns, "g");
+  layer.setAttribute("id", "ee");
+  svg.appendChild(layer);
+  var rect = svg.getBoundingClientRect();
+  var width = rect.width || parseFloat(svg.getAttribute("width")) || 440;
+  var height = rect.height || parseFloat(svg.getAttribute("height")) || 440;
+  var margin = 20;
+  var plotW = width - 2 * margin;
+  var plotH = height - 2 * margin;
+  if (plotW <= 0 || plotH <= 0) return;
+  function createEl(tag, attrs) {
+    var el = document.createElementNS(ns, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  var xMin = 0; // Math.min.apply(null, x);
+  var xMax = 0.002; // Math.max.apply(null, x);
+  if (xMin === xMax) xMax += 1;
+  var logMin = -4, logMax = 0;  // log10(0.0001) // log10(1) 
+  function mapX(val) {return margin + ((val - xMin) / (xMax - xMin)) * plotW;}
+  function mapY(val) {
+    var logVal = Math.log10(Math.max(0.0001, Math.min(1, val)));
+    return margin + ((logMax - logVal) / (logMax - logMin)) * plotH;
+  }
+  var yTicks = [0.0001, 0.001, /*0.01,*/ 0.1, 1];   // y-axis
+  yTicks.forEach(function(val) {
+    var py = mapY(val);
+    layer.appendChild(createEl("line", {
+      x1: margin, y1: py, x2: width - margin, y2: py,
+      stroke: "#e0e0e0", "stroke-width": 1
+    }));
+    var txt = createEl("text", { x: margin - 6, y: py + 4,
+      "text-anchor": "end", "font-size": "14px", "font-family": "serif", fill: "#311"
+    });
+    txt.textContent = Math.log10(val);
+    layer.appendChild(txt);
+  });
+  var xSteps = 4; // x-axis (5 equal parts)
+  for (var i = 0; i <= xSteps; i++) {  
+    if(i==xSteps/2) continue; // skip central xtick
+    var val = xMin + (i / xSteps) * (xMax - xMin);
+    var px = mapX(val);
+    layer.appendChild(createEl("line", {
+      x1: px, y1: margin, x2: px, y2: height - margin,
+      stroke: "#e0e0e0", "stroke-width": 1
+    }));
+    var txt = createEl("text", {
+      x: px, y: height - margin + 16,
+      "text-anchor": "middle", "font-size": "14px", "font-family": "serif", fill: "#311"
+    });
+    txt.textContent = Number((1000*val).toPrecision(3))+" ms";
+    layer.appendChild(txt);
+  }
+  layer.appendChild(createEl("rect", {
+    x: margin, y: margin, width: plotW, height: plotH,
+    fill: "none", stroke: "#333", "stroke-width": 1 }));
+  function drawSeries(yArr, color) {
+    if (!yArr || yArr.length === 0) return;
+    var pts = [];
+    var len = Math.min(x.length, yArr.length);
+    for (var i = 0; i < len; i++) {
+      if (yArr[i] > 0) {
+        pts.push(mapX(x[i]).toFixed(2) + "," + mapY(yArr[i]).toFixed(2));
+      }
+    }
+    layer.appendChild(createEl("polyline", {
+      fill: "none", stroke: color, "stroke-width": 2, points: pts.join(" ")}));
+  }
+  drawSeries(y1, "#1f77b4"); // niebieski dla y1
+  drawSeries(y2, "#d62728"); // czerwony dla y2
+}
+
+// --- calculate
+
 function calculate() {  // start calculations
     return new Promise((resolve, reject) => {
 	var eng = document.getElementById("rule").value;
@@ -4033,6 +4231,18 @@ function calculate() {  // start calculations
 				var s0 = s.match(/^(?!#\d+\s|##).*$/gm);
 				var s1 = s.match(/^#\d+\s.*$/gm);
 				var s2 = s.match(/^##\s.*$/gm);
+/* --- MM 29-11-2026 --- echo envelope --- */
+var s3 = s.match(/^#\s*(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)\s*$/m)
+if(s3) {
+  const f1 = parseFloat(s3[1]); 
+  const f2 = parseFloat(s3[2]);  
+  console.log("Band scanning detected: ",f1, f2);
+  f0 = parseFloat(document.getElementById("f0").value);
+  c0 = parseFloat(document.getElementById("c0").value);
+  echo(s, sol>4 ? 1/c0 : 2/c0);  // solvers 1:4 calculates form functions, 5:8 true values 
+} else {
+  echo_plot(); // clear
+}
 				s = '# mm-'+(m==4?'ipa':m==3?'krm':m==2?'mfs':'bem')+((m==4||m==3)?'':sol==1?'-gauss':sol==2?'-blockedLU':sol==3?'-aca-gmres':sol==4?'-ldlt':sol==5?'-webgpu-gmres':sol==6?'-webgpu-lsq-ldlh':sol==7?'-webgpu-lsq-gmres':sol==8?'-nn_model':'')+': '+ t.toFixed(3) + 's ' + s0.join('\n');
 				document.getElementById("msh").value += elem_data(s1,t,nStep);
 				nStep += 1;
@@ -4087,7 +4297,7 @@ function calculate() {  // start calculations
 		var lines = document.getElementById("msh").value.split('\n');
 		th = parseFloat(document.getElementById("th").value);
 		f0 = parseFloat(document.getElementById("f0").value);
-		if(document.getElementById("f0").value[0]=='+') {band=10e3} else {band=0;}
+		if(document.getElementById("f0").value[0]=='+') {band=f0*10e3/38e3;} else {band=0;}
 		c0 = parseFloat(document.getElementById("c0").value);
 		ph = parseFloat(document.getElementById("ph").value);
 		rr = parseFloat(document.getElementById("r0")?.value) || 0; // point source distance
@@ -9347,10 +9557,13 @@ async function solve_ldlh_soa_js(cpu_A_half, cpu_b) {
 
 class PointScatterNetJS {
   constructor(modelData) {
-    this.k_wave = modelData.config.k_wave;
     this.k_neighbors = modelData.config.k_neighbors;
     this.hidden_dim = modelData.config.hidden_dim;
     this.w = modelData.weights;
+    this.inDim = this.w["in_proj.0.weight"][0].length;
+    this.k_wave = this.inDim==5 ? modelData.config.k_wave : 2*Math.PI*38e3/1480;
+    this.log_k_min = this.inDim==6 ? modelData.config.log_k_min : Math.log10(70);
+    this.log_k_max = this.inDim==6 ? modelData.config.log_k_max : Math.log10(1500);
   }
   silu(x) {
     return x / (1 + Math.exp(-x));
@@ -9497,7 +9710,8 @@ class PointScatterNetJS {
     }
     return { real: uScatRe, imag: uScatIm };
   }
-  forward(points, uIncRe, uIncIm, computeSurfaceField = false) {
+  //forward(points, uIncRe, uIncIm, computeSurfaceField = false) {
+  forward(points, uIncRe, uIncIm, kWave, computeSurfaceField = false) {
     const N = points.length;
     const D = this.hidden_dim;
     // 1. Graf k-NN
@@ -9505,12 +9719,16 @@ class PointScatterNetJS {
     // 2. Projekcja wejściowa (in_proj)
     const h0 = new Array(N);
     const xIn = new Float32Array(5);
+    const encodedK = 2*(Math.log(kWave)-this.log_k_min)/(this.log_k_max-this.log_k_min)-1;
     for (let i = 0; i < N; i++) {
       xIn[0] = points[i][0];
       xIn[1] = points[i][1];
       xIn[2] = points[i][2];
       xIn[3] = uIncRe[i];
       xIn[4] = uIncIm[i];
+      if(this.inDim==6) {
+         xIn[5] = encodedK;
+      }
       h0[i] = this.linear(xIn, "in_proj.0.weight", "in_proj.0.bias", true);
     }
     // 3. Blok rezydualny 1 (edge_mlp1)
@@ -9611,7 +9829,8 @@ function predictJS(modelData, pointCloudsList, kWave, waveDir) {
   const uScatFieldList = [];
   for (const objectPoints of pointCloudsList) {
     const uInc = computeIncidentWave(objectPoints, kWave, waveDir);
-    const { sigma } = model.forward(objectPoints, uInc.real, uInc.imag, false);
+    //const { sigma } = model.forward(objectPoints, uInc.real, uInc.imag, false);
+    const { sigma } = model.forward(objectPoints, uInc.real, uInc.imag, kWave, false);
     const uScatField0 = evaluateFieldInSpace(objectPoints, sigma, r1, kWave);
     sigmaList.push(sigma);
     uScatFieldList.push(uScatField0);
@@ -9629,7 +9848,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 
   var band = parseFloat(rest.band);
   if (band > 0) {
-    fmin = f0 - band / 2; fmax = f0 + band / 2 + band / 8; fstep = band / 20;
+    fmin = f0 - band / 2; fstep = 500; /*band/20;*/ fmax = f0 + band / 2 + fstep/2; 
   } else {
     if (f0 < 0) { fmin = -f0; fmax = 360e3; fstep = -f0; }
     else { fmin = f0; fmax = f0; fstep = f0; }
