@@ -4492,12 +4492,25 @@ function elem_data(s2,t,n,mode=1) { // s2: data_string t:time, n:n_seq, mode==0:
 }
 
 function plot2(s) {
+
+/* MM 29-11-2026 */
+const s3 = s.match(/#\s*T=(-?\d+(?:\.\d+)?)\s+Q=(-?\d+(?:\.\d+)?)\b/); // # T=%d Q=%d
+if(s3) {
+    const d = s.split('\n').map(line => line.split('#')[0].trim())
+        .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
+    const t = d.map(row => row[1]);
+    const x_bb = d.map(row => row[2]);
+    const ee = d.map(row => row[3]);
+    echo_plot(t, x_bb, ee);
+} else {
+  echo_plot(); // clear
 	if(s.substring(0,11)=="# abs(p_sc)") {
 		update_near_field(s);
-		update_near_field2();
+		update_near_field2(); 
 	} else {
 		plot("Q",s,"#4da6ff");
 	}
+}
 }
 
 function change2() {
