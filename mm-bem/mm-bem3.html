@@ -3344,7 +3344,7 @@ function msave(pname,generated_mesh) {
 var js_soft_sphere_worker_header=`
 onmessage = function(e) {
 	[lines,th,f0,c0,ph,r0,b0,band,f_step] = JSON.parse(e.data);
-	var s = js_soft_sphere_worker(lines,th,f0,c0,ph,r0,b0,band,f_step);
+	var s = js_soft_sphere_worker(lines,th,f0,c0,ph,r0,b0,band,parseFloat(f_step));
 	//postMessage(JSON.stringify(s));  // done in the worker
 }
 const cmath = { // Complex math functions 
@@ -3768,7 +3768,7 @@ if(s3) {
 	r0 = parseFloat(document.getElementById("r0").value);
 	b0 = parseFloat(document.getElementById("b0").value);
 	band = document.getElementById("f0").value[0]=='+'?1000*Math.ceil(2*f0/Q_tr/1000):0;
-	worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,r0,b0,band,f_step]));	
+	worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,r0,b0,band,parseFloat(f_step)]));	
 }
 
 function js_soft_sphere_worker(obj, th, f0, c0, ph, r0, b0, band,f_step) {
@@ -4049,7 +4049,7 @@ function computeEchoEnvelope(dataString, T_ping=0.512e-3, Q_trans=7, t_shift=und
     const minF = Math.min(...f_bem_bb);
     const idx_start = f_bb.indexOf(minF);
     const w = tukeyWindow(H_bem.length, 1);
-    console.log(w); 
+    //console.log(w); 
     const H_shifted = H_bem.map((h, i) => { const ph = -2*Math.PI * f_bem_bb[i] * t_shift;
         return cMul(cConj(h), {re: w[i]*Math.cos(ph), im: w[i]*Math.sin(ph)});
     });
@@ -4307,7 +4307,7 @@ if(s3) {
 		c0 = parseFloat(document.getElementById("c0").value);
 		ph = parseFloat(document.getElementById("ph").value);
 		rr = parseFloat(document.getElementById("r0")?.value) || 0; // point source distance
-		var rest = {nf_r0:nf_r0, nf_m:nf_m, nf_n:nf_n, nf_cx:nf_cx, nf_cy:nf_cy, nf_cz:nf_cz, krm_ang:krm_ang, ipa_iter:ipa_iter, band:band, reduce_msh:reduce_msh, mm_nn:mm_nn, f_step:f_step};
+		var rest = {nf_r0:nf_r0, nf_m:nf_m, nf_n:nf_n, nf_cx:nf_cx, nf_cy:nf_cy, nf_cz:nf_cz, krm_ang:krm_ang, ipa_iter:ipa_iter, band:band, reduce_msh:reduce_msh, mm_nn:mm_nn, f_step:parseFloat(f_step)};
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
 		if(f0<0 || rest.band>0) {
