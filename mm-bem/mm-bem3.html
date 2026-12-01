@@ -3150,7 +3150,7 @@ function getDynamicParam(param, i, totalSteps, defaultValue = 1) {
         return param[indexLow] * (1 - weight) + param[indexHigh] * weight;
 }
 // --- [osphere([0.01905,0.01905/3,0.01905/7],15,[20,20,10,10,10]),[0,0,0]]
-function osphere(r, n=7, alpha=0, beta=0, e1=1, e2=undefined) {
+function osphere1(r, n=7, alpha=0, beta=0, e1=1, e2=undefined) {
 	var x=[], a=r, b=r, c=r;
         if(Array.isArray(r)) {a=r[0]; b=r.length>1?r[1]:a; c=r.length>2?r[2]:b;}
         if(n<3) {n=3;}
@@ -3174,6 +3174,137 @@ function osphere(r, n=7, alpha=0, beta=0, e1=1, e2=undefined) {
 	}
 	return outline2msh2(s);
 }
+// 1. Funkcja zwracająca surowe dane (tablicę przekrojów)
+function osphere0(r, n = 7, alpha = 0, beta = 0, e1 = 1, e2 = undefined, delta=[0,0,0]) {
+    let slices = [], a = r, b = r, c = r;
+    if (Array.isArray(r)) { a = r[0]; b = r.length > 1 ? r[1] : a; c = r.length > 2 ? r[2] : b; }
+    if (n < 3) n = 3;
+    if (e2 === undefined) e2 = e1;
+    const dx = delta[0] || 0;
+    const dy = delta[1] || 0;
+    const dz = delta[2] || 0;
+
+    for (let i = 0; i < n; i++) {
+        const radA = (getDynamicParam(alpha, i, n, 0) * Math.PI) / 180;
+        const radB = (getDynamicParam(beta, i, n, 0) * Math.PI) / 180;
+        const curE1 = getDynamicParam(e1, i, n, 1);
+        const curE2 = getDynamicParam(e2, i, n, 1);
+        const baseX = -a * Math.cos(i * Math.PI / (n - 1));
+
+        slices.push([
+            baseX * Math.cos(radA) * Math.cos(radB) + dx, // x
+            baseX * Math.sin(radB) + dy,                  // y (środek)
+            baseX * Math.sin(radA) + dz,                  // z (środek)
+            2 * b * Math.sin(i * Math.PI / (n - 1)), // w (szerokość)
+            2 * c * Math.sin(i * Math.PI / (n - 1)), // h (wysokość)
+            curE1,
+            curE2
+        ]);
+    }
+    return slices;
+}
+function osphere(r, n = 7, alpha = 0, beta = 0, e1 = 1, e2 = undefined, delta=[0,0,0]) {
+    const slices = osphere0(r, n, alpha, beta, e1, e2, delta);
+    return outline2msh2(slices.map(row => row.join('\t')).join('\n') + '\n');
+}
+// Funkcja pomocnicza: wylicza stan obiektu w konkretnym punkcie targetX
+function getInterpolatedSlice(slices, targetX) {
+  // Zakładamy, że przekroje są posortowane rosnąco po X (jak w osphere)
+  const first = slices[0];
+  const last = slices[slices.length - 1];
+
+  // Jeśli targetX jest poza zakresem drugiego obiektu, zwracamy null
+  if (targetX < first[0] || targetX > last[0]) {
+    return null;
+  }
+
+  // Szukamy dwóch sąsiednich przekrojów otaczających targetX
+  for (let i = 0; i < slices.length - 1; i++) {
+    const s1 = slices[i];
+    const s2 = slices[i + 1];
+
+    if (targetX >= s1[0] && targetX <= s2[0]) {
+      const dx = s2[0] - s1[0];
+      // Współczynnik postępu (od 0.0 do 1.0) między przekrojem s1 a s2
+      const t = dx === 0 ? 0 : (targetX - s1[0]) / dx;
+
+      // Interpolacja liniowa wszystkich parametrów (y, z, w, h, e1, e2)
+      return [
+        targetX,
+        s1[1] + t * (s2[1] - s1[1]), // y
+        s1[2] + t * (s2[2] - s1[2]), // z
+        s1[3] + t * (s2[3] - s1[3]), // w
+        s1[4] + t * (s2[4] - s1[4]), // h
+        s1[5] + t * (s2[5] - s1[5]), // e1
+        s1[6] + t * (s2[6] - s1[6])  // e2
+      ];
+    }
+  }
+  return null;
+}
+
+// Główna funkcja sumująca (pierwszy obiekt na liście jest bazowy/najdłuższy)
+function osum(outlines) {
+  if (!outlines || outlines.length === 0) return null;
+  const baseSlices = outlines[0];
+  const resultSlices = [];
+  // Idziemy po każdym przekroju głównego obiektu
+  for (let i = 0; i < baseSlices.length; i++) {
+    const [x, y1, z1, w1, h1, e1_1, e2_1] = baseSlices[i];
+    // Początkowe granice przekroju (z pierwszego obiektu)
+    let minY = y1 - w1 / 2;
+    let maxY = y1 + w1 / 2;
+    let minZ = z1 - h1 / 2;
+    let maxZ = z1 + h1 / 2;
+    let sumE1 = e1_1;
+    let sumE2 = e2_1;
+    let activeObjects = 1;
+    // Sprawdzamy wszystkie pozostałe obiekty w tym samym punkcie X
+    for (let j = 1; j < outlines.length; j++) {
+      const interpSlice = getInterpolatedSlice(outlines[j], x);
+      // Jeśli drugi obiekt istnieje na tej wysokości X, rozszerzamy obrys
+      if (interpSlice) {
+        const [, y2, z2, w2, h2, e1_2, e2_2] = interpSlice;
+        minY = Math.min(minY, y2 - w2 / 2);
+        maxY = Math.max(maxY, y2 + w2 / 2);
+        minZ = Math.min(minZ, z2 - h2 / 2);
+        maxZ = Math.max(maxZ, z2 + h2 / 2);
+        sumE1 += e1_2;
+        sumE2 += e2_2;
+        activeObjects++;
+      }
+    }
+    const newW = maxY - minY;
+    const newH = maxZ - minZ;
+    const newY = minY + newW / 2;
+    const newZ = minZ + newH / 2;
+    resultSlices.push([
+      x,
+      newY,
+      newZ,
+      newW,
+      newH,
+      sumE1 / activeObjects,
+      sumE2 / activeObjects
+    ]);
+  }
+  const s = resultSlices.map(row => row.join('\t')).join('\n') + '\n';
+  return outline2msh2(s);
+}
+
+function osphere2(abc1, abc2, dxyz, angle, n=14) {
+  console.log("osphere2:",abc1,abc2,dxyz,angle);
+  return osum([osphere0(abc1,n,0,0,1,1,[dxyz[0],dxyz[2],dxyz[1]]),osphere0(abc2,n,-angle)]);
+}
+
+/*
+[osphere([0.04/2,0.01/2.5,0.01/2],14),[-0.04/6,0.01/6,0]],[osphere([0.04/4,0.01/4,0.01/2],14),[0,0,0],Rz(10)]
+
+[osum([osphere0([0.04/2,0.01/2.5,0.01/2],14,0,0,1,1,[0.04/6,0,0.01/6]),osphere0([0.04/4,0.01/4,0.01/2],14,-10)])]
+
+[osphere2([0.04/2,0.01/2.5,0.01/2],[0.04/4,0.01/4,0.01/2],[0.04/6,0.01/6,0],10,20)]
+*/
+
 
 files = {};
 function file(s) {return files[s];}
