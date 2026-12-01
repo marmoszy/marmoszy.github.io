@@ -161,14 +161,15 @@ Full mm-bem package contains source codes in different programming languages for
 <!--  <option value="[krm(12,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_Lateral_sb</option> -->
 </optgroup>
 <optgroup label="Other canonical targets">
-  <option value="[ellipsoid(0.01905,0.01,0.01),[0,0,0]]">Prolate spheroid</option>
-  <option value="[ellipsoid(0.01905,0.005,0.01),[0,0,0]]">Ellipsoid</option>
-  <option value="[ellipsoid(0.01905,0.005,0.01),[0,0,0],Rz(-45)]">Ellipsoid z-axis rotated</option>
-  <option value="[superellipsoid(0.04,0.0075,0.0025,-22,0,4,4,25)]">Superellipsoid</option>
-  <option value="[cylinder(0.005,0.005,2*0.01905),[0,0,0]]">Cylinder</option>
-  <option value="[cylinder(0.005,0.005,2*0.01905),[0,0,0],Ry(90)]">Cylinder y-axis rotated</option>
-  <option value="[cylinder(0.005,0.005,2*0.01905),[0,0,0],mul(Ry(30),Rx(60))]">Cylinder doubly rotated</option>
-  <option value="[frustum([0.005,0.006],[0.0075,0.01],2*0.01905),[0,0,0]]">Elliptical frustum</option>
+  <option value="[ellipsoid(0.04,0.01,0.01)]">Prolate spheroid</option>
+  <option value="[ellipsoid(0.04,0.01,0.005)]">Ellipsoid</option>
+  <option value="[ellipsoid(0.04,0.01,0.005),[0,0,0],Rz(-22.5)]">Ellipsoid z-axis rotated</option>
+  <option value="[sb2ellipsoids(0.04,0.01,0.01,10,20)]" title="sb2ellipsoid(l, h, w, angle, n_crossections)">Double ellipsoid</option>
+  <option value="[superellipsoid(0.04,0.00075,0.0025,-22,0,4,4,25)]">Superellipsoid</option>
+  <option value="[cylinder(0.005,0.005,0.04)]">Cylinder</option>
+  <option value="[cylinder(0.005,0.005,0.04),[0,0,0],Ry(90)]">Cylinder y-axis rotated</option>
+  <option value="[cylinder(0.005,0.005,0.04),[0,0,0],mul(Rz(-22),Ry(90))]">Cylinder doubly rotated</option>
+  <option value="[frustum([0.02,0.015],[0.01,0.0075],0.04),[0,0,0],Ry(90)]">Elliptical frustum</option>
 <!--  <option value="[frustum([0.002,0.005],[0.002,0.0075],0.01905,24,1), [0, 0, -0.01905]],|[frustum([0.005,0.006],[0.0075,0.01],0.01905,24,0), [0, 0, 0]],|
 [frustum([0.006,0.0021],[0.01,0.002],0.01905,24,2), [0, 0, 0.01905]]">Three elliptical frustums</option>
   <option value="[mfrustum([0.007,0.0115,0.0088,0.007,0.0053,0.0035,0.0008],[0.0018,0.0053,0.008,0.0062,0.0044,0.0026,0.0008],[0.0487,0.0532,0.0621,0.0709,0.0798,0.0887,0.0958],[0,0,0,0,0,0,0],[-0.0026,-0.00175,0.0005,0.0023,0.0049,0.0067,0.00679]), [-0.07, 0, 0]]">Shifted multiple frustum</option>
@@ -196,11 +197,11 @@ function on_reduce() {reduce_msh^=1; change();}
 <textarea id="obj" style="width:408px; height:92px; vertical-align: top;" onchange="if(this.value==this._v)return;this._v=this.value;change(this.value)" title="You can modify the values and click outside to update (or ^Enter)" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();this.blur();}">[sphere(0.01905,4)]</textarea>
 <div style="display: inline-flex; flex-direction: column; vertical-align: top; gap: 0px;">
     <div style="margin-top: -12px;">
-    <input type="button" title="increase target size" value="+" onclick="changeSize(document.getElementById('obj'),0.1)">
+    <input type="button" title="rotate target right" value=" r" onclick="changeOrientation(document.getElementById('obj'),-1)">
     </div>
-    <input type="button" title="decrease target size" value="-" onclick="changeSize(document.getElementById('obj'),-0.1)">
-    <input type="button" title="rotate target right" value="r" onclick="changeOrientation(document.getElementById('obj'),-1)">
     <input type="button" title="rotate target left" value="l" onclick="changeOrientation(document.getElementById('obj'),1)">
+    <input type="button" title="increase target size" value="+" onclick="changeSize(document.getElementById('obj'),0.1)">
+    <input type="button" title="decrease target size" value="-" onclick="changeSize(document.getElementById('obj'),-0.1)">
 </div>
 <script>
 function changeSize(e, v) {
@@ -3293,16 +3294,23 @@ function osum(outlines) {
 }
 
 function osphere2(abc1, abc2, dxyz, angle, n=14) {
-  console.log("osphere2:",abc1,abc2,dxyz,angle);
   return osum([osphere0(abc1,n,0,0,1,1,[dxyz[0],dxyz[2],dxyz[1]]),osphere0(abc2,n,-angle)]);
 }
 
+function sb2ellipsoids(l, h, w, a=10, n=20) {
+  if(h==undefined) h = l/4;
+  if(w==undefined) w = h;
+  return osphere2([l/2,h/2.5,w/2], [l/4,h/3,w/2], [l/6,h/6,0], a, n)  
+}
+
 /*
-[osphere([0.04/2,0.01/2.5,0.01/2],14),[-0.04/6,0.01/6,0]],[osphere([0.04/4,0.01/4,0.01/2],14),[0,0,0],Rz(10)]
+[osphere([0.04/2,0.01/2.5,0.01/2],14),[-0.04/6,0.01/6,0]],[osphere([0.04/4,0.01/3,0.01/2],14),[0,0,0],Rz(10)]
 
-[osum([osphere0([0.04/2,0.01/2.5,0.01/2],14,0,0,1,1,[0.04/6,0,0.01/6]),osphere0([0.04/4,0.01/4,0.01/2],14,-10)])]
+[osum([osphere0([0.04/2,0.01/2.5,0.01/2],14,0,0,1,1,[0.04/6,0,0.01/6]),osphere0([0.04/4,0.01/3,0.01/2],14,-10)])]
 
-[osphere2([0.04/2,0.01/2.5,0.01/2],[0.04/4,0.01/4,0.01/2],[0.04/6,0.01/6,0],10,20)]
+[osphere2([0.04/2,0.01/2.5,0.01/2],[0.04/4,0.01/3,0.01/2],[0.04/6,0.01/6,0],10,20)]
+
+[sb2ellipsoids(0.04,0.01,0.01,10,20)]
 */
 
 
@@ -5818,7 +5826,11 @@ function ellipsoid3d(rx, ry, rz, N = 2) {
 	return [vx, fx];
 }
 
-function ellipsoid(rx, ry, rz, N = 2) {
+function ellipsoid(rx, ry, rz, n=25) {
+  return superellipsoid(rx,ry,rz,0,0,2,2,n)
+}
+
+function ellipsoid00(rx, ry, rz, N = 2) {
       const vx = [];
       const t = (1 + Math.sqrt(5)) / 2;
       const rawVerts = [
