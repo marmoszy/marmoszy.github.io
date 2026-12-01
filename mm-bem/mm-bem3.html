@@ -4254,6 +4254,14 @@ function echo_plot(x, y1, y2, y3) {
         pts.push(mapX(x[i]).toFixed(2) + "," + mapY(yArr[i]).toFixed(2));
       }
     }
+    var firstX = mapX(x[0]).toFixed(2);
+    var lastX = mapX(x[len - 1]).toFixed(2);
+    var yMin=yTicks[0]; yBottom = mapY(yMin).toFixed(2); 
+    //var polyPts = pts.concat([lastX + "," + yBottom, firstX + "," + yBottom]);
+    var polyPts = pts.concat([lastX + "," + yBottom, firstX + "," + yBottom]);
+    layer.appendChild(createEl("polygon", { fill: color,"fill-opacity": 0.05,
+      stroke: "none",points: polyPts.join(" ")
+    }));
     layer.appendChild(createEl("polyline", {
       fill: "none", stroke: color, "stroke-width": 2, points: pts.join(" ")}));
   }
