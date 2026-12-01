@@ -179,10 +179,11 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[nsphere(0.01905,1)]" title="nurbs sphere: nsphere(radius,n_divisions)">Nurbs sphere</option>
 </optgroup>
 <optgroup id="tasks" label="Batch calculations" title="sequential calculations format: {[object1_def],[...]},{[object2_def],[...]},{[object3_def],[...]},...">
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Rotating target</option>
+  <option value="[msh(YFT_752x1500_sb),[0,0,0],Sxyz(0.7:1.4:0.1)]" title="Slice defined size increse from 0.7 to 1.4 of original size">Growing swimbladder</option>
   <option value="{[krm(0,1,5),[-0.105,0,0],Rx(-90)]},{[krm(1,1,5),[-0.166,0,0],Rx(-90)]},{[krm(2,1,20),[-0.256,0,0],Rx(-90)]},{[krm(3,1,10),[-0.156,0,0],Rx(-90)]},{[krm(5,1,15),[-0.156,0,0],Rx(-90)]},{[krm(7,1,15),[-0.11,0,0],Rx(-90)]},{[krm(9,1,15),[-0.145,0,0],Rx(-90)]},{[krm(11,1,15),[-0.135,0,0],Rx(-90)]}" title="batch calculations format: {object1_def},{object2_def},{object3_def},...">Target Set</option>
-  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Slice-defined targets</option>
-  <option value="[sphere(0.01905,<4,5,6,7,8>)]" title="List defined set: using <par1,par2,par3,...> as different parameters" >List-defined targets</option>
-  <option value="[sphere(<U(0.01905,0.02,10)>,6)]" title="Random function defined set: using <U(mean,range,list_size> as different parameters (U - uniform, N - 3sigma truncated normal)">Random function-defined targets</option>
+  <option value="[sphere(0.01905,<4,5,6,7,8>)]" title="List defined set: using <par1,par2,par3,...> as different parameters" >Increasing mesh resolution</option>
+  <option value="[sphere(<U(0.01905,0.02,10)>,5)]" title="Random function defined set: using <U(mean,range,list_size> as different parameters (U - uniform, L - logarithmic, N - 3sigma truncated normal)">Random function-defined targets</option>
 </optgroup>
 
 <optgroup id="files" label="Opened files">
@@ -1701,7 +1702,7 @@ function Rx(a, M = R1()) {
 
 function Sxyz(sx,sy,sz,M=R1()) {
     sy=sy||sx;
-	sz=sz||sy;
+    sz=sz||sy;
     const R = [[sx,0,0],[0,sy,0],[0,0,sz]];
     return mul(R, M);	
 }
