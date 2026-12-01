@@ -123,7 +123,8 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[sphere(0.01905,6),[0,0,0],mul(Rz(-22),Sxyz(3,0.3,1))]">Scaled sphere</option>
 </optgroup>
 <optgroup label="Multiple spheres">
-  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]]">Two spheres</option>
+  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]]">Two horizontal spheres</option>
+  <option value="[sphere(0.005),[0,0.1,0]],|[sphere(0.005),[0,-0.1,0]]">Two vertical spheres</option>
   <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]],|[sphere(0.005),[0,-0.01,0]],|[sphere(0.005),[0,0.01,0]]">Four spheres</option>
   <option value="[sphere(0.005),[-0.01,0,-0.01]],|[sphere(0.005),[0.01,0,-0.01]],|[sphere(0.005),[0,-0.01, -0.01]],|[sphere(0.005),[0, 0.01, -0.01]],|[sphere(0.005),[-0.01,0,0.01]],|[sphere(0.005),[0.01,0,0.01]],|[sphere(0.005), [0,-0.01,0.01]],|[sphere(0.005),[0,0.01,0.01]]">Eight spheres</option>
   <option value="[spheres(0.0055,4,[3,3,3],[0.004,0.004,0.004])]">3x3x3 cube lattice</option>
@@ -367,6 +368,17 @@ function changeOrientation(e, v) {
 </optgroup>
 </select>
 <!--<input type="button" value="Calculate" onclick="change1()"></input>-->
+
+&nbsp;&nbsp;
+<label for="chirp">Chirp: </label> 
+<select id="chirp" onchange="v=this.value.split(';');T_chirp=parseInt(v[0]);Q_tr=parseFloat(v[1]);select();" title="the chirp is important only in frequency band scanning options">
+<optgroup>
+  <option value="0;7">Off</option>
+  <option value="1;7">On Q=7</option>
+  <option value="1;5">On Q=5</option>
+  <option value="1;3">On Q=3</option>
+</optgroup>
+</select>
 
 <br><br>
 <label for="out2">Add data: </label> 
@@ -943,7 +955,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(29.11.2026)" style="text-align:center">mm-bem v3.18 (2025-2026)</p>
+<p title="(1.12.2026)" style="text-align:center">mm-bem v3.19 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1124,6 +1136,7 @@ var pdf_size = 192; // size in mm of pdf when printing two charts (ctrl-shift P)
 var T_ping = 0.512;  // ping in ms
 var Q_tr = 7;       // quality factor of tranducer
 var f_step = 250;  // step in the band
+var T_chirp = 0;  // chirp on_off
 
 //var wh = Math.max(window.innerHeight-150,400);
 var wh = document.getElementById("svg1").getAttribute("width")-0;
@@ -3767,7 +3780,7 @@ if(s3) {
 	ph = parseFloat(document.getElementById("ph").value);
 	r0 = parseFloat(document.getElementById("r0").value);
 	b0 = parseFloat(document.getElementById("b0").value);
-	band = document.getElementById("f0").value[0]=='+'?1000*Math.ceil(2*f0/Q_tr/1000):0;
+	band = document.getElementById("f0").value[0]=='+'?1000*Math.ceil(f0/Q_tr/1000):0;
 	worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,r0,b0,band,parseFloat(f_step)]));	
 }
 
@@ -4062,17 +4075,114 @@ function computeEchoEnvelope(dataString, T_ping=0.512e-3, Q_trans=7, t_shift=und
     echo_plot(t, x_bb, ee);
     return { t, x_bb, ee };
 }
+
+function computeEchoEnvelope2(dataString, T_ping = 0.512e-3, Q_trans = 7, t_shift = undefined, N = 256, isChirp = false, slope = 0.5) {
+    if (t_shift == undefined) { t_shift = 0; }
+    const d = dataString.split('\n').map(line => line.split('#')[0].trim())
+        .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
+    const f_bem = d.map(row => row[0]);
+    const H_bem = d.map(row => ({ re: row[3], im: row[4] }));
+    const f0 = (Math.min(...f_bem) + Math.max(...f_bem)) / 2;
+    const B = Math.max(...f_bem) - Math.min(...f_bem);
+    const df = f_bem[1] - f_bem[0];
+    const fs_IQ = N * df;
+    console.log("computeEchoEnvelope2 :", f0, df, T_ping, Q_trans, t_shift, N, fs_IQ, isChirp);
+    const t = Array.from({ length: N }, (_, i) => i / fs_IQ);
+    const tau_trans = Q_trans / (Math.PI * f0);
+    const alpha = (1 / fs_IQ) / (tau_trans + 1 / fs_IQ);
+    let x_bb, s_tx_bb;
+    if (isChirp) {
+        // 1. Surowy chirp z oknem Tukeya w pasmie podstawowym (-B/2 do +B/2)
+        const n_tx = Math.round(T_ping * fs_IQ);
+        const env = tukeyWindow(n_tx, slope);
+        const chirp_rate = B / T_ping;
+        const raw_re = Array.from({ length: N }, (_, i) => {
+            if (i >= n_tx) return 0;
+            const ti = i / fs_IQ;
+            const ph = 2 * Math.PI * (-B / 2 * ti + 0.5 * chirp_rate * ti * ti);
+            return env[i] * Math.cos(ph);
+        });
+        const raw_im = Array.from({ length: N }, (_, i) => {
+            if (i >= n_tx) return 0;
+            const ti = i / fs_IQ;
+            const ph = 2 * Math.PI * (-B / 2 * ti + 0.5 * chirp_rate * ti * ti);
+            return env[i] * Math.sin(ph);
+        });
+        // 2. Filtracja przez odpowiedź impulsową przetwornika (Q_trans) osobno dla I i Q
+        const filt_re = filter1stOrder(alpha, filter1stOrder(alpha, raw_re));
+        const filt_im = filter1stOrder(alpha, filter1stOrder(alpha, raw_im));
+        // 3. Normalizacja do amplitudy maksymalnej = 1.0 (jak w CW)
+        const maxAbs = Math.max(...filt_re.map((r, i) => Math.hypot(r, filt_im[i])));
+        x_bb = Array.from({ length: N }, (_, i) => ({
+            re: filt_re[i] / maxAbs,
+            im: filt_im[i] / maxAbs
+        }));
+        // Replika dla filtru dopasowanego (obejmuje impuls + czas wybrzmiewania przetwornika)
+        const len_rep = Math.min(N, n_tx + Math.round(5 * tau_trans * fs_IQ));
+        s_tx_bb = x_bb.slice(0, len_rep);
+    } else {
+        // Tryb CW (bez zmian)
+        const gate = t.map(ti => (ti < T_ping ? 1.0 : 0.0));
+        let x_real = filter1stOrder(alpha, filter1stOrder(alpha, gate));
+        const maxAbs = Math.max(...x_real.map(Math.abs));
+        x_real = x_real.map(v => v / maxAbs);
+        s_tx_bb = x_real.slice(0, Math.min(N, Math.round(T_ping * fs_IQ) + Math.round(5 * tau_trans * fs_IQ))).map(v => ({ re: v, im: 0 }));
+        x_bb = x_real.map(v => ({ re: v, im: 0 }));
+    }
+    const f_bb = Array.from({ length: N }, (_, i) => (-N / 2 + i) * df);
+    const f_bem_bb = f_bem.map(f => f - f0);
+    const minF = Math.min(...f_bem_bb);
+    const idx_start = f_bb.indexOf(minF);
+    const w = tukeyWindow(H_bem.length, 1);
+    const H_shifted = H_bem.map((h, i) => {
+        if (isChirp) {
+            const ph = -2 * Math.PI * (f0 + f_bem_bb[i]) * t_shift;
+            return cMul(cConj(h), { re: Math.cos(ph), im: Math.sin(ph) });
+        } else {
+            const ph = -2 * Math.PI * f_bem_bb[i] * t_shift;
+            return cMul(cConj(h), { re: w[i] * Math.cos(ph), im: w[i] * Math.sin(ph) });
+        }
+    });
+    const H_bb = Array.from({ length: N }, () => ({ re: 0, im: 0 }));
+    for (let i = 0; i < H_shifted.length; i++) { H_bb[idx_start + i] = H_shifted[i]; }
+    const X_bb = fftshift(fft(x_bb));
+    const Y_bb = X_bb.map((xVal, i) => cMul(xVal, H_bb[i]));
+    const y_bb = ifft(fftshift(Y_bb));
+    const ee = y_bb.map(cAbs);
+
+    // 4th result: Causal Matched Filter (Pulse Compression)
+    const energy = s_tx_bb.reduce((acc, v) => acc + v.re * v.re + v.im * v.im, 0);
+    const M = s_tx_bb.length;
+    const y_comp = Array.from({ length: N }, (_, n) => {
+        let sumRe = 0, sumIm = 0;
+        for (let k = 0; k < M; k++) {
+            if (n - k >= 0) {
+                const ref = s_tx_bb[M - 1 - k];
+                const y = y_bb[n - k];
+                sumRe += (y.re * ref.re + y.im * ref.im);
+                sumIm += (y.im * ref.re - y.re * ref.im);
+            }
+        }
+        return Math.hypot(sumRe / energy, sumIm / energy);
+    });
+    // Obwiednia sygnału nadawczego (liczby rzeczywiste dla echo_plot i res.x_bb[i].toFixed)
+    x_bb = Array.from({ length: N }, (_, i) => Math.hypot(x_bb[i].re, x_bb[i].im));
+    echo_plot(t, x_bb, ee, isChirp ? y_comp : undefined);
+    return { t, x_bb, ee, y_comp };
+}
+
 function echo(sdata, dt=0) {
-  var T=T_ping*1e-3, Q=Q_tr, N=256;
-  const res = computeEchoEnvelope(sdata, T, Q, dt, N);
+  var T=T_ping*1e-3, Q=Q_tr, N=256; chirp=parseFloat(T_chirp); slope=0.5;
+  const res = computeEchoEnvelope2(sdata, chirp?2*T:T, Q, dt, N, chirp, slope);
+  console.log(res);
   var s = "# mm-bem-echo:\n# T="+T.toFixed(6)+" Q="+Q+"\n";
   for(var i=0; i<res.t.length; i++) { 
-    s += "" +(i+1)+" " + res.t[i].toFixed(6)+' '+res.x_bb[i].toFixed(6)+' '+res.ee[i].toFixed(6)+'\n';
+    s += "" +(i+1)+" " + res.t[i].toFixed(6)+' '+res.x_bb[i].toFixed(6)+' '+res.ee[i].toFixed(6)+(chirp?' '+res.y_comp[i].toFixed(6):'')+'\n';
   }
   document.getElementById("txt2").value = s;
 }
 
-function echo_plot(x, y1, y2) {
+function echo_plot(x, y1, y2, y3) {
   var svg = document.getElementById("svg");
   if (!svg) return;
   var ns = svg.namespaceURI; // "http://www.w3.org/2000/svg";
@@ -4149,6 +4259,7 @@ function echo_plot(x, y1, y2) {
   }
   drawSeries(y1, "#1f77b4"); // niebieski dla y1
   drawSeries(y2, "#d62728"); // czerwony dla y2
+  if(y3) drawSeries(y3, "#9467bd"); // 
 }
 
 // --- calculate
@@ -4507,7 +4618,7 @@ function plot2(s) {
     const t = d.map(row => row[1]);
     const x_bb = d.map(row => row[2]);
     const ee = d.map(row => row[3]);
-    echo_plot(t, x_bb, ee);
+    echo_plot(t, x_bb, ee, d.length>5 ? d.map(row => row[4]) : undefined );
   } else {
     echo_plot(); // clear echo envelope
 
@@ -8339,7 +8450,7 @@ async function gmres(multiplyA, b, x0, restart=50, maxIter=100, tol=1e-3) {
         }
         normR = Math.sqrt(normR);
         let rel_err = normR / normB;
-        console.log('GMRES Restart '+ iter + ': err = '+rel_err.toExponential(6));
+        //console.log('GMRES Restart '+ iter + ': err = '+rel_err.toExponential(6));
         if (rel_err < tol) break;
         
         for (let i = 0; i < n; i++) { 
@@ -9933,7 +10044,7 @@ for(var mi=0; mi< meshes.length; mi++) {
   if( method != 8) { /* not for nn */
     postMessage("[ assembling]");
   }
-  console.log(rest.band, " f:", fmin, fmax, fstep);
+  //console.log(rest.band, " f:", fmin, fmax, fstep);
 
   for (f0 = fmin; f0 <= fmax; f0 += fstep) {
     const k = 2 * pi * f0 / c0;
