@@ -1097,7 +1097,7 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, fun=U, aMean=180,aRange=360,N
   return histogram;
 }
 
-function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 230, x2 = 420, y1 = 220, y2 = 20) {
+function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
 
@@ -1143,7 +1143,7 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
 // 5. Drawing dashed x-ticks and y-ticks through whole layer box
   const tickLen = 4;
 
-  [-50, -40, -30].forEach(tsVal => {
+  [-60, -50, -30, -20].forEach(tsVal => {
     if (tsVal < tsMin || tsVal > tsMax) return;
     const tx = x1 + ((tsVal - tsMin) / (tsMax - tsMin)) * boxWidth;
 
@@ -1156,7 +1156,7 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     line.setAttribute("stroke-width", "1");
     line.setAttribute("stroke-dasharray", "3,3");
     layer.appendChild(line);
-/*
+
     const label = document.createElementNS(ns, "text");
     label.setAttribute("x", tx.toFixed(2));
     label.setAttribute("y", y1 + tickLen + 11);
@@ -1165,10 +1165,10 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     label.setAttribute("fill", "#333");
     label.textContent = tsVal;
     layer.appendChild(label);
-*/
+
   });
 
-  [0.25, 0.5, 0.75, 1].forEach(frac => {
+  [0, 0.25, 0.75, 1].forEach(frac => {
     const yVal = frac * yMax;
     const ty = y1 - frac * boxHeight;
 
@@ -1183,9 +1183,9 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     layer.appendChild(line);
 
     const label = document.createElementNS(ns, "text");
-    label.setAttribute("x", x2 + 2);
+    label.setAttribute("x", x1 - 2);
     label.setAttribute("y", (ty + 3).toFixed(2));
-    label.setAttribute("text-anchor", "start");
+    label.setAttribute("text-anchor", "end");
     label.setAttribute("font-size", "10");
     label.setAttribute("fill", "#333");
     label.textContent = Number(yVal.toFixed(4));
@@ -1206,7 +1206,9 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     rect.setAttribute("y", by.toFixed(2));
     rect.setAttribute("width", (bx1 - bx0).toFixed(2));
     rect.setAttribute("height", barHeight.toFixed(2));
-    rect.setAttribute("fill", "#2b7bba");
+rect.setAttribute("stroke", "#2b7bba");
+rect.setAttribute("fill", "#2b7bba");
+rect.setAttribute("fill-opacity", "0.4");
     const title = document.createElementNS(ns, "title");
     title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
     rect.appendChild(title);
