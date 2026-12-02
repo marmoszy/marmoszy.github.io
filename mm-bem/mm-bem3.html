@@ -448,7 +448,7 @@ function changeOrientation(e, v) {
 		<text x="348" y="408" id="legend2" onclick="mesh_pair=(mesh_pair+1)%2;init_mesh();update();" style="fill1:#ff6633;stroke:none"></text>	  
 	</svg>
 </div>
-<input type=button value="Save to svg" onclick='writeFile(svgCollection.length>1&&confirm("Do you want to save whole sequence?")?animatedSvg(svgCollection1,anim_step):document.getElementById("svg1").outerHTML,"mm-bem-mesh.svg");' /> 
+<input type=button value="Save to svg" onclick='writeFile(svgCollection.length>1&&confirm("Do you want to save whole sequence?\nOtherwise save only visible chart.")?animatedSvg(svgCollection1,anim_step):document.getElementById("svg1").outerHTML,"mm-bem-mesh.svg");' /> 
 <input type=button value="Save to png" style="float:right" onclick='downloadSvgAsPng(document.getElementById("svg1"),"mm-bem-mesh.png",2);' /> 
 	
 		</td>
@@ -520,7 +520,7 @@ function changeOrientation(e, v) {
 </g>
 </svg>
 </div>
-<input type=button value="Save to svg" onclick='writeFile(svgCollection.length>1&&confirm("Do you want to save whole sequence?")?animatedSvg(svgCollection,anim_step):document.getElementById("svg").outerHTML,"mm-bem-polar.svg");' /> 
+<input type=button value="Save to svg" onclick='writeFile(svgCollection.length>1&&confirm("Do you want to save whole sequence?\nOtherwise save only visible chart.")?animatedSvg(svgCollection,anim_step):document.getElementById("svg").outerHTML,"mm-bem-polar.svg");' /> 
 <input type=button value="Save to png" style="float:right"
 onclick='downloadSvgAsPng(document.getElementById("svg"),"mm-bem-polar.png",2);if(img_onoff)downloadPng(png_data,"mm-bem-["+nf_cx+","+nf_cy+","+nf_cz+","+nf_r2+","+nf_ph+"].png");' /> 
 
@@ -831,7 +831,7 @@ The model of two spheres vertically separated by 20cm.<br>
 					<td>
 <img src="galery/mm-bem-polar (30).svg">
 <p style="text-align:center"><i>Fig.30.
-The calculation of CW ping response (red) at f<sub>0</sub> = 38kHz of two vertical spheres along with envelope of sounding pulse (blue).<br>
+The calculation of CW ping response of two vertical spheres at f<sub>0</sub> = 38kHz..<br>
 </i></p>
 					</td>
 				</tr>
@@ -840,13 +840,13 @@ The calculation of CW ping response (red) at f<sub>0</sub> = 38kHz of two vertic
 					<td style="padding-top:12px">
 <img src="galery/mm-bem-polar (31).svg">
 <p style="text-align:center"><i>Fig.31. 
-The calculation of the chirp response (red) with compressed response (purple) of two vertical spheres along with envelope of sounding pulse (blue). The pulse bandwidth defined by df = f<sub>0</sub>/Q with Q=7. <br>
+The calculation of the chirp response of two vertical spheres. The pulse bandwidth defined by &Delta;f = f<sub>0</sub>/Q with Q=7. <br>
 </i></p>
 					</td>
 					<td>
 <img src="galery/mm-bem-polar (32).svg">
 <p style="text-align:center"><i>Fig.32.
-The calculation of chirp response (red) with compressed response (purple) of two vertical spheres along with envelope of sounding pulse (blue). The pulse bandwidth defined by &delta;f = f<sub>0</sub>/Q with Q=3. <br>
+The calculation of chirp response of two vertical spheres. The pulse bandwidth defined by &Delta;f = f<sub>0</sub>/Q with Q=3. <br>
 </i></p>
 					</td>
 				</tr>
@@ -4350,7 +4350,7 @@ function animatedSvg(svgCollection, frameDurationSec = 1, pauseSec = 5) {
     const delay = (index * frameDurationSec).toFixed(4);
     framesCss += `    .frame-${index} { animation-delay: ${delay}s; }\n`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="440" height="440">
   <style>
     .seq-frame {
       opacity: 0;
