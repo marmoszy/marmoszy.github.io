@@ -1173,7 +1173,7 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     const ty = y1 - frac * boxHeight;
 
     const line = document.createElementNS(ns, "line");
-    line.setAttribute("x1", x1 - tickLen);
+    line.setAttribute("x1", x1 - 0*tickLen);
     line.setAttribute("y1", ty.toFixed(2));
     line.setAttribute("x2", x2);
     line.setAttribute("y2", ty.toFixed(2));
