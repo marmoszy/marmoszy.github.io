@@ -1002,7 +1002,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(2.12.2026)" style="text-align:center">mm-bem v3.20 (2025-2026)</p>
+<p title="(3.12.2026)" style="text-align:center">mm-bem v3.21 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1068,7 +1068,7 @@ const rawTable = `
 */
 
 
-function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, fun=U, aMean=180,aRange=360,N=10000) {
+function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=180,aRange=[360,180,120,60], fun=[U], N=10000) {
   const pts = s.trim().split('\n').filter(l => l.trim()!==""&&!l.trim().startsWith("#"))
     .map(l => l.trim().split(/\s+/).map(Number))
     .map(([th, ph, l_bs]) => ({ th, l_bs }))
@@ -1082,19 +1082,24 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, fun=U, aMean=180,aRange=360,N
     const t = (theta - p0.th) / (p1.th - p0.th);
     return p0.l_bs + t * (p1.l_bs - p0.l_bs);
   }
-  const thSamples = fun(aMean, aRange, N).split(',').map(Number);
-  const binWidth = (tsMax - tsMin) / numBins;
-  const counts = new Array(numBins).fill(0);
-  for (const th of thSamples) {
-    const ts = 20 * Math.log10(interpLbs(th, step));
-    const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
-    if (bin >= 0 && bin < numBins) counts[bin]++;
+  var histograms=[];
+  for(var ai=0; ai<aRange.length; ai++) {
+    const thSamples = fun[0](aMean, aRange[ai], N).split(',').map(Number);
+    const binWidth = (tsMax - tsMin) / numBins;
+    const counts = new Array(numBins).fill(0);
+    for (const th of thSamples) {
+      const ts = 20 * Math.log10(interpLbs(th, step));
+      const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
+      if (bin >= 0 && bin < numBins) counts[bin]++;
+    }  
+    const histogram = counts.map((count, i) => ({
+      TS: Number((tsMin + (i + 0) * binWidth).toFixed(4)),
+      PDF: Number((count / (N * binWidth)).toFixed(4))
+    }));
+    console.log(histograms);
+    histograms.push(histogram);
   }
-  const histogram = counts.map((count, i) => ({
-    TS: Number((tsMin + (i + 0) * binWidth).toFixed(4)),
-    PDF: Number((count / (N * binWidth)).toFixed(4))
-  }));
-  return histogram;
+  return histograms;
 }
 
 function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
@@ -4818,10 +4823,14 @@ if(s3) {
 						+document.getElementById("c0").value + '');
 				}
 				if(v1) { // angular scanning data -> histogram TS_PDF
-				  hist = TS_PDF(s);
+				  hists = TS_PDF(s); // global
                                   var s1 = "# mm-bem-PDF:\n# TS\tPDF_U\n";
-				  for(i=0;i<hist.length;i++) {
-                                    s1 += ""+ hist[i].TS+"\t"+hist[i].PDF+"\n";
+				  for(var i=0; i<hists[0].length; i++) {
+                                    s1 += ""+ hists[0][i].TS
+				    for(var hi=0; hi<hists.length; hi++) {
+					s1 += " "+hists[hi][i].PDF;
+				    }
+				    s1 += "\n";
 				  }
                                   document.getElementById("txt2").value = s1;
 				  drawHistogramSVG(s1, "svg");
@@ -4880,6 +4889,8 @@ if(s3) {
 	}
     }); // end of promise
 }
+
+var hists=[];
 
 function p0ToP1_area(vx, fx, vn) { //_area
   const Nv = vx.length, Nt = fx.length;
