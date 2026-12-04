@@ -166,9 +166,9 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[ellipsoid(0.04,0.01,0.005),[0,0,0],Rz(-22.5)]">Ellipsoid z-axis rotated</option>
   <option value="[sb2ellipsoids(0.04,0.01,0.01,10,20)]" title="sb2ellipsoid(l, h, w, angle, n_crossections)">Double ellipsoid</option>
   <option value="[superellipsoid(0.04,0.00075,0.0025,-22,0,4,4,25)]">Superellipsoid</option>
-  <option value="[cylinder(0.005,0.005,0.04)]">Cylinder</option>
-  <option value="[cylinder(0.005,0.005,0.04),[0,0,0],Ry(90)]">Cylinder y-axis rotated</option>
-  <option value="[cylinder(0.005,0.005,0.04),[0,0,0],mul(Rz(-22),Ry(90))]">Cylinder doubly rotated</option>
+  <option value="[cylinder(0.06,0.01)]">Cylinder</option>
+  <option value="[cylinder(0.06,0.01,0.01),[0,0,0],Rz(-22)]">Cylinder z-axis rotated</option>
+  <option value="[cylinder(0.06,0.01,0.01,14),[0,0,0],Rz(-22).Ry(-90)]">Cylinder doubly rotated</option>
   <option value="[frustum([0.02,0.015],[0.01,0.0075],0.04),[0,0,0],Ry(90)]">Elliptical frustum</option>
 <!--  <option value="[frustum([0.002,0.005],[0.002,0.0075],0.01905,24,1), [0, 0, -0.01905]],|[frustum([0.005,0.006],[0.0075,0.01],0.01905,24,0), [0, 0, 0]],|
 [frustum([0.006,0.0021],[0.01,0.002],0.01905,24,2), [0, 0, 0.01905]]">Three elliptical frustums</option>
@@ -2052,6 +2052,17 @@ function Sxyz(sx,sy,sz,M=R1()) {
     return mul(R, M);	
 }
 
+// --- Array extensions ---
+
+Array.prototype.Rx = function(a) {return Rx(a, this);};
+Array.prototype.Ry = function(a) {return Ry(a, this);};
+Array.prototype.Rz = function(a) {return Rz(a, this);};
+Array.prototype.Sxyz = function(sx, sy, sz) {return Sxyz(sx, sy, sz, this);};
+Array.prototype.mul = function(B) {return mul(this, B);};
+Array.prototype.madd = function(B) {return madd(this, B);};
+Array.prototype.vadd = function(b) {return vadd(this, b);};
+Array.prototype.rot = function(x, y, z) {return rot(this, x, y, z);};
+
 // --- mesh functions
 function msh2json(s) {
 	var vxfx = msh_parse(s);
@@ -3556,7 +3567,7 @@ function osphere(r, n = 7, alpha = 0, beta = 0, e1 = 1, e2 = undefined, delta=[0
 }
 
 function getInterpolatedSlice(slices, targetX) {
-  // Zakładamy, że przekroje są posortowane rosnąco po X (jak w osphere)
+  // crosssection are x-sorted  (as in osphere)
   const first = slices[0];
   const last = slices[slices.length - 1];
   if (targetX < first[0] || targetX > last[0]) {
@@ -5752,7 +5763,7 @@ function normal(v1, v2, v3) {
     ]);
 }
 
-function cylinder(rx = 1, ry = 1, H = 3, N = 24) {
+function cylinder0(H = 0.05, rx = 0.01, ry = 0.01,  N = 24) {
     var vx=[],fx=[];
     for(var i=0; i<N; i++) { 
         var a = rx * Math.sin(2*pi*i/N), b = ry * Math.cos(2*pi*i/N);
@@ -5766,7 +5777,7 @@ function cylinder(rx = 1, ry = 1, H = 3, N = 24) {
     return [vx,fx];
 }
 
-function frustum(rx = [1,1], ry = [1,1], H = 3, N = 24, mode = 3) {
+function frustum(rx = [0.01,0.01], ry = [0.01,0.01], H = 0.03, N = 24, mode = 3) {
     var vx=[],fx=[];
     for(var i=0; i<N; i++) { 
         var a = rx[0] * Math.sin(2*pi*i/N), b = ry[0] * Math.cos(2*pi*i/N);
@@ -5785,7 +5796,18 @@ function frustum(rx = [1,1], ry = [1,1], H = 3, N = 24, mode = 3) {
 
 function every(a,n) {return a.filter((e,i) => (i+n-1)%n === n-1);}
 
-function mfrustum(ww = [1,1,1], hh = [1,1,1], xx=[0,0,0], yy=[0,0,0], zz = [3,3,3], N = 24, W = 1) {
+function cylinder(l=0.06, w=undefined, h=undefined, N=14) {
+  w = w || l/6;
+  h = h || w;
+  const ww = new Array(N).fill(w);
+  const hh = new Array(N).fill(h);
+  const xx = Array.from({length: N}, (_, i) => -l/2 + i * l/(N-1));
+  const yy = new Array(N).fill(0);
+  const zz = new Array(N).fill(0);
+  return mfrustum(ww,hh,xx,yy,zz);
+}
+
+function mfrustum(ww = [0.01,0.02,0.01], hh = [0.01,0.02,0.01], xx=[-0.02,0,0.02], yy=[0,0,0], zz = [0,0,0], N = 24, W = 1) {
     var vx=[],fx=[];
     var n=0,nW=W||1;
 	var w = every(ww,nW);
