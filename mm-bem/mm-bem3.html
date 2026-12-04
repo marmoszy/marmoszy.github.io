@@ -1300,17 +1300,36 @@ rect.setAttribute("fill-opacity", "0.4");
     layer.appendChild(subLayer);
     hlayers.push(subLayer);
   });
+
+// --- Create clickable title5 outside the toggled layer
+
+const toggleId = "title5";
+var toggleText = document.createElementNS(ns, "text");
+toggleText.setAttribute("id", toggleId);
+toggleText.setAttribute("x", x2 - 100); // Positioned near top-right
+toggleText.setAttribute("y", y2 - 10);
+toggleText.setAttribute("text-anchor", "start");
+//toggleText.setAttribute("font-family", "sans-serif");
+toggleText.setAttribute("font-size", "12px");
+toggleText.setAttribute("fill", "#000"); //hcolor);
+toggleText.style.cursor = "pointer";
+toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
+toggleText.innerHTML = "<tspan font-style='italic'>p</tspan><tspan font-style='normal' dy=6>TS</tspan><tspan dy=-6>(TS; U<tspan dy=4 font-style='italic' font-size=0.9em>&theta;<tspan dy=2 font-size=0.6em>BS</tspan><tspan dy=-6 font-style='normal'>(90°,360°))"; 
+layer.appendChild(toggleText);
+
+var toggleText = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6>)</span>");
+
 // 6a. Draw clickable dots
 svg.querySelectorAll(".dataset-dot").forEach(el => el.remove());
 if (datasets.length > 1) {
   const radius = 5;
   const spacing = 18;
-  const startX = Math.abs(x2-x1)/4 + 30;
+  const startX = Math.abs(x2-x1)/4 + 40;
   const posY = y2 - 13;
   for (var i = 0; i < datasets.length; i++) {
     const circle = document.createElementNS(ns, "circle");
     circle.setAttribute("class", "dataset-dot");
-    circle.setAttribute("cx", startX + i * spacing + (i>=datasets.length/2?3*spacing:0) );
+    circle.setAttribute("cx", startX + i * spacing + (i>=datasets.length/2?2*spacing:0) );
     circle.setAttribute("cy", posY);
     circle.setAttribute("r", radius);
     circle.setAttribute("stroke", hcolor);
@@ -1318,7 +1337,7 @@ if (datasets.length > 1) {
     circle.setAttribute("fill", i === hidx ? hcolor : "transparent");
     circle.style.cursor = "pointer";
     const dotTitle = document.createElementNS(ns, "title");
-    dotTitle.textContent = (i>datasets.length/2?'U':'N') +`${thRange[i % thRange.length]}°`;
+    dotTitle.textContent = (i<datasets.length/2?' U(90°,':' N(90°,') +`${thRange[i % thRange.length]}°`+')';
     circle.appendChild(dotTitle);    
     circle.addEventListener("click", ((index) => () => {
       if (hidx === index) return;
@@ -1327,28 +1346,19 @@ if (datasets.length > 1) {
       hidx = index;
       hlayers[hidx].style.display = "inline";
       hdots[hidx].setAttribute("fill", hcolor);
+
+      var el5 = document.getElementById("title5");
+      if(el5) {
+        var s5 = el5.innerHTML.split(';');
+        el5.innerHTML = s5[0] + ';' + hdots[hidx].textContent + ')</tspan>'; 
+      }
+
     })(i));
     layer.appendChild(circle);
     hdots.push(circle);
   }
 }
 
-mariusz.stefanski@opi.org.pl
-
-
-// --- Create clickable title5 outside the toggled layer
-const toggleId = "title5";
-const toggleText = document.createElementNS(ns, "text");
-toggleText.setAttribute("id", toggleId);
-toggleText.setAttribute("x", x1 + 10); // Positioned near top-left
-toggleText.setAttribute("y", y2 - 8);
-toggleText.setAttribute("text-anchor", "start");
-//toggleText.setAttribute("font-family", "sans-serif");
-toggleText.setAttribute("font-size", "16px");
-toggleText.setAttribute("fill", hcolor);
-toggleText.style.cursor = "pointer";
-toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
-toggleText.innerHTML = "TS(<tspan style='font-style:italic'>\u03B8</tspan>)"; // "Hide Histogram";
 // 4. Toggle visibility on click
 toggleText.addEventListener("click", () => {
   const isHidden = layer.getAttribute("display") === "none";
@@ -1356,12 +1366,12 @@ toggleText.addEventListener("click", () => {
     layer.removeAttribute("display");
     // toggleText.textContent = "TS(\u03B8)"; // "Hide Histogram";
     //toggleText.setAttribute("opacity", "1");
-    toggleText.setAttribute("fill", hcolor);
+    //toggleText.setAttribute("fill", hcolor);
   } else {
     layer.setAttribute("display", "none");
     // toggleText.textContent = "TS(\u03B8)"; // "Show Histogram";
     //toggleText.setAttribute("opacity", "0.6");
-    toggleText.setAttribute("fill", "#000");
+    //toggleText.setAttribute("fill", "#000");
   }
 });
 svg.appendChild(toggleText);
@@ -5422,6 +5432,7 @@ if (matchedX.length > 0) {
 function svg_title(s) {
 	var el = document.getElementById("title");
 	if(el) el.innerHTML = s;
+	return(el);
 }
 function svg_title2(s) {
 	var el = document.getElementById("title2");
