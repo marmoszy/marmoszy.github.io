@@ -460,10 +460,10 @@ function changeOrientation(e, v) {
 <image id="svgimg" x="20" y="20" width="400" height="400" onclick="imgclick(this);" style="pointer-events:all" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
 	<title>click to turn on/off near field</title>
 </image>
-<text x="10" y="10" id="title" font-style="italic" style="fill1:#ff6633;stroke:none"></text>
-<text x="280" y="10" id="title2" font-style="italic" style="fill1:#ff6633;stroke:none"></text>
-<text x="340" y="432" id="title3" font-style="italic" style="fill1:#ff6633;stroke:none"></text>
-<text x="10"  y="432" id="title4" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none"></text>
+<text x="10" y="10" id="title" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none;cursor:pointer"></text>
+<text x="280" y="10" id="title2" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
+<text x="340" y="432" id="title3" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
+<text x="10"  y="432" id="title4" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
 <g id="svg0" transform="translate(20,20)">
 <line name="axis2d" x1="210" y1="200" x2="400" y2="200" stroke="gray"/>
 <line name="axis2d" x1="210" y1="200" x2="400" y2="200" stroke="gray" transform ="rotate(30 200 200)" stroke-dasharray="1,1"/>
@@ -1202,42 +1202,6 @@ const data = datasets[idx];
     layer.appendChild(label);
   });
 
-/*
-var hcolor = "#2b7bba";
-var hidx = 0;
-const hlayers = [];
-const hdots = [];
-// 6. Draw histogram bars inside the new layer
-  datasets.forEach((ds, sIdx) => {
-    const subLayer = document.createElementNS(ns, "g");
-    subLayer.style.display = sIdx === hidx ? "inline" : "none";
-    ds.forEach((d, i) => {
-      if (d.PDF <= 0) return;
-      const clampedPDF = Math.min(d.PDF, yMax);
-      const barHeight = (clampedPDF / yMax) * boxHeight;
-      const bx0 = Math.max(x1, x1 + ((d.TS - binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
-      const bx1 = Math.min(x2, x1 + ((d.TS + binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
-      if (bx1 <= bx0) return;
-      const by = y1 - barHeight;
-      const rect = document.createElementNS(ns, "rect");
-      rect.setAttribute("x", bx0.toFixed(2));
-      rect.setAttribute("y", by.toFixed(2));
-      rect.setAttribute("width", (bx1 - bx0).toFixed(2));
-      rect.setAttribute("height", barHeight.toFixed(2));
-rect.setAttribute("stroke", hcolor);
-rect.setAttribute("fill", hcolor);
-rect.setAttribute("fill-opacity", "0.4");
-      const title = document.createElementNS(ns, "title");
-      title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
-      rect.appendChild(title);
-      rect.addEventListener("click", () => {alert(title.textContent);});
-      subLayer.appendChild(rect);
-    });
-    layer.appendChild(subLayer);
-    hlayers.push(subLayer);
-  });
-*/
-
 var hcolor = "#2b7bba";
 var hidx = 0;
 var th0 = 270; // !! --- note for svg arc coding - it is North --- !!
@@ -1306,9 +1270,10 @@ toggleText.setAttribute("fill", "#000"); //hcolor);
 toggleText.style.cursor = "pointer";
 toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
 toggleText.innerHTML = "<tspan font-style='italic'>p</tspan><tspan font-style='normal' dy=6>TS</tspan><tspan dy=-6>(TS; U<tspan dy=4 font-style='italic' font-size=0.9em>&theta;<tspan dy=2 font-size=0.6em>BS</tspan><tspan dy=-6 font-style='normal'>(90°,360°))"; 
+
 layer.appendChild(toggleText);
 
-var toggleText = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
+var toggleText2 = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
 
 // 6a. Draw clickable dots
 svg.querySelectorAll(".dataset-dot").forEach(el => el.remove());
@@ -1351,7 +1316,7 @@ if (datasets.length > 1) {
 }
 
 // 4. Toggle visibility on click
-toggleText.addEventListener("click", () => {
+toggleText2.addEventListener("click", () => {
   const isHidden = layer.getAttribute("display") === "none";
   if (isHidden) {
     layer.removeAttribute("display");
@@ -1365,17 +1330,20 @@ toggleText.addEventListener("click", () => {
     //toggleText.setAttribute("fill", "#000");
   }
 });
-svg.appendChild(toggleText);
+svg.appendChild(toggleText2);
 
-var th0 = 270;
-var th = (th0+180)%360;
-var thRange = [360, 180, 120, 60];
+toggleText.addEventListener("click", () => {
+  for(var hi=0; hi<hdots.length; hi++) {
+    dts=hdots[hi];
+    const isHidden = dts.getAttribute("display") === "none";
+    if (isHidden) {
+      dts.removeAttribute("display");
+    } else {
+      dts.setAttribute("display", "none");
+    }
+  }
+});
 
-// 7. draw range circle
-cx = boxWidth/2;
-cy = boxHeight/2;
-r = boxWidth/2;
- 
 
   return layer;
 }
@@ -4269,7 +4237,7 @@ if(s3) {
 					+ document.getElementById("c0").value+'');
 			}
 			if(v1) {
-				hplot(s); 
+				hist_plot(s); 
 			}
 		}
 	};
@@ -4750,9 +4718,36 @@ function echo_plot(x, y1, y2, y3) {
   var ns = svg.namespaceURI; // "http://www.w3.org/2000/svg";
   var oldLayer = svg.querySelector("#ee"); 
   if (oldLayer) {oldLayer.remove();}
+
+  const htitle = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'>(<tspan font-style='italic'>f<tspan font-style='normal'>)");
+ 
   if(!x || x.length==0) return; // clear only
+
   var layer = document.createElementNS(ns, "g");
   layer.setAttribute("id", "ee");
+
+  htitle.addEventListener("click", () => {
+    const isHidden = document.getElementById("ee").getAttribute("display") === "none";
+    if (isHidden) {
+      layer.removeAttribute("display");
+    } else {
+      layer.setAttribute("display", "none");
+    }
+  });
+
+const toggleId = "title5";
+var toggleText = document.createElementNS(ns, "text");
+toggleText.setAttribute("id", toggleId);
+toggleText.setAttribute("x", 420 - 10); // Positioned near top-right
+toggleText.setAttribute("y", 20 - 10);
+toggleText.setAttribute("text-anchor", "end");
+toggleText.setAttribute("font-size", "12px");
+toggleText.setAttribute("fill", "#000"); 
+//toggleText.style.cursor = "pointer";
+toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
+toggleText.innerHTML = "e(t)"; 
+layer.appendChild(toggleText);
+
   svg.appendChild(layer);
   var rect = svg.getBoundingClientRect();
   var width = rect.width || parseFloat(svg.getAttribute("width")) || 440;
@@ -4832,21 +4827,21 @@ function echo_plot(x, y1, y2, y3) {
   if(y3) drawSeries(y3, "#9467bd"); // 
 }
 
-// --- calculate
-
-function hplot(s) {
-				  hists = TS_PDF(s); // global
-                                  var s1 = "# mm-bem-TS_PDF:\n# TS\tTS_PDF\n";
-				  for(var i=0; i<hists[0].length; i++) {
-                                    s1 += ""+ hists[0][i].TS
-				    for(var hi=0; hi<hists.length; hi++) {
-					s1 += " "+hists[hi][i].PDF;
-				    }
-				    s1 += "\n";
-				  }
-                                  document.getElementById("txt2").value = s1;
-				  drawHistogramSVG(s1, "svg");
+function hist_plot(s) {
+  hists = TS_PDF(s); // global
+  var s1 = "# mm-bem-TS_PDF:\n# TS\tTS_PDF\n";
+  for(var i=0; i<hists[0].length; i++) {
+    s1 += ""+ hists[0][i].TS
+    for(var hi=0; hi<hists.length; hi++) {
+      s1 += " "+hists[hi][i].PDF;
+    }
+    s1 += "\n";
+  }
+  document.getElementById("txt2").value = s1;
+  drawHistogramSVG(s1, "svg");
 }
+
+// --- calculate
 
 function calculate() {  // start calculations
     return new Promise((resolve, reject) => {
@@ -4978,7 +4973,7 @@ if(s3) {
 					update_mesh2(th0,ph0);
 					if(f0<0 || rest.band>0) { // scan mode
 						var v2 = s.match(/lbs=(\S+) \((\S+),(\S+)\)/);
-						console.log("rest.band:",v2);
+						//console.log("rest.band:",v2);
 						if(v2) {
 							scan_str += ''+f00/1e3+' '+(th0)+' '+(ph0)+' '+v2[2]+' '+v2[3]+' '+lbs.toFixed(6)+'\n';
 						} else {
@@ -4998,7 +4993,7 @@ if(s3) {
 						+document.getElementById("c0").value + '');
 				}
 				if(v1) { // angular scanning data -> histogram TS_PDF
-				  hplot(s);
+				  hist_plot(s);
 				}
 			     if(!insideBlockProcessing) {
 				svgCollection.push(document.getElementById("svg").outerHTML);
@@ -5420,7 +5415,7 @@ if (matchedX.length > 0) {
 				svg_title4("&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'> = "+(lbs.toFixed(4))+" m");
 			}
 		} else {
-			svg_title("");
+			//svg_title("");
 			svg_title2("");
 			svg_title3("");
 			svg_title4("");
@@ -8562,12 +8557,12 @@ function bem_aca_gmres_wasm1(vx, fx, rhs, f0, c0, th0, ph0) { // wasm,memory
     const tol = 1e-5;
     const maxIter = 200;
     const heapF64 = new Float64Array(memory.buffer);
-console.log('Start:');
+//console.log('Start:');
 var t = performance.now()/1000;
     // 1. Build ACA blocks
     const blocks = buildAcaBlocks(geom, f0, c0);
 var t1 = performance.now()/1000;
-console.log("1.",(t1-t).toFixed(3)+"s");
+//console.log("1.",(t1-t).toFixed(3)+"s");
     const {blocksPtr,nBlocks,memTop} = layoutAcaInWasmMemory(wasm, memory, blocks, geom.N);
     // 2. Allocate workspace
     const wsSizeD = gmresWorkspaceSizeDoubles(N, restart);
@@ -8592,7 +8587,7 @@ console.log("1.",(t1-t).toFixed(3)+"s");
     // 5. Run GMRES in WASM
     wasm.exports.gmres_aca(blocksPtr, nBlocks, N, tol, maxIter, restart, wsStructPtrBytes);
 var t1 = performance.now()/1000;
-console.log("2.",(t1-t).toFixed(3)+"s");
+//console.log("2.",(t1-t).toFixed(3)+"s");
     // 6. Read solution x
     const xReD = wsBaseD + 0*N;
     const xImD = wsBaseD + 1*N;
