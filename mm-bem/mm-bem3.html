@@ -1002,7 +1002,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(3.12.2026)" style="text-align:center">mm-bem v3.21 (2025-2026)</p>
+<p title="(4.12.2026)" style="text-align:center">mm-bem v3.22 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1068,7 +1068,7 @@ const rawTable = `
 */
 
 
-function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=180,aRange=[360,180,120,60], fun=[U], N=10000) {
+function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=180,aRange=[360,180,120,60], fun=[U,N], NN=10000) {
   const pts = s.trim().split('\n').filter(l => l.trim()!==""&&!l.trim().startsWith("#"))
     .map(l => l.trim().split(/\s+/).map(Number))
     .map(([th, ph, l_bs]) => ({ th, l_bs }))
@@ -1083,8 +1083,9 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=180,aRange=[360,180,120
     return p0.l_bs + t * (p1.l_bs - p0.l_bs);
   }
   var histograms=[];
+  for(var fi=0; fi<fun.length; fi++) {
   for(var ai=0; ai<aRange.length; ai++) {
-    const thSamples = fun[0](aMean, aRange[ai], N).split(',').map(Number);
+    const thSamples = fun[fi](aMean, aRange[ai], NN).split(',').map(Number);
     const binWidth = (tsMax - tsMin) / numBins;
     const counts = new Array(numBins).fill(0);
     for (const th of thSamples) {
@@ -1094,10 +1095,11 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=180,aRange=[360,180,120
     }  
     const histogram = counts.map((count, i) => ({
       TS: Number((tsMin + (i + 0) * binWidth).toFixed(4)),
-      PDF: Number((count / (N * binWidth)).toFixed(4))
+      PDF: Number((count / (NN * binWidth)).toFixed(4))
     }));
     console.log(histograms);
     histograms.push(histogram);
+  }
   }
   return histograms;
 }
@@ -1110,14 +1112,25 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
   const oldLayer = svg.querySelector(`#${histLayerId}`);
   if (oldLayer) oldLayer.remove();
 
+/*
   // 1. Parse raw multiline string or [{ TS, PDF }, ...] array from TS_PDF()
   const data = typeof input === "string"
     ? input.trim().split("\n").map(l => l.trim()).filter(l => l !== "" && !l.startsWith("#"))
-        .map(l => {
-          const [TS, PDF] = l.split(/\s+/).map(Number);
-          return { TS, PDF };
-        })
+        .map(l => { const [TS, PDF] = l.split(/\s+/).map(Number);return { TS, PDF };})
     : input;
+*/
+
+var idx = 0;
+const datasets = typeof input === "string" ? (() => {
+      const rows = input.trim().split("\n").map(l => l.trim())
+        .filter(l => l !== "" && !l.startsWith("#")).map(l => l.split(/\s+/).map(Number));
+      if (!rows.length) return [];
+      const colCount = Math.max(1, rows[0].length - 1);
+      return Array.from({ length: colCount }, (_, colIndex) =>
+        rows.map(([TS, ...PDFs]) => ({ TS, PDF: PDFs[colIndex] })));
+    })() : [input];
+const data = datasets[idx];
+
 
   if (!data.length) return;
 
@@ -1166,9 +1179,9 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     label.setAttribute("x", tx.toFixed(2));
     label.setAttribute("y", y1 + tickLen + 11);
     label.setAttribute("text-anchor", "middle");
-    label.setAttribute("font-size", "10");
-    label.setAttribute("fill", "#333");
-    label.textContent = tsVal;
+    label.setAttribute("font-size", "16");
+    label.setAttribute("fill", "#2b7bba"); // darker: #1D527C
+    label.textContent = tsVal; 
     layer.appendChild(label);
 
   });
@@ -1191,34 +1204,177 @@ function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerI
     label.setAttribute("x", x1 - 2);
     label.setAttribute("y", (ty + 3).toFixed(2));
     label.setAttribute("text-anchor", "end");
-    label.setAttribute("font-size", "10");
-    label.setAttribute("fill", "#333");
-    label.textContent = Number(yVal.toFixed(4));
+    label.setAttribute("font-size", "16");
+    label.setAttribute("fill", "#2b7bba"); 
+    label.textContent = yVal==0.25?"\u00BC":yVal==0.5?"\u00BD":yVal==0.75?"\u00BE":
+      Number(yVal.toFixed(4));
     layer.appendChild(label);
   });
 
+/*
+var hcolor = "#2b7bba";
+var hidx = 0;
+const hlayers = [];
+const hdots = [];
 // 6. Draw histogram bars inside the new layer
-  data.forEach((d, i) => {
-    if (d.PDF <= 0) return;
-    const clampedPDF = Math.min(d.PDF, yMax);
-    const barHeight = (clampedPDF / yMax) * boxHeight;
-    const bx0 = Math.max(x1, x1 + ((d.TS - binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
-    const bx1 = Math.min(x2, x1 + ((d.TS + binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
-    if (bx1 <= bx0) return;
-    const by = y1 - barHeight;
-    const rect = document.createElementNS(ns, "rect");
-    rect.setAttribute("x", bx0.toFixed(2));
-    rect.setAttribute("y", by.toFixed(2));
-    rect.setAttribute("width", (bx1 - bx0).toFixed(2));
-    rect.setAttribute("height", barHeight.toFixed(2));
-rect.setAttribute("stroke", "#2b7bba");
-rect.setAttribute("fill", "#2b7bba");
+  datasets.forEach((ds, sIdx) => {
+    const subLayer = document.createElementNS(ns, "g");
+    subLayer.style.display = sIdx === hidx ? "inline" : "none";
+    ds.forEach((d, i) => {
+      if (d.PDF <= 0) return;
+      const clampedPDF = Math.min(d.PDF, yMax);
+      const barHeight = (clampedPDF / yMax) * boxHeight;
+      const bx0 = Math.max(x1, x1 + ((d.TS - binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      const bx1 = Math.min(x2, x1 + ((d.TS + binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      if (bx1 <= bx0) return;
+      const by = y1 - barHeight;
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", bx0.toFixed(2));
+      rect.setAttribute("y", by.toFixed(2));
+      rect.setAttribute("width", (bx1 - bx0).toFixed(2));
+      rect.setAttribute("height", barHeight.toFixed(2));
+rect.setAttribute("stroke", hcolor);
+rect.setAttribute("fill", hcolor);
 rect.setAttribute("fill-opacity", "0.4");
-    const title = document.createElementNS(ns, "title");
-    title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
-    rect.appendChild(title);
-    layer.appendChild(rect);
+      const title = document.createElementNS(ns, "title");
+      title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
+      rect.appendChild(title);
+      rect.addEventListener("click", () => {alert(title.textContent);});
+      subLayer.appendChild(rect);
+    });
+    layer.appendChild(subLayer);
+    hlayers.push(subLayer);
   });
+*/
+
+var hcolor = "#2b7bba";
+var hidx = 0;
+var th0 = 270; // !! --- note for svg arc coding - it is North --- !!
+var thRange =[360, 180, 120, 60];
+const hlayers = [];
+const hdots = [];
+// 6. Draw histogram bars inside the new layer
+  datasets.forEach((ds, sIdx) => {
+    const subLayer = document.createElementNS(ns, "g");
+    subLayer.style.display = sIdx === hidx ? "inline" : "none";
+    ds.forEach((d, i) => {
+      if (d.PDF <= 0) return;
+      const clampedPDF = Math.min(d.PDF, yMax);
+      const barHeight = (clampedPDF / yMax) * boxHeight;
+      const bx0 = Math.max(x1, x1 + ((d.TS - binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      const bx1 = Math.min(x2, x1 + ((d.TS + binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      if (bx1 <= bx0) return;
+      const by = y1 - barHeight;
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", bx0.toFixed(2));
+      rect.setAttribute("y", by.toFixed(2));
+      rect.setAttribute("width", (bx1 - bx0).toFixed(2));
+      rect.setAttribute("height", barHeight.toFixed(2));
+rect.setAttribute("stroke", hcolor);
+rect.setAttribute("fill", hcolor);
+rect.setAttribute("fill-opacity", "0.4");
+      const title = document.createElementNS(ns, "title");
+      title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
+      rect.appendChild(title);
+      rect.addEventListener("click", () => {alert(title.textContent);});
+      subLayer.appendChild(rect);
+    });
+    // 7. draw range circle
+    const span = Math.min(thRange[sIdx%thRange.length] ?? 360, 359.99);
+    const cx = x1 + boxWidth / 2;
+    const cy = y2 + boxHeight / 2;
+    const r = boxWidth / 2;
+      const a1 = ((th0 - span / 2) * Math.PI) / 180;
+      const a2 = ((th0 + span / 2) * Math.PI) / 180;
+      const sx = cx + r * Math.cos(a1);
+      const sy = cy + r * Math.sin(a1);
+      const ex = cx + r * Math.cos(a2);
+      const ey = cy + r * Math.sin(a2);
+      const largeArc = span > 180 ? 1 : 0;
+      const arc = document.createElementNS(ns, "path");
+      arc.setAttribute("d", `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`);
+      arc.setAttribute("stroke", hcolor);
+      arc.setAttribute("stroke-width", 3);
+      arc.setAttribute("fill", "none");
+      subLayer.appendChild(arc);
+    layer.appendChild(subLayer);
+    hlayers.push(subLayer);
+  });
+// 6a. Draw clickable dots
+svg.querySelectorAll(".dataset-dot").forEach(el => el.remove());
+if (datasets.length > 1) {
+  const radius = 5;
+  const spacing = 18;
+  const startX = Math.abs(x2-x1)/4 + 30;
+  const posY = y2 - 13;
+  for (var i = 0; i < datasets.length; i++) {
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("class", "dataset-dot");
+    circle.setAttribute("cx", startX + i * spacing + (i>=datasets.length/2?3*spacing:0) );
+    circle.setAttribute("cy", posY);
+    circle.setAttribute("r", radius);
+    circle.setAttribute("stroke", hcolor);
+    circle.setAttribute("stroke-width", "1.5");
+    circle.setAttribute("fill", i === hidx ? hcolor : "transparent");
+    circle.style.cursor = "pointer";
+    const dotTitle = document.createElementNS(ns, "title");
+    dotTitle.textContent = (i>datasets.length/2?'U':'N') +`${thRange[i % thRange.length]}°`;
+    circle.appendChild(dotTitle);    
+    circle.addEventListener("click", ((index) => () => {
+      if (hidx === index) return;
+      hlayers[hidx].style.display = "none";
+      hdots[hidx].setAttribute("fill", "transparent");
+      hidx = index;
+      hlayers[hidx].style.display = "inline";
+      hdots[hidx].setAttribute("fill", hcolor);
+    })(i));
+    layer.appendChild(circle);
+    hdots.push(circle);
+  }
+}
+
+mariusz.stefanski@opi.org.pl
+
+
+// --- Create clickable title5 outside the toggled layer
+const toggleId = "title5";
+const toggleText = document.createElementNS(ns, "text");
+toggleText.setAttribute("id", toggleId);
+toggleText.setAttribute("x", x1 + 10); // Positioned near top-left
+toggleText.setAttribute("y", y2 - 8);
+toggleText.setAttribute("text-anchor", "start");
+//toggleText.setAttribute("font-family", "sans-serif");
+toggleText.setAttribute("font-size", "16px");
+toggleText.setAttribute("fill", hcolor);
+toggleText.style.cursor = "pointer";
+toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
+toggleText.innerHTML = "TS(<tspan style='font-style:italic'>\u03B8</tspan>)"; // "Hide Histogram";
+// 4. Toggle visibility on click
+toggleText.addEventListener("click", () => {
+  const isHidden = layer.getAttribute("display") === "none";
+  if (isHidden) {
+    layer.removeAttribute("display");
+    // toggleText.textContent = "TS(\u03B8)"; // "Hide Histogram";
+    //toggleText.setAttribute("opacity", "1");
+    toggleText.setAttribute("fill", hcolor);
+  } else {
+    layer.setAttribute("display", "none");
+    // toggleText.textContent = "TS(\u03B8)"; // "Show Histogram";
+    //toggleText.setAttribute("opacity", "0.6");
+    toggleText.setAttribute("fill", "#000");
+  }
+});
+svg.appendChild(toggleText);
+
+var th0 = 270;
+var th = (th0+180)%360;
+var thRange = [360, 180, 120, 60];
+
+// 7. draw range circle
+cx = boxWidth/2;
+cy = boxHeight/2;
+r = boxWidth/2;
+ 
 
   return layer;
 }
@@ -4824,7 +4980,7 @@ if(s3) {
 				}
 				if(v1) { // angular scanning data -> histogram TS_PDF
 				  hists = TS_PDF(s); // global
-                                  var s1 = "# mm-bem-PDF:\n# TS\tPDF_U\n";
+                                  var s1 = "# mm-bem-TS_PDF:\n# TS\tTS_PDF\n";
 				  for(var i=0; i<hists[0].length; i++) {
                                     s1 += ""+ hists[0][i].TS
 				    for(var hi=0; hi<hists.length; hi++) {
@@ -4890,7 +5046,8 @@ if(s3) {
     }); // end of promise
 }
 
-var hists=[];
+var hists = [];
+var hists_idx = 0;
 
 function p0ToP1_area(vx, fx, vn) { //_area
   const Nv = vx.length, Nt = fx.length;
@@ -8445,12 +8602,12 @@ function bem_aca_gmres_wasm2(geom, f0, c0, th0, ph0, wasm, memory) {
     const tol = 1e-5;
     const maxIter = 200;
     const heapF64 = new Float64Array(memory.buffer);
-console.log('Start:');
+//console.log('Start:');
 var t = performance.now()/1000;
     // 1. Build ACA blocks
     const blocks = buildAcaBlocks(geom, f0, c0);
-var t1 = performance.now()/1000;
-console.log("1.",(t1-t).toFixed(3)+"s");
+//var t1 = performance.now()/1000;
+//console.log("1.",(t1-t).toFixed(3)+"s");
     const rhs    = buildRHS(geom, f0, c0, th0, ph0);
     const {blocksPtr,nBlocks,memTop} = layoutAcaInWasmMemory(wasm, memory, blocks, geom.N);
     // 2. Allocate workspace
@@ -8475,8 +8632,8 @@ console.log("1.",(t1-t).toFixed(3)+"s");
     }
     // 5. Run GMRES in WASM
     wasm.exports.gmres_aca(blocksPtr, nBlocks, N, tol, maxIter, restart, wsStructPtrBytes);
-var t1 = performance.now()/1000;
-console.log("2.",(t1-t).toFixed(3)+"s");
+//var t1 = performance.now()/1000;
+//console.log("2.",(t1-t).toFixed(3)+"s");
     // 6. Read solution x
     const xReD = wsBaseD + 0*N;
     const xImD = wsBaseD + 1*N;
