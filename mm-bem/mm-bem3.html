@@ -139,10 +139,10 @@ Full mm-bem package contains source codes in different programming languages for
 </optgroup>
   <!-- <option value="[specimen(0,0),[0,0,0]]">Gadus_morhua_A_L17.3_body</option> -->
 <optgroup id="echoSMs" label="echoSMs models">
-  <option value="[specimen(0,0,1,3),[0.07,0,0],mul(Ry(180),Rx(-90))]">Gadus_morhua_A_L17.3_sb</option>
-  <option value="[specimen(0,1,1,3),[0.06,0,0],mul(Ry(180),Rx(-90))]">Gadus_morhua_B_L15.6_sb</option>
-  <option value="[specimen(0,2,1,3),[0.13,0,0],mul(Ry(180),Rx(-90))]">Gadus_morhua_C_L32.3_sb</option>
-  <option value="[specimen(0,3,1,3),[0.15,0,0],mul(Ry(180),Rx(-90))]">Gadus_morhua_D_L38.0_sb</option>
+  <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3_sb</option>
+  <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6_sb</option>
+  <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3_sb</option>
+  <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0_sb</option>
 </optgroup>
 <optgroup label="NOAA models">
   <!-- <option value="[krm(0,0,5),[-0.105,0,0]]">sardine_body</option> -->
@@ -217,7 +217,8 @@ function changeSize(e, v) {
   if (!match) {
     s2 = s1.split(/,(?![^()[\]]*[)\]])/);
     if (s2.length>3) s2[2] = s2.slice(2).join(',')
-    s2[2] = 'mul('+s2[2]+',Sxyz(1,1,1))';
+    //s2[2] = 'mul('+s2[2]+',Sxyz(1,1,1))';
+    s2[2] = ''+s2[2]+'.Sxyz(1,1,1)';
     s1 = s2.slice(0,3).join(',');
     match = s2[2].trim().match(/Sxyz\(([^)]+)\)/);
   }
@@ -246,7 +247,8 @@ function changeOrientation(e, v) {
   if (!match) {
     var s2 = s1.split(/,(?![^()[\]]*[)\]])/);
     if (s2.length>3) s2[2] = s2.slice(2).join(',')
-    s2[2] = 'mul('+s2[2]+',Rz(0))';
+    //s2[2] = 'mul('+s2[2]+',Rz(0))';
+    s2[2] = ''+s2[2]+'.Rz(0)';
     s1 = s2.slice(0,3).join(',');
     match = s2[2].trim().match(/Rz\(([^)]+)\)/);
   }
@@ -1299,7 +1301,7 @@ if (datasets.length > 1) {
     const dotTitle = document.createElementNS(ns, "title");
     var ang = (ping_angle+180)%360;
     var range = tilt_range[ i % tilt_range.length];
-    dotTitle.textContent = (i<datasets.length/2?' U('+ang+'°,':' N('+ang+'°,') +`${range}°`+')';
+    dotTitle.textContent = i<datasets.length/2?` U(${ang}°,${range}°)`:` N(${ang}°;±${range/2}°`+')';
     circle.appendChild(dotTitle);    
     circle.addEventListener("click", ((index) => () => {
       if (hidx === index) return;
@@ -4845,8 +4847,9 @@ layer.appendChild(toggleText);
 }
 
 function hist_plot(s) {
+  if(!s) return; 
   hists = TS_PDF(s); // global
-  var s1 = "# mm-bem-TS_PDF:\n# TS\tTS_PDF\n";
+  var s1 = "# mm-bem-TS_PDF:\n# p_TS(TS)\n";
   for(var i=0; i<hists[0].length; i++) {
     s1 += ""+ hists[0][i].TS
     for(var hi=0; hi<hists.length; hi++) {
@@ -5219,9 +5222,10 @@ function elem_data(s2,t,n,mode=1) { // s2: data_string t:time, n:n_seq, mode==0:
 }
 
 function plot2(s) {
-
   /* MM 29-11-2026 (inclding 4-col echo envelope) */
+  /* MM  5-12-2026 (inclding 9-col histogram */
   const s3 = s.match(/#\s*T=(-?\d+(?:\.\d+)?)\s+Q=(-?\d+(?:\.\d+)?)\b/);
+  const s4 = s.match(/#\s+p\_TS\(TS\)/);
   if(s3) { // data signature '# T=%d Q=%d' (no,time,inc_ping,scat_envelope)
     const d = s.split('\n').map(line => line.split('#')[0].trim())
       .filter(line => line.length > 0).map(line => line.split(/\s+/).map(Number));
@@ -5229,9 +5233,10 @@ function plot2(s) {
     const x_bb = d.map(row => row[2]);
     const ee = d.map(row => row[3]);
     echo_plot(t, x_bb, ee, d.length>5 ? d.map(row => row[4]) : undefined );
+  } else if(s4) { // hist signature '# p_TS(TS)' 
+    drawHistogramSVG(s,"svg");
   } else {
     echo_plot(); // clear echo envelope
-
     if(s.substring(0,11)=="# abs(p_sc)") {
       update_near_field(s);
       update_near_field2(); 
@@ -5272,7 +5277,7 @@ function drop(e) {
 function change2a(e) {
 	var s = document.getElementById("txt2").value;
 	console.log("change2a");
-	if(s.substring) {
+	if(s.length>0) {
 		plot2(s);
 	}
 }
