@@ -567,7 +567,7 @@ onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();change3
 <input type=button value="Save to txt" onclick='writeFile(document.getElementById("txt").value,"mm-bem.txt");' /> 
 		</td>
 		<td style="vertical-align:top;width:50%">
-<textarea id="txt2" style="width:100%;max-width:240px;height:440;background-color:#A2C8D2;#e6ffff;" ondrop="drop2(event);"" onchange="change2a();">
+<textarea id="txt2" style="width:100%;max-width:240px;height:440;background-color:#A2C8D2;#e6ffff;" ondrop="drop2(event);"" onchange="change2a();" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();this.blur();}">
 </textarea>
 <br>
 <input type=button value="Save to txt" onclick='writeFile(document.getElementById("txt2").value,"mm-bem2.txt");' /> 
