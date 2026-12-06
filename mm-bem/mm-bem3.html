@@ -4298,11 +4298,12 @@ function soft_sphere(aa, f00, c00, th00, ph00, r00, b00 , obj_type=0) { // 360 a
 }
 `;
 
-function js_soft_sphere() {
+function js_soft_sphere(obj_type=0) {
 	var s = js_soft_sphere_worker_header + js_soft_sphere_worker.toString();
 	let blob = new Blob([s], { type: "application/javascript" });
 	worker = new Worker(URL.createObjectURL(blob));   //worker = new Worker("soft.js");
 	let start = Date.now()/1000;
+        let hard = obj_type;
 	worker.onmessage = function(event) {
 		var s = event.data;
 		if(s.startsWith('[') && s.endsWith(']')) {
@@ -4314,14 +4315,13 @@ function js_soft_sphere() {
 			var s0 = s.match(/^(?!#\d+\s|##).*$/gm);
 			var s1 = s.match(/^#\d+\s.*$/gm);
 			var s2 = s.match(/^##\s.*$/gm);
-			s = '# mm-bem-soft-sphere: '+ t.toFixed(3) + 's ' + s0.join('\n');
+			s = '# mm-bem-'+(hard?'hard':'soft')+'-sphere: '+ t.toFixed(3) + 's ' + s0.join('\n');
 			document.getElementById("txt").value = s;
 			var v = s.match(/th0=(\S+)\s+ph0=(\S+)\s+f0=(\S+)\s+c0=(\S+)\s+lbs=(\S+)/);
 			var v1 = s.match(/# (\d+)x(\d+)/); // detection of scanning data
 
 /* --- MM 29-11-2026 --- echo envelope --- */
 var s3 = s.match(/^#\s*(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)\s*$/m)
-console.log("js_soft_sphere:",s3);
 if(s3) {
   const f1 = parseFloat(s3[1]); 
   const f2 = parseFloat(s3[2]);  
@@ -4377,7 +4377,7 @@ if(s3) {
 function js_soft_sphere_worker(obj, th, f0, c0, ph, r0, b0, band,f_step,hard) {
 	var fmin,fmax,fstep,thmin,thmax,thstep,phmin,phmax,phstep,re,im;
 
-postMessage('[Soft sphere exact solution: ...]');
+postMessage('[Sphere exact solution (+obj+): ...]');
 
     if(band>0) {
            fstep=f_step;
@@ -4488,7 +4488,7 @@ debugger;
 			document.getElementById("msh").value=msh_flush();			
 			init_mesh();
 			init3d();
-			js_soft_sphere();
+			js_soft_sphere(obj.match('hard_sphere'));
 /*			
 			document.getElementById("txt").value = '';
 			var fmin,fmax,fstep,thmin,thmax,thstep,phmin,phmax,phstep;
