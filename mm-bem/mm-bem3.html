@@ -442,7 +442,7 @@ function changeOrientation(e, v) {
 
 </select>
 
-<br><span style="margin-left:48px"/> or <input accept="text/plain"  id="openfile2" title="Load from two-columns txt file" type="file" onchange="readFile2(this);" multiple/>
+<br><span style="margin-left:48px"/> or <input accept=".txt, .log"  id="openfile2" title="Load from two-columns txt file" type="file" onchange="readFile2(this);" multiple/>
 
 </div>
 
@@ -901,6 +901,17 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 		<td>
 
 <p style="margin:20">
+<label for="obj_type">Object type: </label> 
+<select id="obj_type" onchange="select()" style="background-color:#ffe6e6">
+  <option value="1" selected>soft</option>
+  <option value="2">hard</option>
+<!--
+  <option value="3">fluid</option>
+  <option value="4">elastic</option>
+-->
+</select>
+&nbsp;ctrl-shift T
+<br><br>
 <label for="method">Calculation method: </label> 
 <select id="method" onchange="select()" style="background-color:#ffe6e6">
   <option value="1" selected>BEM</option>
@@ -1036,7 +1047,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(6.12.2026)" style="text-align:center">mm-bem v3.23 (2025-2026)</p>
+<p title="(9.12.2026)" style="text-align:center">mm-bem v3.24 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1165,9 +1176,16 @@ const data = datasets[idx];
   if (!data.length) return;
 
   var names = [];
-  const lineMatch = input.match(/^#\s*p_TS\(TS\)\s+(.*)$/m);
-  if (lineMatch) {
-    names = lineMatch[1].trim().split(/\s+/);
+  //const lineMatch = input.match(/^#\s*p_TS\(TS\)\s+(.*)$/m);
+  //if (lineMatch) {
+  //  names = lineMatch[1].trim().split(/\s+/);
+  //}
+  const matches = [...input.matchAll(/^#\s*p_TS\(TS\)\s+(.*)$/gm)];
+  if (matches.length > 0) {
+    names = matches[0][1].trim().split(/\s+/);
+  }
+  if(matches.length>1) {
+
   }
 
   // 2. Step-dependent Y scale: yMax = 1 / binWidth (1 for 1 dB step, 2 for 0.5 dB step)
@@ -1247,7 +1265,7 @@ const data = datasets[idx];
     layer.appendChild(label);
   });
 
-var hcolor = "#2b7bba";
+var hcolor = matches.length>1?"#2bba96":"#2b7bba";
 var hidx = 0;
 // var ping_angle = 270; // !! --- note for svg arc coding - it is North --- !!
 // var tilt_range =[360, 180, 120, 60];  // moved to global section
@@ -1534,7 +1552,14 @@ var f_step = 250;     // step in the band
 var T_chirp = 0;      // chirp on_off
 var anim_step = 0.25; // svae to svg animation step 
 var tilt_range = [180,120,60,60,120,180];  // angular ranges when calculating TS_PDF
-var ping_angle = 270;  // incident wave angle for TS_PDF calulations - "north" 
+var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north" 
+var obj_type = 0;      // 0 - soft, 1 - hard, 2 - ... 
+
+const solvers =
+  ["Gauss", "BlockedLU", "ACA-GMRES", "LDLt"
+    ,"WebGPU-GMRES", "WebGPU-LSQ-GMRES", "WebGPU-LSQ-LDLh", "NN Model"]
+const methods = ["BEM", "MFS", "KRM", "IPA"]
+
 
 //var wh = Math.max(window.innerHeight-150,400);
 var wh = document.getElementById("svg1").getAttribute("width")-0;
@@ -1691,6 +1716,19 @@ document.onkeydown = function(e) {
         iframe.contentWindow.print();
         document.body.removeChild(iframe);
     }, 50);
+  }
+  if(e.keyCode==84 && e.ctrlKey && e.shiftKey) { // ctrl-shift T
+    e.preventDefault(); 
+    if(e.metaKey) { 
+      alert("mm-bem internal information:"
+	+"\nObject type: "+(obj_type==1?"hard":"soft")+" ("+obj_type+")" 
+	+"\nMethod: "+ methods[method-1]+" ("+method+")" 
+	+"\nSolver: "+ solvers[solver-1]+" ("+solver+")"
+      ); 
+    }
+    obj_type = (1+parseInt(obj_type))<2 ? 1+parseInt(obj_type) : 0;
+    document.getElementById("obj_type").value = obj_type + 1;
+    select();
   }
   if(e.keyCode==83 && e.ctrlKey && e.shiftKey) { // ctrl-shift S
 	e.preventDefault(); var r0=document.getElementById("r0"); r0.value=(r0.value==0)?1:r0.value>0?-r0.value:0; select();
@@ -2384,7 +2422,8 @@ function update_mesh() {
                 p.push([V(P(vx[fx[k][0]])),V(P(vx[fx[k][1]])),V(P(vx[fx[k][2]]))]);
             }
         }
-        var mctab = [mshcolor, "#008000", "#800000", "#808000", "#008080", "#800080" ];
+        var color = obj_type==1 ? "saddlebrown" : mshcolor; // for hard MM 9.12.2026
+        var mctab = [color, "#008000", "#800000", "#808000", "#008080", "#800080" ];
 	var mcolor = mctab[i % mctab.length];
 	var el = svg_createpath(svg, "MM"+i, p, mesh_onoff?mcolor:"none", (img_onoff&1)?2:mesh_onoff?0.5:0, "1,0", 0, 'none');
     }
@@ -3201,6 +3240,7 @@ ctrl-shift P - Print mesh and polar chart
 ctrl-shift R - point and piston distance (R0 [])
 ctrl-shift S - plane wave/point/piston Source 
 ctrl-shift V - change solVer`;
+// ctrl-shift T - change type of object: 0-soft, 1-hard
 
 function select0() {
     var d = document.getElementById("target").value.replaceAll('|','\n');
@@ -3987,11 +4027,11 @@ function readFile2(e) {  // local file reader
 			}
 			if(k==N) change2(); 
 		};
-		if(file.name.endsWith(".txt")) {
+		if(file.name.endsWith(".txt")||file.name.endsWith(".log")) {
 			document.getElementById("txt2").value="";
 			reader.readAsText(file);
 		} else {
-			alert("Only *.txt files allowed") 
+			alert("Only *.txt and *.log files allowed") 
 		}
 	}
 }
@@ -4599,7 +4639,7 @@ var s3 = s.match(/^#\s*(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)\s*$/m)
 if(s3) {
   const f1 = parseFloat(s3[1]); 
   const f2 = parseFloat(s3[2]);  
-  console.log("Band scanning detected: ",f1, f2);
+  console.log("Band scanning detected: ",f1, f2, s.slice(0,80));
   f0 = parseFloat(document.getElementById("f0").value);
   c0 = parseFloat(document.getElementById("c0").value);
   clear_img();
@@ -4608,7 +4648,7 @@ if(s3) {
   echo_plot(); // clear plot
 }
 /* --- MM 6-12-2026 --- histogram --- */
-			if(v1) {
+			if(v1 && v1.length>2 && parseInt(v1[2])==1) {
 				clear_img();
 				hist_plot(s); 
 			} else {
@@ -4721,11 +4761,19 @@ function expandAll(obj) {
   }
 }
 
-var txtContent=[],mshContent=[];
+var txtContent=[],mshContent=[],txt2Content=[];
 
 function change() {change1();}
 async function change1() {
     //console.log("change");
+    obj_type = document.getElementById("obj_type").value - 1;
+    if(obj_type==1) {     // hard implemented just for some solvers
+        if( solver > 3) { // Gauss (AoS), BlockedLU (SoA), ACA-GMRES?
+            solver = 3;
+            document.getElementById("solver").value = solver; 
+        }
+    }
+
     var objString = document.getElementById("obj").value;
 debugger;
 /*
@@ -4742,7 +4790,7 @@ debugger;
     if(blocks.length>1 && !confirm("Do you want to calculate sequentially "+blocks.length+" objects?\n\n"+objString))
         return;
 
-    txtContent = [], mshContent;
+    txtContent = [], mshContent = [], txt2Content =[];
     //if(blocks.length>1) alert(blocks);
     svgCollection = [], svgCollection1 = [];
     if(blocks.length>1) insideBlockProcessing = 1;
@@ -4842,6 +4890,7 @@ debugger;
 	}
 	txtContent.push(document.getElementById("txt").value);
 	mshContent.push(document.getElementById("msh").value);
+	txt2Content.push(document.getElementById("txt2").value);
 	svgCollection.push(document.getElementById("svg").outerHTML);
 	svgCollection1.push(document.getElementById("svg1").outerHTML);
     } // end of blocks
@@ -4852,6 +4901,7 @@ debugger;
     if(txtContent.length>1) {
        document.getElementById("txt").value = txtContent.join('\n');
        document.getElementById("msh").value = mshContent.join('\n');
+       document.getElementById("txt2").value = txt2Content.join('\n');
        plot();
     }
     document.getElementById("obj").value = objString;
@@ -5019,6 +5069,11 @@ function computeEchoEnvelope2(dataString, T_ping = 0.512e-3, Q_trans = 7, t_shif
     const f0 = (Math.min(...f_bem) + Math.max(...f_bem)) / 2;
     const B = Math.max(...f_bem) - Math.min(...f_bem);
     const df = f_bem[1] - f_bem[0];
+
+if(df==0) {
+  console.log("computeEchoEnvelope2: Not dataset for echo envelope calculations",dataString.slice(0,80));
+  return null;
+}
     const fs_IQ = N * df;
     console.log("computeEchoEnvelope2 :", f0, df, T_ping, Q_trans, t_shift, N, fs_IQ, isChirp);
     const t = Array.from({ length: N }, (_, i) => i / fs_IQ);
@@ -5108,12 +5163,15 @@ function computeEchoEnvelope2(dataString, T_ping = 0.512e-3, Q_trans = 7, t_shif
 function echo(sdata, dt=0) {
   var T=T_ping*1e-3, Q=Q_tr, N=256; chirp=parseFloat(T_chirp); slope=0.5;
   const res = computeEchoEnvelope2(sdata, chirp?2*T:T, Q, dt, N, chirp, slope);
-  console.log(res);
-  var s = "# mm-bem-echo:\n# T="+T.toFixed(6)+" Q="+Q+"\n";
-  for(var i=0; i<res.t.length; i++) { 
-    s += "" +(i+1)+" " + res.t[i].toFixed(6)+' '+res.x_bb[i].toFixed(6)+' '+res.ee[i].toFixed(6)+(chirp?' '+res.y_comp[i].toFixed(6):'')+'\n';
+  if(res) {
+    var s = "# mm-bem-echo:\n# T="+T.toFixed(6)+" Q="+Q+"\n";
+    for(var i=0; i<res.t.length; i++) { 
+      s += "" +(i+1)+" " + res.t[i].toFixed(6)+' '+res.x_bb[i].toFixed(6)+' '+res.ee[i].toFixed(6)+(chirp?' '+res.y_comp[i].toFixed(6):'')+'\n';
+    }
+    document.getElementById("txt2").value = s;
+  } else {
+    console.log("echo():",sdata);
   }
-  document.getElementById("txt2").value = s;
 }
 
 function echo_plot(x, y1, y2, y3) {
@@ -5427,7 +5485,8 @@ if(s3) {
 						+document.getElementById("ph").value + ','+document.getElementById("f0").value + ','
 						+document.getElementById("c0").value + '');
 				}
-				if(v1) { // angular scanning data -> histogram TS_PDF
+				if(v1 && v1.length>2 && parseInt(v1[2])==1) { 
+                                  // angular scanning data -> histogram TS_PDF
 				  hist_plot(s);
 				} else {
                                   hist_plot();
@@ -5445,7 +5504,21 @@ if(s3) {
 		c0 = parseFloat(document.getElementById("c0").value);
 		ph = parseFloat(document.getElementById("ph").value);
 		rr = parseFloat(document.getElementById("r0")?.value) || 0; // point source distance
-		var rest = {nf_r0:nf_r0, nf_m:nf_m, nf_n:nf_n, nf_cx:nf_cx, nf_cy:nf_cy, nf_cz:nf_cz, krm_ang:krm_ang, ipa_iter:ipa_iter, band:band, reduce_msh:reduce_msh, mm_nn:mm_nn, f_step:parseFloat(f_step)};
+		var rest = {
+nf_r0 : nf_r0, 
+nf_m : nf_m, 
+nf_n : nf_n, 
+nf_cx : nf_cx, 
+nf_cy : nf_cy, 
+nf_cz : nf_cz, 
+krm_ang : krm_ang, 
+ipa_iter : ipa_iter, 
+band : band, 
+reduce_msh : reduce_msh, 
+mm_nn : mm_nn, 
+f_step : parseFloat(f_step),
+obj_type : obj_type
+                };
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
 		if(f0<0 || rest.band>0) {
@@ -7634,10 +7707,77 @@ function gaussianWasm(S,f) { // using gauss, heap
   return phi;
 }
 
+// heap: Float64Array / Float32Array reprezentujący pamięć Wasm
+// x: tablica współrzędnych elementów (x_src oraz x_col dla is_self = true)
+// solver: 2 dla formatu SoA (planarny), inny dla AoS (przeplatany)
+// nor: wektory normalne (n_col)
+// sur: pola powierzchni elementów (s)
+// d: wektor kierunku fali [dx, dy, dz]
+// k: liczba falowa (wavenumber)
+
+function grad_A(heap, solver, x, nor, sur, k) {
+    const n = nor.length;
+    const matOffset = 0;         // S <--> A
+    const offA = (solver === 2) ? n * n : 1;
+    const incA = (solver === 2) ? 1 : 2;
+    let idxA = matOffset;
+    // -----------------------------------------
+    // 1. grad A (n x n)
+    // -----------------------------------------
+    for (let i = 0; i < n; i++) {
+        const xi = x[i];
+        const xci = xi[0], yci = xi[1], zci = xi[2];
+        const ni = nor[i];
+        const nix = ni[0], niy = ni[1], niz = ni[2];
+        for (let j = 0; j < n; j++) {
+            if (i === j) {
+                heap[idxA]        = -0.5 / sur[i];
+                heap[idxA + offA] = 0.0;
+            } else {
+                const xj = x[j];
+                const rx = xci - xj[0];
+                const ry = yci - xj[1];
+                const rz = zci - xj[2];
+                const r2 = rx * rx + ry * ry + rz * rz;
+                const inv_r2 = 1.0 / r2;
+                const rdotn = rx * nix + ry * niy + rz * niz;
+                const c_re = -rdotn * inv_r2;
+                const inv_r = 1.0 / Math.sqrt(r2);
+                const c_im = k * rdotn * inv_r;
+                const g_re = heap[idxA];
+                const g_im = heap[idxA + offA];
+                heap[idxA]        = g_re * c_re - g_im * c_im;
+                heap[idxA + offA] = g_re * c_im + g_im * c_re;
+            }
+            idxA += incA;
+        }
+    }
+}
+
+function grad_b(heap, solver, nor, d, k) {
+    const n = nor.length;
+    const outOffset = n * n * 2; // p_inc <--> b
+    // -----------------------------------------
+    // 2. grad b (n)
+    // -----------------------------------------
+    const offB = (solver === 2) ? n : 1;
+    const incB = (solver === 2) ? 1 : 2;
+    let idxB = outOffset;
+    const dx = d[0], dy = d[1], dz = d[2];
+    for (let i = 0; i < n; i++) {
+        const ni = nor[i];
+        const factor = k * (ni[0] * dx + ni[1] * dy + ni[2] * dz);
+        const re = heap[idxB];
+        const im = heap[idxB + offB];
+        heap[idxB]        = -im * factor;
+        heap[idxB + offB] =  re * factor;
+        idxB += incB;
+    }
+}
+
 function gaussian0Wasm(S,solver=1) { // using gauss, heap
   const n = S.length;
   const matOffset = 0;
-
   var k = matOffset;
   const off = solver==2 ? n*n : 1;
   const inc = solver==2 ? 1 : 2;
@@ -7645,7 +7785,6 @@ function gaussian0Wasm(S,solver=1) { // using gauss, heap
 //  for(var i=0; i<n; i++) {for(var j=0; j<n; j++) { 
 //		heap[k] = S[i][j].re; heap[k+off] = S[i][j].im; k += inc; 
 //  }}
-
   if(solver==2) {
 	//blocked_lu(n, matOffset * 8, 32);
 	blocked_lu_soa(n, matOffset * 8, (matOffset+n*n) * 8, n);
@@ -7668,7 +7807,6 @@ function gaussian1Wasm(f,solver=1) { // using gauss, heap
 	heap[k+off] = f[i].im;
 	k += inc;
   }
-
   if(solver==2) { 
 	//blocked_lu_solve(n, matOffset * 8, outOffset * 8, 32);
 	blocked_lu_solve_soa(n, matOffset * 8, (matOffset+n*n) * 8, outOffset * 8, (outOffset+n) * 8, n);
@@ -7676,7 +7814,6 @@ function gaussian1Wasm(f,solver=1) { // using gauss, heap
 	gauss_solve(n, matOffset * 8, outOffset * 8); // requires off=1 and inc=2
 	//run_gauss1(n, matOffset * 8, (matOffset+n*n) * 8, outOffset * 8, (outOffset+n) * 8);  
   }
-
   var phi = [];
   k = outOffset;
   for (let i = 0; i < n; i++) {
@@ -7690,12 +7827,13 @@ function gaussian1Wasm(f,solver=1) { // using gauss, heap
   return phi;
 }
 
+//----- gmres
+
 function gmres0Wasm(S) { // using gmres, heap
     const n = S.length;
     const start = 0;
     const A = start; 
     const Dinv = A + n * n * 2;
-
     var k = A;
     for(var i=0; i<n; i++) { for(var j=0; j<n; j++) {
   	heap[k] = S[i][j].re; heap[k+1] = S[i][j].im; k += 2;}}
@@ -7707,7 +7845,6 @@ function gmres1Wasm(f) { // using gmres, heap
     const kmax = 30; //Math.min(50,n);
     const max_iter = 50; //50;
     const tol = 1e-8;
-
     const start = 0;
     const A = start;
     const Dinv = A + n * n * 2;
@@ -7722,15 +7859,11 @@ function gmres1Wasm(f) { // using gmres, heap
     const g = sn + kmax * 2;
     const y = g + (kmax+1) * 2;
     const end = y + kmax * 2;  
-
     var k = b;
     for(var i=0; i<n; i++) {heap[k] = f[i].re; heap[k+1] = f[i].im; k += 2;}
-
     for (let k = x; k < end; k += 2) {heap[k] = 0; heap[k+1] = 0;}
-
     //gmres_wasm(n,A*8,b*8,x*8, kmax,max_iter,tol, r*8,Ax*8,V*8,H*8,cs*8,sn*8,g*8,y*8);
     gmresj_wasm(n,A*8,b*8,x*8, kmax,max_iter,tol, r*8,Ax*8,V*8,H*8,cs*8,sn*8,g*8,y*8,Dinv*8);
-
     var phi = [];
     for (let i = 0; i < n; i++) {
       const re = heap[x + 2 * i];
@@ -7740,13 +7873,13 @@ function gmres1Wasm(f) { // using gmres, heap
     return phi;
 }
 
-function gmresWasm(S,f) { // using gmres, heap
+function gmresWasm(S,f) { // using heap
  gmres0Wasm(S);
  var phi = gmres1Wasm(f);
  return phi;
 }
 
-function luWasm(S,f) { // using gauss, heap
+function luWasm(S,f) { // using heap
   const n = f.length;
   const matOffset = 0;
   const outOffset = n * n * 2;
@@ -8276,9 +8409,6 @@ function krmScatteringAmplitudeIterative0(vx, fx, f0, c, thInc, phInc, thSc, phS
   return { re: finalRe / (4 * Math.PI), im: finalIm / (4 * Math.PI) };
 }
 
-
-
-
 function krmScatteringAmplitude_KA_RM(vx, fx, f0, c, thetaInc, phiInc, thetaScat, phiScat,  R_eq, fM, Q = 10) {
   const k = 2 * Math.PI * f0 / c;
   const kHatInc  = incidentDirection(thetaInc, phiInc);
@@ -8346,8 +8476,9 @@ function preprocessGeometry(vx, fx) {
         const nx = AB[1]*AC[2] - AB[2]*AC[1];
         const ny = AB[2]*AC[0] - AB[0]*AC[2];
         const nz = AB[0]*AC[1] - AB[1]*AC[0];
-        const area = 0.5 * Math.sqrt(nx*nx + ny*ny + nz*nz);
-        normals[t] = [nx, ny, nz];
+        const norm = Math.sqrt(nx*nx + ny*ny + nz*nz);
+        const area = 0.5 * norm;
+        normals[t] = norm > 0 ? [nx / norm, ny / norm, nz / norm] : [0,0,0];
         areas[t] = area;
     }
     return { centroids, normals, areas, N };
@@ -8356,7 +8487,8 @@ function preprocessGeometry(vx, fx) {
 function c(re, im=0){ return {re, im}; }
 //function cAdd(a,b){ return {re:a.re+b.re, im:a.im+b.im}; }
 function cSub(a,b){ return {re:a.re-b.re, im:a.im-b.im}; }
-//function cMul(a,b){ return {re:a.re*b.re - a.im*b.im, im:a.re*b.im + a.im*b.re}; }
+function cMul(a,b){ return {re:a.re*b.re - a.im*b.im, im:a.re*b.im + a.im*b.re}; }
+//function cMul(a, b) {return {re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re};}
 function cDiv(a,b){ const d = b.re*b.re + b.im*b.im;
     return {re:(a.re*b.re + a.im*b.im)/d, im:(a.im*b.re - a.re*b.im)/d};
 }
@@ -8385,58 +8517,80 @@ function cNorm2(v) {
     return Math.sqrt(s);
 }
 
+var obj_type = 1; // 0 = soft (Dirichlet), 1 = hard (Neumann)
+
 function helmholtzKernel(i, j, geom, k) {
     const xi = geom.centroids[i];
     const xj = geom.centroids[j];
-
-    const dx = xi[0]-xj[0];
-    const dy = xi[1]-xj[1];
-    const dz = xi[2]-xj[2];
-    const r = Math.sqrt(dx*dx + dy*dy + dz*dz);
-    //const r = Math.sqrt((xi[0]-xj[0])**2 + (xi[1]-xj[1])**2 + (xi[2]-xj[2])**2);
-
-    if (r < 1e-12) return cZero();
-
+    const dx = xi[0] - xj[0];
+    const dy = xi[1] - xj[1];
+    const dz = xi[2] - xj[2];
+    const r2 = dx * dx + dy * dy + dz * dz;
+    if (r2 < 1e-24) return cZero();
+    const r = Math.sqrt(r2);
     const scale = 1 / (4 * Math.PI * r);
-    //const phase = cExp(k * r);
-    //return cScale(phase, scale);
-    return {re:scale*Math.cos(k*r),im:scale*Math.sin(k*r)}
+    const g_re = scale * Math.cos(k * r);
+    const g_im = scale * Math.sin(k * r);
+    if (obj_type === 0) {
+        return { re: g_re, im: g_im };
+    } else {
+        const ni = geom.normals[i];
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im,  im: g_re * c_im + g_im * c_re};
+    }
 }
-
-function assembleDenseMatrix(geom, f0, c0) {
-    const N = geom.N;
-    const k = 2 * Math.PI * f0 / c0;
-
-    const A = Array.from({length:N}, () => Array.from({length:N}, cZero));
-
-    for (let i = 0; i < N; i++) {
-        for (let j = 0; j < N; j++) {
-
+function assembleDenseBlock(I, J, geom, k) {
+    const m = I.length, n = J.length;
+    const A = Array.from({ length: m }, () => Array(n));
+    for (let ii = 0; ii < m; ii++) {
+        for (let jj = 0; jj < n; jj++) {
+            const i = I[ii], j = J[jj];
             if (i === j) {
-                // crude diagonal regularization
-                const area = geom.areas[j];
-                A[i][j] = c(Math.sqrt(area)/(4*Math.PI), 0);
+                if (obj_type === 0) {
+                    const area = geom.areas[j];
+                    A[ii][jj] = c(Math.sqrt(area) / (4 * Math.PI), 0);
+                } else {
+                    A[ii][jj] = c(-0.5, 0);
+                }
             } else {
                 const G = helmholtzKernel(i, j, geom, k);
-                A[i][j] = cScale(G, geom.areas[j]);
+                A[ii][jj] = cScale(G, geom.areas[j]);
             }
         }
     }
     return A;
 }
-
-function buildIncidentField(centroids, f0, c0, th0, phi0) {
+function assembleDenseMatrix(geom, f0, c0) {
     const k = 2 * Math.PI * f0 / c0;
-    const d = [Math.sin(th0)*Math.cos(phi0),Math.sin(th0)*Math.sin(phi0),Math.cos(th0)];
-    return centroids.map(c => {
-        const phase = k * (c[0]*d[0] + c[1]*d[1] + c[2]*d[2]);
-        return cExp(phase);
+    const idx = Array.from({ length: geom.N }, (_, i) => i);
+    return assembleDenseBlock(idx, idx, geom, k);
+}
+function buildIncidentField(geom, f0, c0, th0, phi0) {
+    const k = 2 * Math.PI * f0 / c0;
+    const d = [
+        Math.sin(th0) * Math.cos(phi0),
+        Math.sin(th0) * Math.sin(phi0),
+        Math.cos(th0)
+    ];
+    return geom.centroids.map((c, i) => {
+        const phase = k * (c[0] * d[0] + c[1] * d[1] + c[2] * d[2]);
+        const p_inc = cExp(phase);
+        if (obj_type === 0) {
+            return p_inc;
+        } else {
+            const ni = geom.normals[i];
+            const alpha = k * (d[0] * ni[0] + d[1] * ni[1] + d[2] * ni[2]);
+            return { re: -alpha * p_inc.im, im: alpha * p_inc.re };
+        }
     });
 }
 function buildRHS(geom, f0, c0, th0, phi0) {
-    const p_inc = buildIncidentField(geom.centroids, f0, c0, th0, phi0);
-    return p_inc.map(z => cScale(z, -1));   // SOFT SPHERE
+    const field = buildIncidentField(geom, f0, c0, th0, phi0);
+    return field.map(z => cScale(z, -1));
 }
+
 function computeFarField(geom, sigma, f0, c0, th=0, phi=0) {
     const k = 2 * Math.PI * f0 / c0;
     const d = [Math.sin(th)*Math.cos(phi),Math.sin(th)*Math.sin(phi),Math.cos(th)];
@@ -8495,7 +8649,7 @@ if (indices.length <= maxLeaf) {
 
     let mid = Math.floor(indices.length / 2);
 
-    // ❗ ensure both children are non-empty
+    // ensure both children are non-empty
     if (mid === 0) mid = 1;
     if (mid === indices.length) mid = indices.length - 1;
 
@@ -8691,8 +8845,7 @@ function isAdmissible1(C1, C2, eta) {
     return false;
 }
 
-
-
+/*
 function assembleDenseBlock(I, J, geom, k) {
     const m = I.length, n = J.length;
     const A = Array.from({length:m}, () => Array(n));
@@ -8711,6 +8864,8 @@ function assembleDenseBlock(I, J, geom, k) {
     }
     return A;
 }
+*/
+
 /*
 function buildBlocksRecursive(C1, C2, eta, blocks) {
 
@@ -8843,7 +8998,7 @@ function flattenCluster(C) {
     return [...flattenCluster(C.left), ...flattenCluster(C.right)];
 }
 
-function buildAcaBlocks(geom, f0, c0, eta = 3.0, maxLeaf = 8) {
+function buildAcaBlocks(geom, k, eta = 3.0, maxLeaf = 8) {
     // Build cluster tree over triangle centroids
     const allIdx = [...Array(geom.N).keys()];
     const root = buildCluster(allIdx, geom.centroids, maxLeaf);
@@ -8852,7 +9007,7 @@ function buildAcaBlocks(geom, f0, c0, eta = 3.0, maxLeaf = 8) {
 nearCount = 0;
 farCount = 0;
 
-    buildBlocksRecursive(root, root, geom, 2*Math.PI*f0/c0, blocks, eta, maxLeaf);
+    buildBlocksRecursive(root, root, geom, k, blocks, eta, maxLeaf);
 
 //console.log("near blocks:", nearCount, "far blocks:", farCount);
 
@@ -8998,14 +9153,13 @@ function gmresWorkspaceSizeDoubles(N, restart, M_MAX = 64) {
 function acagmres0Wasm(S) {
     //return gmres0Wasm(S);
 }
-function acagmres1Wasm(vx, fx, rhs, f0, c0, th0, ph0) {
-    return bem_aca_gmres_wasm1(vx, fx, rhs, f0, c0, th0, ph0)
+function acagmres1Wasm(vx, fx, rhs, k) {
+    return bem_aca_gmres_wasm1(vx, fx, rhs, k)
     //return gmres1Wasm(f);
 }
 
-function bem_aca_gmres_wasm1(vx, fx, rhs, f0, c0, th0, ph0) { // wasm,memory
+function bem_aca_gmres_wasm1(vx, fx, rhs, k) { // wasm,memory
     const geom = preprocessGeometry(vx, fx); 
-    //const rhs    = buildRHS(geom, f0, c0, th0, ph0);
     const N = geom.N;
     const restart = 50;
     const tol = 1e-5;
@@ -9014,7 +9168,7 @@ function bem_aca_gmres_wasm1(vx, fx, rhs, f0, c0, th0, ph0) { // wasm,memory
 //console.log('Start:');
 var t = performance.now()/1000;
     // 1. Build ACA blocks
-    const blocks = buildAcaBlocks(geom, f0, c0);
+    const blocks = buildAcaBlocks(geom, k);
 var t1 = performance.now()/1000;
 //console.log("1.",(t1-t).toFixed(3)+"s");
     const {blocksPtr,nBlocks,memTop} = layoutAcaInWasmMemory(wasm, memory, blocks, geom.N);
@@ -9064,7 +9218,7 @@ function bem_aca_gmres_wasm2(geom, f0, c0, th0, ph0, wasm, memory) {
 //console.log('Start:');
 var t = performance.now()/1000;
     // 1. Build ACA blocks
-    const blocks = buildAcaBlocks(geom, f0, c0);
+    const blocks = buildAcaBlocks(geom, 2*Math.PI*f0/c0);
 //var t1 = performance.now()/1000;
 //console.log("1.",(t1-t).toFixed(3)+"s");
     const rhs    = buildRHS(geom, f0, c0, th0, ph0);
@@ -11021,11 +11175,78 @@ function predictJS(modelData, pointCloudsList, kWave, waveDir) {
   return { sigma: sigmaList, u_scat_field: uScatFieldList };
 }
 
+// -- hard bem
+
+function normalsAndAreas(vx, fx) {
+    const normals = [];
+    const areas = [];
+    for (let i = 0; i < fx.length; i++) {
+        const f = fx[i];
+        const p1 = vx[f[0]];
+        const p2 = vx[f[1]];
+        const p3 = vx[f[2]];
+        const e1 = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]];
+        const e2 = [p3[0] - p1[0], p3[1] - p1[1], p3[2] - p1[2]];
+        const nx = e1[1] * e2[2] - e1[2] * e2[1];
+        const ny = e1[2] * e2[0] - e1[0] * e2[2];
+        const nz = e1[0] * e2[1] - e1[1] * e2[0];
+        const len = Math.hypot(nx, ny, nz); // Math.sqrt(nx*nx + ny*ny + nz*nz)
+        areas[i] = 0.5 * len;
+        normals[i] = (len > 0) ? [nx / len, ny / len, nz / len] : [0, 0, 0];
+    }
+    return [normals, areas];
+}
+
+function convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0) {
+  // 1. Point source (rr > 0): exact analytical derivative of -G(xi, xs)
+  if (!Number.isNaN(rr) && rr > 0) {
+    const rPhys = rr * (c0 / f0); // match wavelength scaling if rr is still in wavelengths
+    const xs = [-rPhys * d[0], -rPhys * d[1], -rPhys * d[2]];
+    return f.map((z, i) => {
+      const xi = x[i], ni = nxyz[i];
+      const rx = xi[0] - xs[0], ry = xi[1] - xs[1], rz = xi[2] - xs[2];
+      const r2 = rx * rx + ry * ry + rz * rz;
+      const r = Math.sqrt(r2);
+      const rdotn = rx * ni[0] + ry * ni[1] + rz * ni[2];
+      const c_re = -rdotn / r2;
+      const c_im = (k * rdotn) / r;
+      return new Complex(
+        z.re * c_re - z.im * c_im,
+        z.re * c_im + z.im * c_re
+      );
+    });
+  }
+
+  // 2. Circular piston (rr < 0): central finite difference along normal nxyz[i]
+  if (!Number.isNaN(rr) && rr < 0) {
+    const rPhys = Math.abs(rr) * (c0 / f0);
+    const eps = 1e-6;
+    const xPlus  = x.map((xi, i) => [xi[0] + eps * nxyz[i][0], xi[1] + eps * nxyz[i][1], xi[2] + eps * nxyz[i][2]]);
+    const xMinus = x.map((xi, i) => [xi[0] - eps * nxyz[i][0], xi[1] - eps * nxyz[i][1], xi[2] - eps * nxyz[i][2]]);
+    const fPlus  = buildRHS_soft_piston(xPlus,  k, f0, d, rPhys, 0.019);
+    const fMinus = buildRHS_soft_piston(xMinus, k, f0, d, rPhys, 0.019);
+    const inv2Eps = 1 / (2 * eps);
+    return fPlus.map((zp, i) => new Complex(
+      (zp.re - fMinus[i].re) * inv2Eps,
+      (zp.im - fMinus[i].im) * inv2Eps
+    ));
+  }
+
+  // 3. Plane wave (rr === 0 or NaN): exact normal derivative i * k * (d . n) * z
+  return f.map((z, i) => {
+    const ni = nxyz[i];
+    const alpha = k * (d[0] * ni[0] + d[1] * ni[1] + d[2] * ni[2]);
+    return new Complex(-alpha * z.im, alpha * z.re);
+  });
+}
+
 `;  /* --- end of wasm_soft_header --- */
 
 async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest) {
 
   if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
+
+  obj_type = rest.obj_type; // set obj_type for worker
 
   var fmin, fmax, fstep;
 
@@ -11086,7 +11307,9 @@ for(var mi=0; mi< meshes.length; mi++) {
  }
   x2 = x; // for LDLt & BEM
 
-  //var {x, x2} = generateMfsPoints(v, e, 0)
+  //var {x, x2} = generateMfsPoints(v, e, 0);
+
+  var [nxyz , a] = normalsAndAreas(v, e);
 
   var mesh, kernel;
   if (method == 4) {
@@ -11138,12 +11361,6 @@ for(var mi=0; mi< meshes.length; mi++) {
           }
         } else { // MFS
           let offset = c0 / f0 / 20;
-/*
-          x2 = e.map((f, i) => { // source points
-            let nrm = normal([v[f[0]], v[f[1]], v[f[2]]]);
-            return [x[i][0] - offset * nrm[0], x[i][1] - offset * nrm[1], x[i][2] - offset * nrm[2]];
-          });
-*/
           var {x, x2} = generateMfsPoints(v, e, offset);
           if (solver != 4) { // direct write to C/Webassembly memory for MFS not for LDLt
             var mm = x2.length;
@@ -11164,6 +11381,12 @@ for(var mi=0; mi< meshes.length; mi++) {
       } // not if solver==4 (LDLt) or solver==5 (webgpu-gmres) or solver==6 (webgpu-lsq) of solver==7
 
       if (method != 3 && method != 4) {
+
+        if(rest.obj_type==1 && (solver==1 || solver==2) ) { // hard && (Gauss || Blocked LU)
+  	    console.log("Gradienting S on the heap ...");
+            grad_A(heap, solver, x, nxyz, a, k);
+        }
+
         if (solver == 1) {
           postMessage("[ gauss0 wasm solver]");
           gaussian0Wasm(S);
@@ -11225,7 +11448,7 @@ for(var mi=0; mi< meshes.length; mi++) {
         // Incident field
         d = mul(Ry(ph0), [[Math.cos(th0*pi/180 + pi)], [Math.sin(th0*pi/180 + pi)], [0]]);
         var f;
-
+        var rr_orig = rr;
         if (method == 1) { // BEM
           if (rr != NaN && rr != 0) {
             rr *= c0 / f0; // in wave-length
@@ -11256,14 +11479,15 @@ for(var mi=0; mi< meshes.length; mi++) {
 
         var phi;
         if (method != 3 && method != 4) {
-          if (solver == 1) {
-            phi = gaussian1Wasm(f);
-          } else if (solver == 2) {
+          if (obj_type === 1 && solver<=3) { // rhs for hard object type
+            f = convertSoftToHardRHS(f, x, nxyz, k, d, rr_orig, f0, c0);
+          }
+          if (solver == 1 || solver == 2) {
             phi = gaussian1Wasm(f, solver);
           } else if (solver == 3) {
-            phi = acagmres1Wasm(v, e, f, f0, c0, th0, ph0);
+            phi = acagmres1Wasm(v, e, f, k);
           } else if (solver == 4) {
-            phi = ldlt1Wasm(f);
+            phi = ldlt1Wasm(f);       // only for symmetric matrices
           } else if (solver == 5) {
             var q0 = kirchhoff(v, e, k, d, f);
             phi = await webgpu_gmres(gpuCtx, gmres, f, q0, k);
