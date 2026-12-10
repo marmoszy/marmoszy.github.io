@@ -905,8 +905,8 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 <select id="obj_type" onchange="select()" style="background-color:#ffe6e6">
   <option value="1" selected>soft</option>
   <option value="2">hard</option>
-<!--
   <option value="3">fluid</option>
+<!--
   <option value="4">elastic</option>
 -->
 </select>
@@ -1553,7 +1553,7 @@ var T_chirp = 0;      // chirp on_off
 var anim_step = 0.25; // svae to svg animation step 
 var tilt_range = [180,120,60,60,120,180];  // angular ranges when calculating TS_PDF
 var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north" 
-var obj_type = 0;      // 0 - soft, 1 - hard, 2 - ... 
+var obj_type = 0;      // 0 - soft, 1 - hard, 2 - fluid 
 
 const solvers =
   ["Gauss", "BlockedLU", "ACA-GMRES", "LDLt"
@@ -1721,7 +1721,7 @@ document.onkeydown = function(e) {
     e.preventDefault(); 
     if(e.metaKey) { 
       alert("mm-bem internal information:"
-	+"\nObject type: "+(obj_type==1?"hard":"soft")+" ("+obj_type+")" 
+	+"\nObject type: "+(obj_type==2?"fluid":obj_type==1?"hard":"soft")+" ("+obj_type+")" 
 	+"\nMethod: "+ methods[method-1]+" ("+method+")" 
 	+"\nSolver: "+ solvers[solver-1]+" ("+solver+")"
       ); 
@@ -8519,7 +8519,7 @@ function cNorm2(v) {
 
 var obj_type = 1; // 0 = soft (Dirichlet), 1 = hard (Neumann)
 
-function helmholtzKernel(i, j, geom, k) {
+function helmholtzKernel0(i, j, geom, k) {
     const xi = geom.centroids[i];
     const xj = geom.centroids[j];
     const dx = xi[0] - xj[0];
@@ -8607,6 +8607,7 @@ function computeFarField(geom, sigma, f0, c0, th=0, phi=0) {
     return cScale(sum, 1/(4*Math.PI));     // missing normalization
 }
 
+/*
 function acaRow(i, J, geom, k) {
 //    return J.map(j => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
     return J.map(j => helmholtzKernel(i, j, geom, k));
@@ -8614,6 +8615,15 @@ function acaRow(i, J, geom, k) {
 function acaCol(j, I, geom, k) {
 //    return I.map(i => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
     return I.map(i => helmholtzKernel(i, j, geom, k));
+}
+*/
+
+function acaRow(i, J, matA) {
+    return J.map(j => matA(i, j));
+}
+
+function acaCol(j, I, matA) {
+    return I.map(i => matA(i, j));
 }
 
 function buildCluster(indices, centroids, maxLeaf = 64) {
@@ -9073,7 +9083,7 @@ function flattenCluster(C) {
 }
 
 /*
-function buildAcaBlocks(geom, k, eta = 3.0, maxLeaf = 8) {
+function buildAcaBlocks0(geom, k, eta = 3.0, maxLeaf = 8) {
     // Build cluster tree over triangle centroids
     const allIdx = [...Array(geom.N).keys()];
     const root = buildCluster(allIdx, geom.centroids, maxLeaf);
@@ -9091,7 +9101,7 @@ farCount = 0;
 */
 
 /*
-function buildAcaBlocks(centroids, matA, eta = 3.0, maxLeaf = 8) {
+function buildAcaBlocks1(centroids, matA, eta = 3.0, maxLeaf = 8) {
     // Build cluster tree over triangle centroids
     const allIdx = [...Array(centroids.length).keys()];
     const root = buildCluster(allIdx, centroids, maxLeaf);
@@ -9105,6 +9115,7 @@ function buildAcaBlocks(centroids, matA, eta = 3.0, maxLeaf = 8) {
 */
 
 function buildAcaBlocks(x, x2, matA, eta = 3.0, maxLeaf = 8) {
+    console.log("buildAcaBlocks eta: "+ eta);
     const root1 = buildCluster([...Array(x.length).keys()], x, maxLeaf);
     const root2 = (x2===x) ? root1 : buildCluster([...Array(x2.length).keys()], x2, maxLeaf);
     const blocks = [];
@@ -9259,7 +9270,7 @@ function acagmres1Wasm(vx, fx, rhs, k) {
     //return gmres1Wasm(f);
 }
 
-
+/*
 function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
     const isBEM = (x2 === centroids);
     return function matA(i, j) {
@@ -9288,6 +9299,157 @@ function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
         }
     };
 }
+function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
+    const N = x.length;
+    const k2 = k1 / h;
+    const invG = 1.0 / g;
+    const isBemIn  = (x2_in === x);
+    const isBemOut = (x2_out === x);
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0];
+        const dy = xi[1] - xj[1];
+        const dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const scale = 1 / (4 * Math.PI * r);
+        const g_re = scale * Math.cos(k * r);
+        const g_im = scale * Math.sin(k * r);
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return {re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re};
+    }
+    return function matA(row, col) {
+        const isVelRow = row >= N;
+        const isIntCol = col >= N;
+        const i = isVelRow ? row - N : row;
+        const j = isIntCol ? col - N : col;
+        // 1. Left half: exterior fluid (k1, rho1)
+        if (!isIntCol) {
+            if (isBemIn && i === j) {
+                const area = areas[i];
+                return !isVelRow
+                    ? { re: 1 / (4 * Math.PI * Math.sqrt(area)), im: 0 } // +G1 self-term
+                    : { re: -0.5 / area, im: 0 };            // Exterior jump (-0.5)
+            }
+            return evalKernel(x[i], x2_in[j], normals[i], k1, isVelRow);
+        }
+        // 2. Right half: interior fluid (k2, rho2), moved to LHS (negated)
+        if (isBemOut && i === j) {
+            const area = areas[i];
+            return !isVelRow
+                ? { re: -1 / (4 * Math.PI * Math.sqrt(area)), im: 0 } // -G2 self-term
+                : { re: -0.5 * invG / area, im: 0 };        // -(1/g) * (+0.5 interior jump)
+        }
+        const val = evalKernel(x[i], x2_out[j], normals[i], k2, isVelRow);
+        const factor = isVelRow ? -invG : -1.0;
+        return { re: val.re * factor, im: val.im * factor };
+    };
+}
+*/
+
+const INV_4PI = 1.0 / (4.0 * Math.PI);
+const TRI_SELF_CONST = 0.363038677;
+
+function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
+    const isBEM = (x2 === centroids);
+    const self_im = k * INV_4PI;
+
+    return function matA(i, j) {
+        if (isBEM && i === j) {
+            const area = areas[i];
+            return obj_type === 0
+                ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im }
+                : { re: -0.5 / area, im: 0 };
+        }
+
+        const xi = centroids[i], xj = x2[j];
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-24) return { re: 0, im: 0 };
+
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom;
+        const g_im = Math.sin(k * r) * inv_denom;
+
+        if (obj_type === 0) {
+            return { re: g_re, im: g_im };
+        } else {
+            const ni = normals[i];
+            const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+            const c_re = -rdotn / r2;
+            const c_im = (k * rdotn) / r;
+            return {
+                re: g_re * c_re - g_im * c_im,
+                im: g_re * c_im + g_im * c_re
+            };
+        }
+    };
+}
+
+function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
+    const N = x.length;
+    const k2 = k1 / h;
+    const invG = 1.0 / g;
+    const isBemIn  = (x2_in === x);
+    const isBemOut = (x2_out === x);
+    const self_im1 = k1 * INV_4PI;
+    const self_im2 = k2 * INV_4PI;
+
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0];
+        const dy = xi[1] - xj[1];
+        const dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom;
+        const g_im = Math.sin(k * r) * inv_denom;
+
+        if (!isGrad) return { re: g_re, im: g_im };
+
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return {
+            re: g_re * c_re - g_im * c_im,
+            im: g_re * c_im + g_im * c_re
+        };
+    }
+
+    return function matA(row, col) {
+        const isVelRow = row >= N;
+        const isIntCol = col >= N;
+        const i = isVelRow ? row - N : row;
+        const j = isIntCol ? col - N : col;
+
+        // 1. Left half: exterior fluid (k1, rho1)
+        if (!isIntCol) {
+            if (isBemIn && i === j) {
+                const area = areas[i];
+                return !isVelRow
+                    ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im1 }
+                    : { re: -0.5 / area, im: 0 };
+            }
+            return evalKernel(x[i], x2_in[j], normals[i], k1, isVelRow);
+        }
+
+        // 2. Right half: interior fluid (k2, rho2), moved to LHS (negated)
+        if (isBemOut && i === j) {
+            const area = areas[i];
+            return !isVelRow
+                ? { re: -TRI_SELF_CONST / Math.sqrt(area), im: -self_im2 }
+                : { re: -0.5 * invG / area, im: 0 };
+        }
+        const val = evalKernel(x[i], x2_out[j], normals[i], k2, isVelRow);
+        const factor = isVelRow ? -invG : -1.0;
+        return { re: val.re * factor, im: val.im * factor };
+    };
+}
+
 
 // Caller invocation:
 //const matA = makeMatrixA(x, x2, nxyz, sur, k, obj_type);
@@ -11379,7 +11541,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 
   // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
 
-  obj_type = rest.obj_type; // set obj_type for worker
+  obj_type = rest.obj_type; // set obj_type for worker (MM 9.12.2026)
 
   var fmin, fmax, fstep;
 
@@ -11619,8 +11781,20 @@ for(var mi=0; mi< meshes.length; mi++) {
             phi = gaussian1Wasm(f, solver);
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
-            const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
-            phi = bem_aca_gmres_wasm1(x, x2, f, matA);
+if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the chosen obj_type
+    const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
+    phi = bem_aca_gmres_wasm1(x, x2, f, matA);
+} else if (obj_type == 2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
+    const isBEM = (x2 === x);
+    const x2_out=isBEM?x:x.map((xi,j) => [2*xi[0]-x2[j][0],2*xi[1]-x2[j][1],2*xi[2]-x2[j][2]]);   
+    const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr_orig, f0, c0)
+    const rhs_2N = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)   
+    const x_row_2N = [...x, ...x]; // 2N spatial coordinates for H-matrix clustering
+    const x_col_2N = isBEM ? x_row_2N : [...x2, ...x2_out];
+    const matA_fluid = makeFluidMatrixA(x, x2, x2_out, nxyz, a, k, 1.04, 1.04); // g, h);
+    const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, rhs_2N, matA_fluid);
+    phi = Q_2N.slice(0, x.length);
+}
           } else if (solver == 4) {
             phi = ldlt1Wasm(f);       // only for symmetric matrices
           } else if (solver == 5) {
