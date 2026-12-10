@@ -8541,23 +8541,26 @@ function helmholtzKernel(i, j, geom, k) {
         return { re: g_re * c_re - g_im * c_im,  im: g_re * c_im + g_im * c_re};
     }
 }
-function assembleDenseBlock(I, J, geom, k) {
+function assembleDenseBlock(I, J, matA) { // geom, k) {
     const m = I.length, n = J.length;
     const A = Array.from({ length: m }, () => Array(n));
     for (let ii = 0; ii < m; ii++) {
+        const i = I[ii];
         for (let jj = 0; jj < n; jj++) {
-            const i = I[ii], j = J[jj];
+            /*const i = I[ii], j = J[jj];
             if (i === j) {
+                const area = geom.areas[j];
                 if (obj_type === 0) {
-                    const area = geom.areas[j];
-                    A[ii][jj] = c(Math.sqrt(area) / (4 * Math.PI), 0);
+                    //A[ii][jj] = c(Math.sqrt(area) / (4 * Math.PI), 0);
+                    A[ii][jj] = c(1/ Math.sqrt(area) / (4 * Math.PI), 0);
                 } else {
-                    A[ii][jj] = c(-0.5, 0);
+                    A[ii][jj] = c(-0.5/area, 0);
                 }
             } else {
                 const G = helmholtzKernel(i, j, geom, k);
-                A[ii][jj] = cScale(G, geom.areas[j]);
-            }
+                A[ii][jj] = G; // cScale(G, geom.areas[j]);
+            }*/
+            A[ii][jj] = matA(i, J[jj]);
         }
     }
     return A;
@@ -8605,10 +8608,12 @@ function computeFarField(geom, sigma, f0, c0, th=0, phi=0) {
 }
 
 function acaRow(i, J, geom, k) {
-    return J.map(j => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
+//    return J.map(j => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
+    return J.map(j => helmholtzKernel(i, j, geom, k));
 }
 function acaCol(j, I, geom, k) {
-    return I.map(i => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
+//    return I.map(i => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
+    return I.map(i => helmholtzKernel(i, j, geom, k));
 }
 
 function buildCluster(indices, centroids, maxLeaf = 64) {
@@ -8691,7 +8696,7 @@ function buildCluster0(indices, centroids, maxLeaf = 64) {
     };
 }
 
-function acaCompress(I, J, geom, k, eps = 1e-3, rmax = 50) {
+function acaCompress(I, J, matA, /*geom, k,*/ eps = 1e-3, rmax = 50) {
     const m = I.length, n = J.length;
     const U = [], V = [];
 
@@ -8707,7 +8712,7 @@ function acaCompress(I, J, geom, k, eps = 1e-3, rmax = 50) {
 
         for (let ii = 0; ii < m; ii++) {
             // build residual row ii
-            const row = acaRow(I[ii], J, geom, k);  // full row of A
+            const row = acaRow(I[ii], J, matA); // geom, k);  // full row of A
             for (let k0 = 0; k0 < r; k0++) {
                 const Uki = U[k0][ii];
                 for (let j = 0; j < n; j++) {
@@ -8756,7 +8761,7 @@ function acaCompress(I, J, geom, k, eps = 1e-3, rmax = 50) {
         const pivot = row[q];
 
         // --- 3. build residual column at q --------------------------------
-        let col = acaCol(J[q], I, geom, k);  // full column of A
+        let col = acaCol(J[q], I, matA); // geom, k);  // full column of A
         for (let k0 = 0; k0 < r; k0++) {
             const Vkj = V[k0][q];
             for (let i = 0; i < m; i++) {
@@ -8851,14 +8856,16 @@ function assembleDenseBlock(I, J, geom, k) {
     const A = Array.from({length:m}, () => Array(n));
 
     for (let ii = 0; ii < m; ii++) {
-        for (let jj = 0; jj < n; jj++) {
+         const i = I[ii];
+         for (let jj = 0; jj < n; jj++) {
             const i = I[ii], j = J[jj];
             if (i === j) {
                 const area = geom.areas[j];
-                A[ii][jj] = c(Math.sqrt(area)/(4*Math.PI), 0);
+                //A[ii][jj] = c(Math.sqrt(area)/(4*Math.PI), 0);
+                A[ii][jj] = c(1/Math.sqrt(area)/(4*Math.PI), 0);
             } else {
                 const G = helmholtzKernel(i, j, geom, k);
-                A[ii][jj] = cScale(G, geom.areas[j]);
+                A[ii][jj] = G; // cScale(G, geom.areas[j]);
             }
         }
     }
@@ -8915,11 +8922,9 @@ function buildBlocksRecursive(C1, C2, eta, blocks) {
 
 function applyBlock(block, x, y, geom, k) {
     if (block.type === "near") {
-        const A = assembleDenseBlock(block.I, block.J, geom, k);
-        // apply A*x into y
+        const A = assembleDenseBlock(block.I, block.J, geom, k); // apply A*x into y
     } else {
-        const {U, V, rank} = acaCompress(block.I, block.J, geom, k);
-        // apply U*(Vᵀ*x) into y
+        const {U, V, rank} = acaCompress(block.I, block.J, geom, k); // apply U*(Vᵀ*x) into y
     }
 }
 */
@@ -8928,6 +8933,7 @@ function applyBlock(block, x, y, geom, k) {
 var nearCount = 0;
 var farCount  = 0;
 
+/*
 function buildBlocksRecursive(C1, C2, geom, k, blocks, eta, maxLeaf ) {
 
     if (C1.leaf && (!C1.idx || !Array.isArray(C1.idx))) {
@@ -8992,12 +8998,81 @@ if (I.length * J.length > 200000) {
         return;
     }
 }
+*/
+function buildBlocksRecursive(C1, C2, matA, blocks, eta, maxLeaf) {
+
+    if (C1.leaf && (!C1.idx || !Array.isArray(C1.idx))) {
+        console.error("Leaf C1 without idx:", C1);
+        throw new Error("Invalid leaf cluster idx");
+    }
+    if (C2.leaf && (!C2.idx || !Array.isArray(C2.idx))) {
+        console.error("Leaf C2 without idx:", C2);
+        throw new Error("Invalid leaf cluster idx");
+    }
+
+    const m = C1.leaf ? C1.idx.length : -1;
+    const n = C2.leaf ? C2.idx.length : -1;
+
+    // only log when we actually know sizes (leaf–leaf or flattened)
+    if (C1.leaf && C2.leaf && m * n > 200000) {
+        console.log("DENSE BLOCK", m, "x", n);
+    }
+
+    // If both clusters are leaves → near-field dense block
+    if (C1.leaf && C2.leaf) {
+        nearCount++;
+        const I = C1.idx;
+        const J = C2.idx;
+        const A = assembleDenseBlock(I, J, matA);
+        blocks.push({ near: true, I, J, A });
+        return;
+    }
+
+    // Check admissibility (far-field)
+    if (isAdmissible(C1, C2, eta)) {
+        farCount++;
+        const I = C1.leaf ? C1.idx : flattenCluster(C1);
+        const J = C2.leaf ? C2.idx : flattenCluster(C2);
+
+        if (I.length * J.length > 200000) {
+            console.log("ACA BLOCK", I.length, "x", J.length);
+        }
+
+        const block = acaCompress(I, J, matA);
+
+        blocks.push({ near: false, I, J, U: block.U, V: block.V, rank: block.rank });
+        return;
+    }
+
+    // Otherwise subdivide
+    if (!C1.leaf && !C2.leaf) {
+        buildBlocksRecursive(C1.left,  C2.left,  matA, blocks, eta, maxLeaf);
+        buildBlocksRecursive(C1.left,  C2.right, matA, blocks, eta, maxLeaf);
+        buildBlocksRecursive(C1.right, C2.left,  matA, blocks, eta, maxLeaf);
+        buildBlocksRecursive(C1.right, C2.right, matA, blocks, eta, maxLeaf);
+        return;
+    }
+
+    // If only one is leaf → split the other
+    if (!C1.leaf) {
+        buildBlocksRecursive(C1.left,  C2, matA, blocks, eta, maxLeaf);
+        buildBlocksRecursive(C1.right, C2, matA, blocks, eta, maxLeaf);
+        return;
+    }
+    if (!C2.leaf) {
+        buildBlocksRecursive(C1, C2.left,  matA, blocks, eta, maxLeaf);
+        buildBlocksRecursive(C1, C2.right, matA, blocks, eta, maxLeaf);
+        return;
+    }
+}
+
 
 function flattenCluster(C) {
     if (C.leaf) return C.idx;
     return [...flattenCluster(C.left), ...flattenCluster(C.right)];
 }
 
+/*
 function buildAcaBlocks(geom, k, eta = 3.0, maxLeaf = 8) {
     // Build cluster tree over triangle centroids
     const allIdx = [...Array(geom.N).keys()];
@@ -9013,6 +9088,32 @@ farCount = 0;
 
     return blocks;
 }
+*/
+
+/*
+function buildAcaBlocks(centroids, matA, eta = 3.0, maxLeaf = 8) {
+    // Build cluster tree over triangle centroids
+    const allIdx = [...Array(centroids.length).keys()];
+    const root = buildCluster(allIdx, centroids, maxLeaf);
+    // Build block cluster tree
+    const blocks = [];
+    nearCount = 0;
+    farCount = 0;
+    buildBlocksRecursive(root, root, matA, blocks, eta, maxLeaf);
+    return blocks;
+}
+*/
+
+function buildAcaBlocks(x, x2, matA, eta = 3.0, maxLeaf = 8) {
+    const root1 = buildCluster([...Array(x.length).keys()], x, maxLeaf);
+    const root2 = (x2===x) ? root1 : buildCluster([...Array(x2.length).keys()], x2, maxLeaf);
+    const blocks = [];
+    nearCount = 0;
+    farCount = 0;
+    buildBlocksRecursive(root1, root2, matA, blocks, eta, maxLeaf);
+    return blocks;
+}
+
 
 function layoutAcaInWasmMemory(instance, memory, blocks, N) {
   const heap = new DataView(memory.buffer);
@@ -9158,9 +9259,44 @@ function acagmres1Wasm(vx, fx, rhs, k) {
     //return gmres1Wasm(f);
 }
 
-function bem_aca_gmres_wasm1(vx, fx, rhs, k) { // wasm,memory
-    const geom = preprocessGeometry(vx, fx); 
-    const N = geom.N;
+
+function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
+    const isBEM = (x2 === centroids);
+    return function matA(i, j) {
+        // Only apply BEM self-element diagonal when collocation and source points are identical
+        if (isBEM && i === j) {
+            return obj_type === 0
+                ? c(1 / (4 * Math.PI * Math.sqrt(areas[i])), 0)
+                : c(-0.5 / areas[i], 0);
+        }
+        const xi = centroids[i], xj = x2[j];
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-24) return cZero();
+        const r = Math.sqrt(r2);
+        const scale = 1 / (4 * Math.PI * r);
+        const g_re = scale * Math.cos(k * r);
+        const g_im = scale * Math.sin(k * r);
+        if (obj_type === 0) {
+            return { re: g_re, im: g_im };
+        } else {
+            const ni = normals[i];
+            const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+            const c_re = -rdotn / r2;
+            const c_im = (k * rdotn) / r;
+            return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re};
+        }
+    };
+}
+
+// Caller invocation:
+//const matA = makeMatrixA(x, x2, nxyz, sur, k, obj_type);
+//const phi = bem_aca_gmres_wasm1(x, f, matA);
+
+function bem_aca_gmres_wasm1(x, x2, rhs, matA) { // (vx, fx, rhs, k) { // wasm,memory
+    // const geom = preprocessGeometry(vx, fx); 
+    // const N = geom.N;
+    const N = x.length;
     const restart = 50;
     const tol = 1e-5;
     const maxIter = 200;
@@ -9168,10 +9304,10 @@ function bem_aca_gmres_wasm1(vx, fx, rhs, k) { // wasm,memory
 //console.log('Start:');
 var t = performance.now()/1000;
     // 1. Build ACA blocks
-    const blocks = buildAcaBlocks(geom, k);
+    const blocks = buildAcaBlocks(x, x2, matA); // buildAcaBlocks(geom, k);
 var t1 = performance.now()/1000;
 //console.log("1.",(t1-t).toFixed(3)+"s");
-    const {blocksPtr,nBlocks,memTop} = layoutAcaInWasmMemory(wasm, memory, blocks, geom.N);
+    const {blocksPtr,nBlocks,memTop} = layoutAcaInWasmMemory(wasm, memory, blocks, N);
     // 2. Allocate workspace
     const wsSizeD = gmresWorkspaceSizeDoubles(N, restart);
     const wsSizeBytes = wsSizeD * 8;
@@ -9201,10 +9337,7 @@ var t1 = performance.now()/1000;
     const xImD = wsBaseD + 1*N;
     const sigma = new Array(N);
     for (let i = 0; i < N; i++) {
-        sigma[i] = {
-            re: heapF64[xReD + i] * geom.areas[i],
-            im: heapF64[xImD + i] * geom.areas[i]
-        };
+      sigma[i] = { re: heapF64[xReD + i]/*geom.areas[i]*/, im: heapF64[xImD + i]/*geom.areas[i]*/};
     }
     return(sigma);
 }
@@ -11244,7 +11377,7 @@ function convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0) {
 
 async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest) {
 
-  if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
+  // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
 
   obj_type = rest.obj_type; // set obj_type for worker
 
@@ -11485,7 +11618,9 @@ for(var mi=0; mi< meshes.length; mi++) {
           if (solver == 1 || solver == 2) {
             phi = gaussian1Wasm(f, solver);
           } else if (solver == 3) {
-            phi = acagmres1Wasm(v, e, f, k);
+            //phi = acagmres1Wasm(v, e, f, k);
+            const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
+            phi = bem_aca_gmres_wasm1(x, x2, f, matA);
           } else if (solver == 4) {
             phi = ldlt1Wasm(f);       // only for symmetric matrices
           } else if (solver == 5) {
