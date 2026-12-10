@@ -182,8 +182,8 @@ Full mm-bem package contains source codes in different programming languages for
 </optgroup>
 <optgroup label="Other exact targets">
   <option value="hard_sphere(0.01905)">Exact hard sphere (theory)*</option>
-  <option value="elastic_sphere(0.01905)">Exact elastic sphere (theory)*</option>
   <option value="fluid_sphere(0.01905)">Exact fluid sphere (theory)*</option>
+  <option value="elastic_sphere(0.01905)">Exact elastic sphere (theory)*</option>
 </optgroup>
 <optgroup id="tasks" label="Batch calculations" title="sequential calculations format: {[object1_def],[...]},{[object2_def],[...]},{[object3_def],[...]},...">
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Rotating target</option>
@@ -497,7 +497,7 @@ function changeOrientation(e, v) {
 <text x="10" y="10" id="title" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none;cursor:pointer"></text>
 <text x="280" y="10" id="title2" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
 <text x="340" y="432" id="title3" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
-<text x="10"  y="432" id="title4" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
+<text x="28"  y="432" id="title4" font-family="New Computer Modern Math, Cambria Math, DejaVu Sans, serif" font-style="italic" style="fill1:#ff6633;stroke:none;user-select:none"></text>
 <g id="svg0" transform="translate(20,20)">
 <line name="axis2d" x1="210" y1="200" x2="400" y2="200" stroke="gray"/>
 <line name="axis2d" x1="210" y1="200" x2="400" y2="200" stroke="gray" transform ="rotate(30 200 200)" stroke-dasharray="1,1"/>
@@ -1152,7 +1152,7 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fu
   return histograms;
 }
 
-function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
+function drawHistogramSVG0(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
 
@@ -1414,6 +1414,298 @@ toggleText.addEventListener("click", () => {
 
   return layer;
 }
+
+
+function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+
+  // 3. Remove existing histogram layer if re-drawing, then create a fresh <g> layer inside svg1
+  const oldLayer = svg.querySelector(`#${histLayerId}`);
+  if (oldLayer) oldLayer.remove();
+
+  if(!input || input.length==0) return;
+
+var idx = 0;
+var isAveraged = false;
+
+function averageDuplicateBins(arr) {
+  const map = new Map();
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
+    if (!item || typeof item.TS !== "number" || Number.isNaN(item.TS)) continue;
+    if (!map.has(item.TS)) {
+      map.set(item.TS, { TS: item.TS, sum: 0, count: 0 });
+    }
+    const entry = map.get(item.TS);
+    if (typeof item.PDF === "number" && !Number.isNaN(item.PDF)) {
+      entry.sum += item.PDF;
+      entry.count += 1;
+    }
+  }
+  if (map.size < arr.length) {
+    isAveraged = true;
+  }
+  return Array.from(map.values())
+    .sort((a, b) => a.TS - b.TS)
+    .map(e => ({ TS: e.TS, PDF: e.count > 0 ? e.sum / e.count : 0 }));
+}
+
+const datasets = typeof input === "string" ? (() => {
+      const rows = input.trim().split("\n").map(l => l.trim())
+        .filter(l => l !== "" && !l.startsWith("#")).map(l => l.split(/\s+/).map(Number));
+      if (!rows.length) return [];
+      const colCount = Math.max(1, rows[0].length - 1);
+    return Array.from({ length: colCount }, (_, colIndex) =>
+      averageDuplicateBins(rows.map(([TS, ...PDFs]) => ({ TS, PDF: PDFs[colIndex] })))
+    );
+  })() : [averageDuplicateBins(input)];
+const data = datasets[idx];
+
+  if (!data.length) return;
+
+  var names = [];
+  //const lineMatch = input.match(/^#\s*p_TS\(TS\)\s+(.*)$/m);
+  //if (lineMatch) {
+  //  names = lineMatch[1].trim().split(/\s+/);
+  //}
+
+const matches = typeof input === "string" ? [...input.matchAll(/^#\s*p_TS\(TS\)\s+(.*)$/gm)] : [];
+if (matches.length > 0) {
+  names = matches[0][1].trim().split(/\s+/);
+}
+if (matches.length > 1) {
+  isAveraged = true;
+}
+
+  // 2. Step-dependent Y scale: yMax = 1 / binWidth (1 for 1 dB step, 2 for 0.5 dB step)
+  const binWidth = data.length > 1 ? Math.abs(data[1].TS - data[0].TS) : 1;
+  const yMax = 1 / binWidth;
+
+  const boxWidth = Math.abs(x2 - x1);
+  const boxHeight = Math.abs(y1 - y2);
+  const barWidth = boxWidth / data.length;
+
+  const ns = "http://www.w3.org/2000/svg";
+  const layer = document.createElementNS(ns, "g");
+  layer.setAttribute("id", histLayerId);
+  svg.appendChild(layer);
+
+  // 4. Draw bounding frame inside the new layer
+  const frame = document.createElementNS(ns, "rect");
+  frame.setAttribute("x", x1);
+  frame.setAttribute("y", y2);
+  frame.setAttribute("width", boxWidth);
+  frame.setAttribute("height", boxHeight);
+  frame.setAttribute("fill", "none");
+  frame.setAttribute("stroke", "#ccc");
+  frame.setAttribute("stroke-width", "1");
+  layer.appendChild(frame);
+
+// 5. Drawing dashed x-ticks and y-ticks through whole layer box
+  const tickLen = 4;
+
+  [-60, -50, -30, -20].forEach(tsVal => {
+    if (tsVal < tsMin || tsVal > tsMax) return;
+    const tx = x1 + ((tsVal - tsMin) / (tsMax - tsMin)) * boxWidth;
+
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", tx.toFixed(2));
+    line.setAttribute("y1", y2);
+    line.setAttribute("x2", tx.toFixed(2));
+    line.setAttribute("y2", y1 + tickLen);
+    line.setAttribute("stroke", "#bbb");
+    line.setAttribute("stroke-width", "1");
+    line.setAttribute("stroke-dasharray", "3,3");
+    layer.appendChild(line);
+
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", tx.toFixed(2));
+    label.setAttribute("y", y1 + tickLen + 11);
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("font-size", "16");
+    label.setAttribute("fill", "#2b7bba"); // darker: #1D527C
+    label.textContent = tsVal; 
+    layer.appendChild(label);
+
+  });
+
+  [0, 0.25, 0.75, 1].forEach(frac => {
+    const yVal = frac * yMax;
+    const ty = y1 - frac * boxHeight;
+
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1 - 0*tickLen);
+    line.setAttribute("y1", ty.toFixed(2));
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", ty.toFixed(2));
+    line.setAttribute("stroke", "#bbb");
+    line.setAttribute("stroke-width", "1");
+    line.setAttribute("stroke-dasharray", "3,3");
+    layer.appendChild(line);
+
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", x1 - 2);
+    label.setAttribute("y", (ty + 3).toFixed(2));
+    label.setAttribute("text-anchor", "end");
+    label.setAttribute("font-size", "16");
+    label.setAttribute("fill", "#2b7bba"); 
+    label.textContent = yVal==0.25?"\u00BC":yVal==0.5?"\u00BD":yVal==0.75?"\u00BE":
+      Number(yVal.toFixed(4));
+    layer.appendChild(label);
+  });
+
+var hcolor = isAveraged ? "#2bba96" : "#2b7bba";
+
+var hidx = 0;
+// var ping_angle = 270; // !! --- note for svg arc coding - it is North --- !!
+// var tilt_range =[360, 180, 120, 60];  // moved to global section
+const hlayers = [];
+const hdots = [];
+// 6. Draw histogram bars inside the new layer
+  datasets.forEach((ds, sIdx) => {
+    const subLayer = document.createElementNS(ns, "g");
+    subLayer.style.display = sIdx === hidx ? "inline" : "none";
+    ds.forEach((d, i) => {
+      if (d.PDF <= 0) return;
+      const clampedPDF = Math.min(d.PDF, yMax);
+      const barHeight = (clampedPDF / yMax) * boxHeight;
+      const bx0 = Math.max(x1, x1 + ((d.TS - binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      const bx1 = Math.min(x2, x1 + ((d.TS + binWidth / 2 - tsMin) / (tsMax - tsMin)) * boxWidth);
+      if (bx1 <= bx0) return;
+      const by = y1 - barHeight;
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", bx0.toFixed(2));
+      rect.setAttribute("y", by.toFixed(2));
+      rect.setAttribute("width", (bx1 - bx0).toFixed(2));
+      rect.setAttribute("height", barHeight.toFixed(2));
+rect.setAttribute("stroke", hcolor);
+rect.setAttribute("fill", hcolor);
+rect.setAttribute("fill-opacity", "0.4");
+      const title = document.createElementNS(ns, "title");
+      title.textContent = `TS: ${d.TS} dB | PDF: ${d.PDF}`;
+      rect.appendChild(title);
+      rect.addEventListener("click", () => {alert(title.textContent);});
+      subLayer.appendChild(rect);
+    });
+    // 7. draw range circle
+    const span = Math.min(tilt_range[sIdx%tilt_range.length] ?? 360, 359.99);
+    const cx = x1 + boxWidth / 2;
+    const cy = y2 + boxHeight / 2;
+    const r = boxWidth / 2;
+      const a1 = ((ping_angle - span / 2) * Math.PI) / 180;
+      const a2 = ((ping_angle + span / 2) * Math.PI) / 180;
+      const sx = cx + r * Math.cos(a1);
+      const sy = cy + r * Math.sin(a1);
+      const ex = cx + r * Math.cos(a2);
+      const ey = cy + r * Math.sin(a2);
+      const largeArc = span > 180 ? 1 : 0;
+      const arc = document.createElementNS(ns, "path");
+      arc.setAttribute("d", `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`);
+      arc.setAttribute("stroke", hcolor);
+      arc.setAttribute("stroke-width", 3);
+      arc.setAttribute("fill", "none");
+      subLayer.appendChild(arc);
+    layer.appendChild(subLayer);
+    hlayers.push(subLayer);
+  });
+
+// --- Create clickable title5 outside the toggled layer
+
+const toggleId = "title5";
+var toggleText = document.createElementNS(ns, "text");
+toggleText.setAttribute("id", toggleId);
+toggleText.setAttribute("x", x1 + 64); // Positioned near center-left
+toggleText.setAttribute("y", y2 - 10);
+toggleText.setAttribute("text-anchor", "start");
+//toggleText.setAttribute("font-family", "sans-serif");
+toggleText.setAttribute("font-size", "14px");
+toggleText.setAttribute("fill", "#000"); //hcolor);
+toggleText.style.cursor = "pointer";
+toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
+toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan font-style='normal' font-size=0.8em dy=6>TS</tspan><tspan font-size=1em dy=-6>(TS; U(90°, 360°))"; 
+
+layer.appendChild(toggleText);
+
+var toggleText2 = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
+
+// 6a. Draw clickable dots
+svg.querySelectorAll(".dataset-dot").forEach(el => el.remove());
+if (datasets.length > 1) {
+  const radius = 5;
+  //const spacing = 18;
+  //const startX = Math.abs(x2-x1)/4 + 40;
+  //const posY = y2 - 13;
+  const centerX = (x1 + x2) / 2;
+  const centerY = (y1 + y2) / 2;
+  const circleRadius = 180;
+  //const angles = [180,150,120,105,75,60,30,0];
+  const angles = [180,150,120,60,30,0];
+  for (var i = 0; i < datasets.length; i++) {
+    //const cx = startX + i * spacing + (i>=datasets.length/2?2*spacing:0);
+    //const cy = posY;
+    // const angle = (i / datasets.length) * 1/3*Math.PI - (4/6-1/48)*Math.PI;
+    const angle = angles[i]*Math.PI/180;
+    const cx = centerX + circleRadius * Math.cos(angle);
+    const cy = centerY - circleRadius * Math.sin(angle);
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("class", "dataset-dot");
+    circle.setAttribute("cx", cx );
+    circle.setAttribute("cy", cy);
+    circle.setAttribute("r", radius);
+    circle.setAttribute("stroke", hcolor);
+    circle.setAttribute("stroke-width", "1.5");
+    circle.setAttribute("fill", i === hidx ? hcolor : "transparent");
+    circle.style.cursor = "pointer";
+    const dotTitle = document.createElementNS(ns, "title");
+    var ang = (ping_angle+180)%360;
+    var range = tilt_range[ i % tilt_range.length];
+    dotTitle.textContent = names.length>i?names[i]:(i+1);
+    circle.appendChild(dotTitle);    
+    circle.addEventListener("click", ((index) => () => {
+      if (hidx === index) return;
+      hlayers[hidx].style.display = "none";
+      hdots[hidx].setAttribute("fill", "transparent");
+      hidx = index;
+      hlayers[hidx].style.display = "inline";
+      hdots[hidx].setAttribute("fill", hcolor);
+      var el5 = document.getElementById("title5");
+      if(el5) {
+        var s5 = el5.innerHTML.split(';');
+        el5.innerHTML = s5[0] + ';' + hdots[hidx].textContent + ')</tspan>'; 
+      }
+    })(i));
+    layer.appendChild(circle);
+    hdots.push(circle);
+  }
+}
+
+// 4. Toggle visibility on click
+toggleText2.addEventListener("click", () => {
+  const isHidden = layer.getAttribute("display") === "none";
+  if (isHidden) {
+    layer.removeAttribute("display");
+  } else {
+    layer.setAttribute("display", "none");
+  }
+});
+svg.appendChild(toggleText2);
+
+toggleText.addEventListener("click", () => {
+  for(var hi=0; hi<hdots.length; hi++) {
+    dts=hdots[hi];
+    const isHidden = dts.getAttribute("display") === "none";
+    if (isHidden) {
+      dts.removeAttribute("display");
+    } else {
+      dts.setAttribute("display", "none");
+    }
+  }
+});
+
+  return layer;
+}
+
 
 
 /*
@@ -4279,7 +4571,7 @@ function exact_fs2scat(k, a, r, th, d, b, g = 1.04, h=1.04) {
 
 
 // Far-field scattering amplitude f(th) for an elastic sphere
-function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const k = ka / a;
   const rFar = (a === 1e-6) ? 1.1e6 * a : 1e6 * a; // ensures kr >> M and avoids r === 1 branch
   const pScat = exact_es2scat(k, a, rFar, th, 0, 0, rho1, cL, cT, rho0, c0);
@@ -4287,10 +4579,12 @@ function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0
   const scale = cmath.cplx(rFar * Math.sin(k * rFar), -rFar * Math.cos(k * rFar));
   return cmath.mul(pScat, scale);
 }
+
 // Scattered pressure p_scat(r, th) for plane-wave incidence on an elastic sphere
 function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
   return exact_es2scat(k, a, r, th, 0, 0, rho1, cL, cT, rho0, c0);
 }
+
 function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
   const ka = k * a, kr = k * r, kd = k * d;
   const kL_a = ka * (c0 / cL);
@@ -4588,7 +4882,7 @@ function soft_sphere(aa, f00, c00, th00, ph00, r00, b00 , obj_type=0) { // 360 a
 			lbs=apsc; lbsre=psc.re; lbsim=psc.im;
 		}
 	}
-	var s1 = '# mm-bem soft_sphere('+(a)+')\\n# th0='+(th0)+' ph0='+(ph0)+' f0='+(f0)+' c0='+(c0)+' lbs='+(lbs.toFixed(6));
+	var s1 = '# mm-bem '+(obj_type==3?"elastic":obj_type==2?"fluid":obj_type==1?"hard":"soft")+'_sphere('+(a)+')\\n# th0='+(th0)+' ph0='+(ph0)+' f0='+(f0)+' c0='+(c0)+' lbs='+(lbs.toFixed(6));
 	s1 +=  ' ('+(lbsre.toFixed(6))+','+(lbsim.toFixed(6))+')\\n';
 	s = s1 + s;
 	//return s;
@@ -4773,9 +5067,8 @@ async function change1() {
             document.getElementById("solver").value = solver; 
         }
     }
-
     var objString = document.getElementById("obj").value;
-debugger;
+
 /*
 	if((obj=="generated_mesh") && (generated_mesh=='')) {
 		alert('Mesh not generated yet!\nTo generated mesh, please select both plane wave direction angles to one of its scanning option. It will finally generate 3D mesh of backscattering length.');
@@ -5923,9 +6216,9 @@ if (matchedX.length > 0) {
 			if(matchedX.length>1) {
 				var lbsMin = Math.min(...matchedY);
 				var lbsMax = Math.max(...matchedY);
-				svg_title4("&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'> = "+(lbsMin.toFixed(4))+" ... "+(lbsMax.toFixed(4))+" m");
+				svg_title4("&#8466;<tspan dy='6' font-size='0.7em'>BS</tspan><tspan dy='-6' font-style='normal'>= "+(lbsMin.toFixed(4))+" ... "+(lbsMax.toFixed(4))+"m");
 			} else {
-				svg_title4("&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'> = "+(lbs.toFixed(4))+" m");
+				svg_title4("&#8466;<tspan dy='6' font-size='0.7em'>BS</tspan><tspan dy='-6' font-style='normal'>= "+(lbs.toFixed(4))+"m");
 			}
 		} else {
 			//svg_title("");
@@ -5950,7 +6243,7 @@ function svg_title3(s) {
 	var el = document.getElementById("title3");
 	if(el) {
 		el.innerHTML = s;
-		el.setAttribute("x", s.length>50?300:340);
+		el.setAttribute("x", s.length>50?300:330);
 	}
 	return(el);
 }
