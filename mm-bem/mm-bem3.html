@@ -4820,7 +4820,7 @@ async function change1() {
         document.getElementById("obj").value = obj;
         document.getElementById("plots").innerHTML = "Data visualisation ("+bi+")";
 	if(obj[0]=='[') {
-                var flag=obj.includes(";");
+/*                var flag=obj.includes(";");
 		O = eval('['+obj.replaceAll(/\d+(?:\.\d+)?%/g, '"$&"').replaceAll(';',',')+']');
 		if(!flag) {
 			O.forEach(o => msh_str(o));
@@ -4833,6 +4833,16 @@ async function change1() {
 			}
 			document.getElementById("msh").value = s;			
 		}
+*/
+		var s = '';
+		var objs = obj.split(";");
+		console.log("objs:",objs);
+		for(var i=0; i<objs.length; i++) {
+	 		var O = eval('['+objs[i].replaceAll(/\d+(?:\.\d+)?%/g, '"$&"')+']');
+			O.forEach(o => msh_str(o));
+			s += msh_flush();
+		}
+		document.getElementById("msh").value = s;			
 	} else if(obj.endsWith(".msh")||obj.endsWith(".stl")||obj.endsWith(".obj")||obj.endsWith(".tsv")) {
 		// document.getElementById("msh").value='[already inplace]'; 
 	} else if(obj.startsWith("lbs:") ) {
