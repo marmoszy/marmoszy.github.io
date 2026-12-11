@@ -4329,7 +4329,6 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
   const kT_a = ka * (c0 / cT);
   const g = rho0 / rho1; // Fluid-to-solid density ratio (rho0 / rho1)
   const xT2 = kT_a * kT_a;
-
   const M = Math.floor(ka + 4 * Math.cbrt(ka) + 10);
   const j_ka = j_series(M + 1, ka), y_ka = y_series(M + 1, ka);
   const j_L  = j_series(M + 1, kL_a);
@@ -4338,23 +4337,19 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
   const j_kd = j_series(M, kd);
   const A    = d < 0 ? pistonCoeffs(k, b, d, M) : 0;
   const P    = LP_series(M, Math.cos(th));
-
   const derivs = (arr, n, x) => {
     const fn   = arr[n];
     const fnp  = (n === 0) ? -arr[1] : arr[n - 1] - ((n + 1) / x) * fn;
     return [fn, fnp];
   };
-
   let sum = cmath.cplx(0, 0);
   for (let n = 0; n <= M; n++) {
     const twoNp1 = 2 * n + 1;
     const nn1 = n * (n + 1);
-
     const [jn, jnp]   = derivs(j_ka, n, ka);
     const [yn, ynp]   = derivs(y_ka, n, ka);
     const [jLn, jLnp] = derivs(j_L, n, kL_a);
     const [jTn, jTnp] = derivs(j_T, n, kT_a);
-
     let Fn;
     if (n === 0) {
       // Radial breathing mode only (no shear wave coupling)
@@ -4364,24 +4359,18 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
       // Faran's exact coupled longitudinal + shear boundary condition ratio
       const A1 = kL_a * jLnp / jLn;
       const A2 = kT_a * jTnp / jTn;
-
       const num1 = A1 / (A1 + 1);
       const num2 = nn1 / (A2 + 1 - 0.5 * xT2);
-
       const den1 = (A1 - nn1 + 0.5 * xT2) / (A1 + 1);
       const den2 = (nn1 * (A2 + 1)) / (A2 + 1 - 0.5 * xT2);
-
       Fn = -0.5 * g * xT2 * ((num1 - num2) / (den1 - den2));
     }
-
     // Modal ratio: (Fn * j_n(ka) - ka * j'_n(ka)) / (Fn * h_n(ka) - ka * h'_n(ka))
     const num    = Fn * jn - ka * jnp;
     const den_re = num;
     const den_im = Fn * yn - ka * ynp;
-
     const h_kr  = cmath.cplx(j_kr[n], y_kr[n]);
     const ratio = cmath.div(cmath.cplx(num, 0), cmath.cplx(den_re, den_im));
-
     const i_n  = ipow(n);
     const j_nd = cmath.cplx(j_kd[n], 0);
     let coeff  = cmath.mul((d == 0) ? i_n : (d < 0) ? A[n] : j_nd, ratio);
@@ -4389,7 +4378,6 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
     const term = cmath.mul(coeff, h_kr);
     sum = cmath.add(sum, term);
   }
-
   if (r != 1) {
     return sum;
   } else {
@@ -4400,14 +4388,16 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
 }
 
 function p_inc_plane(k, r, th) {  // Incident plane wave: p_inc = exp(i k r cos θ) 
-	//return cmath.exp(cmath.cplx(0, k * r * Math.cos(th))); 
-	return cmath.cplx(Math.cos(k * r * Math.cos(th)), Math.sin(k * r * Math.cos(th))); 
+  //return cmath.exp(cmath.cplx(0, k * r * Math.cos(th))); 
+  return cmath.cplx(Math.cos(k * r * Math.cos(th)), Math.sin(k * r * Math.cos(th))); 
 }
+
 function exact_ss2total(k, a, r, th) { // TOTAL FIELD = incident + scattered 
-	const p_inc = p_inc_plane(k, r, th); 
-	const p_scat = exact_ss2scat(k, a, r, th); 
-	return cmath.add(p_inc, p_scat); 
+  const p_inc = p_inc_plane(k, r, th); 
+  const p_scat = exact_ss2scat(k, a, r, th); 
+  return cmath.add(p_inc, p_scat); 
 }
+
 // Compute piston spherical-harmonic coefficients A_n
 // k–wavenumber, b–piston radius, z0–piston distance from sphere center (coaxial), Nmax–highest mode needed (≈ floor(ka)+5)
 function pistonCoeffs(k, b, z0, Nmax) {
@@ -4830,9 +4820,19 @@ async function change1() {
         document.getElementById("obj").value = obj;
         document.getElementById("plots").innerHTML = "Data visualisation ("+bi+")";
 	if(obj[0]=='[') {
-		O = eval('['+obj.replace(/\d+(?:\.\d+)?%/g, '"$&"')+']');
-		O.forEach(o => msh_str(o));
-		document.getElementById("msh").value=msh_flush();
+                var flag=obj.includes(";");
+		O = eval('['+obj.replaceAll(/\d+(?:\.\d+)?%/g, '"$&"').replaceAll(';',',')+']');
+		if(!flag) {
+			O.forEach(o => msh_str(o));
+			document.getElementById("msh").value=msh_flush();
+		} else {
+			var s = '';
+			for(var i=0;i<O.length;i++) {
+				msh_str(O[i]);
+				s += msh_flush();
+			}
+			document.getElementById("msh").value = s;			
+		}
 	} else if(obj.endsWith(".msh")||obj.endsWith(".stl")||obj.endsWith(".obj")||obj.endsWith(".tsv")) {
 		// document.getElementById("msh").value='[already inplace]'; 
 	} else if(obj.startsWith("lbs:") ) {
