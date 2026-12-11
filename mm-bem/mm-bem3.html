@@ -1942,28 +1942,29 @@ function y_series(N, x) { // ----- Iterative spherical Neumann y(n, x)
 }
 
 // ----- elastic sphere scattering function (exact solution)
-
 // Far-field scattering amplitude f(th) for an elastic sphere
-function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const k = ka / a;
   const rFar = (a === 1e-6) ? 1.1e6 * a : 1e6 * a; // ensures kr >> M and avoids r === 1 branch
   const pScat = exact_es2scat(k, a, rFar, th, 0, 0, rho1, cL, cT, rho0, c0);
-  // Asymptotic far-field conversion: f(th) = -i * r * exp(-i * k * r) * p_scat(r, th)
-  const scale = cmath.cplx(rFar * Math.sin(k * rFar), -rFar * Math.cos(k * rFar));
+  // Asymptotic far-field conversion: f(th) = r * exp(-i * k * r) * p_scat(r, th)
+  const scale = cmath.cplx(rFar * Math.cos(k * rFar), -rFar * Math.sin(k * rFar));
   return cmath.mul(pScat, scale);
 }
+
 // Scattered pressure p_scat(r, th) for plane-wave incidence on an elastic sphere
-function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   return exact_es2scat(k, a, r, th, 0, 0, rho1, cL, cT, rho0, c0);
 }
-function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+
+function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const ka = k * a, kr = k * r, kd = k * d;
   const kL_a = ka * (c0 / cL);
   const kT_a = ka * (c0 / cT);
-  const g = rho1 / rho0;
+  const g = rho0 / rho1; // Fluid-to-solid density ratio (rho0 / rho1)
   const xT2 = kT_a * kT_a;
 
-  const M = Math.floor(ka) + 5;
+  const M = Math.floor(ka + 4 * Math.cbrt(ka) + 10);
   const j_ka = j_series(M + 1, ka), y_ka = y_series(M + 1, ka);
   const j_L  = j_series(M + 1, kL_a);
   const j_T  = j_series(M + 1, kT_a);
@@ -1975,8 +1976,7 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
   const derivs = (arr, n, x) => {
     const fn   = arr[n];
     const fnp  = (n === 0) ? -arr[1] : arr[n - 1] - ((n + 1) / x) * fn;
-    const fnpp = (-2 * x * fnp - (x * x - n * (n + 1)) * fn) / (x * x);
-    return [fn, fnp, fnpp];
+    return [fn, fnp];
   };
 
   let sum = cmath.cplx(0, 0);
@@ -1984,27 +1984,28 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
     const twoNp1 = 2 * n + 1;
     const nn1 = n * (n + 1);
 
-    const [jn, jnp] = derivs(j_ka, n, ka);
-    const [yn, ynp] = derivs(y_ka, n, ka);
+    const [jn, jnp]   = derivs(j_ka, n, ka);
+    const [yn, ynp]   = derivs(y_ka, n, ka);
     const [jLn, jLnp] = derivs(j_L, n, kL_a);
-    const [jTn, jTnp, jTnpp] = derivs(j_T, n, kT_a);
+    const [jTn, jTnp] = derivs(j_T, n, kT_a);
 
     let Fn;
     if (n === 0) {
       // Radial breathing mode only (no shear wave coupling)
       const ur0 = kL_a * jLnp;
-      const sigma_rr0 = -xT2 * jLn - 4 * ur0;
-      Fn = g * xT2 * (ur0 / sigma_rr0);
+      Fn = g * xT2 * (ur0 / (xT2 * jLn + 4 * ur0));
     } else {
-      // Coupled longitudinal + shear boundary conditions (2x2 system)
-      const M11 = 2 * (kL_a * jLnp - jLn);
-      const M12 = xT2 * jTnpp + (nn1 - 2) * jTn;
-      const M21 = -xT2 * jLn - 4 * kL_a * jLnp + 2 * nn1 * jLn;
-      const M22 = 2 * nn1 * (kT_a * jTnp - jTn);
-      const D   = M11 * M22 - M12 * M21;
+      // Faran's exact coupled longitudinal + shear boundary condition ratio
+      const A1 = kL_a * jLnp / jLn;
+      const A2 = kT_a * jTnp / jTn;
 
-      const ur = (kL_a * jLnp * M22 - nn1 * jTn * M21) / D;
-      Fn = g * xT2 * ur;
+      const num1 = A1 / (A1 + 1);
+      const num2 = nn1 / (A2 + 1 - 0.5 * xT2);
+
+      const den1 = (A1 - nn1 + 0.5 * xT2) / (A1 + 1);
+      const den2 = (nn1 * (A2 + 1)) / (A2 + 1 - 0.5 * xT2);
+
+      Fn = -0.5 * g * xT2 * ((num1 - num2) / (den1 - den2));
     }
 
     // Modal ratio: (Fn * j_n(ka) - ka * j'_n(ka)) / (Fn * h_n(ka) - ka * h'_n(ka))
@@ -4307,28 +4308,29 @@ function exact_fs2scat(k, a, r, th, d, b, g = 1.04, h=1.04) {
 
 
 // Far-field scattering amplitude f(th) for an elastic sphere
+// Far-field scattering amplitude f(th) for an elastic sphere
 function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const k = ka / a;
   const rFar = (a === 1e-6) ? 1.1e6 * a : 1e6 * a; // ensures kr >> M and avoids r === 1 branch
   const pScat = exact_es2scat(k, a, rFar, th, 0, 0, rho1, cL, cT, rho0, c0);
-  // Asymptotic far-field conversion: f(th) = -i * r * exp(-i * k * r) * p_scat(r, th)
-  const scale = cmath.cplx(rFar * Math.sin(k * rFar), -rFar * Math.cos(k * rFar));
+  // Asymptotic far-field conversion: f(th) = r * exp(-i * k * r) * p_scat(r, th)
+  const scale = cmath.cplx(rFar * Math.cos(k * rFar), -rFar * Math.sin(k * rFar));
   return cmath.mul(pScat, scale);
 }
 
 // Scattered pressure p_scat(r, th) for plane-wave incidence on an elastic sphere
-function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   return exact_es2scat(k, a, r, th, 0, 0, rho1, cL, cT, rho0, c0);
 }
 
-function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1500) {
+function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const ka = k * a, kr = k * r, kd = k * d;
   const kL_a = ka * (c0 / cL);
   const kT_a = ka * (c0 / cT);
-  const g = rho1 / rho0;
+  const g = rho0 / rho1; // Fluid-to-solid density ratio (rho0 / rho1)
   const xT2 = kT_a * kT_a;
 
-  const M = Math.floor(ka) + 5;
+  const M = Math.floor(ka + 4 * Math.cbrt(ka) + 10);
   const j_ka = j_series(M + 1, ka), y_ka = y_series(M + 1, ka);
   const j_L  = j_series(M + 1, kL_a);
   const j_T  = j_series(M + 1, kT_a);
@@ -4340,8 +4342,7 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
   const derivs = (arr, n, x) => {
     const fn   = arr[n];
     const fnp  = (n === 0) ? -arr[1] : arr[n - 1] - ((n + 1) / x) * fn;
-    const fnpp = (-2 * x * fnp - (x * x - n * (n + 1)) * fn) / (x * x);
-    return [fn, fnp, fnpp];
+    return [fn, fnp];
   };
 
   let sum = cmath.cplx(0, 0);
@@ -4349,27 +4350,28 @@ function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rh
     const twoNp1 = 2 * n + 1;
     const nn1 = n * (n + 1);
 
-    const [jn, jnp] = derivs(j_ka, n, ka);
-    const [yn, ynp] = derivs(y_ka, n, ka);
+    const [jn, jnp]   = derivs(j_ka, n, ka);
+    const [yn, ynp]   = derivs(y_ka, n, ka);
     const [jLn, jLnp] = derivs(j_L, n, kL_a);
-    const [jTn, jTnp, jTnpp] = derivs(j_T, n, kT_a);
+    const [jTn, jTnp] = derivs(j_T, n, kT_a);
 
     let Fn;
     if (n === 0) {
       // Radial breathing mode only (no shear wave coupling)
       const ur0 = kL_a * jLnp;
-      const sigma_rr0 = -xT2 * jLn - 4 * ur0;
-      Fn = g * xT2 * (ur0 / sigma_rr0);
+      Fn = g * xT2 * (ur0 / (xT2 * jLn + 4 * ur0));
     } else {
-      // Coupled longitudinal + shear boundary conditions (2x2 system)
-      const M11 = 2 * (kL_a * jLnp - jLn);
-      const M12 = xT2 * jTnpp + (nn1 - 2) * jTn;
-      const M21 = -xT2 * jLn - 4 * kL_a * jLnp + 2 * nn1 * jLn;
-      const M22 = 2 * nn1 * (kT_a * jTnp - jTn);
-      const D   = M11 * M22 - M12 * M21;
+      // Faran's exact coupled longitudinal + shear boundary condition ratio
+      const A1 = kL_a * jLnp / jLn;
+      const A2 = kT_a * jTnp / jTn;
 
-      const ur = (kL_a * jLnp * M22 - nn1 * jTn * M21) / D;
-      Fn = g * xT2 * ur;
+      const num1 = A1 / (A1 + 1);
+      const num2 = nn1 / (A2 + 1 - 0.5 * xT2);
+
+      const den1 = (A1 - nn1 + 0.5 * xT2) / (A1 + 1);
+      const den2 = (nn1 * (A2 + 1)) / (A2 + 1 - 0.5 * xT2);
+
+      Fn = -0.5 * g * xT2 * ((num1 - num2) / (den1 - den2));
     }
 
     // Modal ratio: (Fn * j_n(ka) - ka * j'_n(ka)) / (Fn * h_n(ka) - ka * h'_n(ka))
@@ -11568,8 +11570,6 @@ function convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0) {
 
 async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest) {
 
-  // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
-
   obj_type = rest.obj_type; // set obj_type for worker (MM 9.12.2026)
 
   if(obj_type==1) { // if hard - Gauss, BlockedLU and ACA-GMRES implemented
@@ -11578,6 +11578,8 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
   if(obj_type==2) { // if fluid - only ACA-GMRES implemented
 	solver = 3;
   }
+
+  // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
 
   var fmin, fmax, fstep;
 
