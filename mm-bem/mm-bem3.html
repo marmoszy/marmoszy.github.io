@@ -114,42 +114,43 @@ Full mm-bem package contains source codes in different programming languages for
 <select id="target" onchange="select0();select();" style="background-color:#e6fff2;max-width:360px;">
 <optgroup id="prevmesh" label="Generated 3D backscattering length">
 </optgroup>
-<optgroup label="Sphere">
+<optgroup label="Sphere models">
   <option value="[sphere(0.01905,4)]" selected>Low resolution sphere</option>
   <option value="[sphere(0.01905,6)]">Medium resolution sphere</option>
   <option value="[sphere(0.01905,8)]">High resolution sphere</option>
   <option value="[sphere(0.01905,10)]">Very high resolution sphere</option>
-  <option value="soft_sphere(0.01905)">Exact soft sphere (theory)*</option>
-<!--  
-  <option value="[sphere(0.01905,6),[0,0,0],mul(Rz(-22),Sxyz(3,0.3,1))]">Scaled sphere</option>
--->
-</optgroup>
-<optgroup label="Multiple spheres">
-  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]]">Two horizontal spheres</option>
-  <option value="[sphere(0.005),[0,0.1,0]],|[sphere(0.005),[0,-0.1,0]]">Two vertical spheres</option>
-  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]],|[sphere(0.005),[0,-0.01,0]],|[sphere(0.005),[0,0.01,0]]">Four spheres</option>
-  <option value="[sphere(0.005),[-0.01,0,-0.01]],|[sphere(0.005),[0.01,0,-0.01]],|[sphere(0.005),[0,-0.01, -0.01]],|[sphere(0.005),[0, 0.01, -0.01]],|[sphere(0.005),[-0.01,0,0.01]],|[sphere(0.005),[0.01,0,0.01]],|[sphere(0.005), [0,-0.01,0.01]],|[sphere(0.005),[0,0.01,0.01]]">Eight spheres</option>
-  <option value="[spheres(0.0055,4,[3,3,3],[0.004,0.004,0.004])]">3x3x3 cube lattice</option>
-  <option value="[spheres(0.0055,4,[10,5,10],[0.004,0.004,0.004])]">10x5x10 rectangular lattice</option>
-  <option value="[spheres(0.0055,4,[10,-5,10],[0.004,0.004,0.004])]">10x5x10 lens lattice</option>
-</optgroup>
-<optgroup id="Swimmbladder_examples" label="Swimmbladder examples">
+  <option value="[sphere(0.01905,4)];[sphere(0.01905*2,6)]"> Shell sphere</option>
+  <option value="[sphere(0.01905,4),[-0.01905*2,0,0]],[sphere(0.01905,4),[0.01905*2,0,0]]"> Two same spheres</option>
+  <option value="[sphere(0.01905,4),[-0.01905*2,0,0]];[sphere(0.01905,4),[0.01905*2,0,0]]"> Two different spheres</option>
+
+[</optgroup>
+
+<optgroup id="UPV swimmbladder_examples" label="Swimmbladder examples">
   <option value="[msh(YFT_752x1500_sb)]">Yellowfin_Tuna_752x1500_sb</option>
   <option value="[msh(YFT_1502x3000_sb)]">Yellowfin_Tuna_1502x3000_sb</option>
   <option value="[msh(Atun_B314_sb)]">Atlantic_Bluefin_Tuna_1322_2640_sb</option>
   <option value="[msh(Atun_B314_2402x4800_sb)]">Atlantic_Bluefin_Tuna_2402x4800_sb</option>
 </optgroup>
-  <!-- <option value="[specimen(0,0),[0,0,0]]">Gadus_morhua_A_L17.3_body</option> -->
+
 <optgroup id="echoSMs" label="echoSMs models">
   <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3_sb</option>
+  <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)];[specimen(0,0,0,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3</option>
   <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6_sb</option>
+  <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)];[specimen(0,1,0,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6</option>
   <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3_sb</option>
+  <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)];[specimen(0,2,0,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3</option>
   <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0_sb</option>
+  <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)];[specimen(0,3,0,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0</option>
 </optgroup>
+
+
+
 <optgroup label="NOAA models">
   <!-- <option value="[krm(0,0,5),[-0.105,0,0]]">sardine_body</option> -->
   <option value="[krm(0,1,5),[-0.105,0,0],Rx(-90)]">Sardine_sb</option>
+  <option value="[krm(0,1,5),[-0.105,0,0],Rx(-90)];[krm(0,0,5),[-0.105,0,0],Rx(-90)]">Sardine</option>
   <option value="[krm(1,1,5),[-0.166,0,0],Rx(-90)]">Cod_sb</option>
+  <option value="[krm(1,1,5),[-0.166,0,0],Rx(-90)];[krm(1,0,5),[-0.166,0,0],Rx(-90)]">Cod</option>
   <option value="[krm(2,1,20),[-0.256,0,0],Rx(-90)]">Bocaccio_sb</option>
   <option value="[krm(3,1,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620_sb</option>
 <!-- <option value="[krm(4,1,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620_Lateral_sb</option> -->
@@ -162,11 +163,30 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[krm(11,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_sb</option>
 <!--  <option value="[krm(12,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_Lateral_sb</option> -->
 </optgroup>
+
+<optgroup label="Exact targets">
+  <option value="soft_sphere(0.01905)">Exact soft sphere (theory)*</option>
+  <option value="hard_sphere(0.01905)">Exact hard sphere (theory)*</option>
+  <option value="fluid_sphere(0.01905)">Exact fluid sphere (theory)*</option>
+  <option value="elastic_sphere(0.01905)">Exact elastic sphere (theory)*</option>
+  <option value="fluid_shell(0.01905)">Fluid shell (theory)*</option>
+</optgroup>
+
+<optgroup label="Multiple spheres">
+  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]]">Two horizontal spheres</option>
+  <option value="[sphere(0.005),[0,0.1,0]],|[sphere(0.005),[0,-0.1,0]]">Two vertical spheres</option>
+  <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]],|[sphere(0.005),[0,-0.01,0]],|[sphere(0.005),[0,0.01,0]]">Four spheres</option>
+  <option value="[sphere(0.005),[-0.01,0,-0.01]],|[sphere(0.005),[0.01,0,-0.01]],|[sphere(0.005),[0,-0.01, -0.01]],|[sphere(0.005),[0, 0.01, -0.01]],|[sphere(0.005),[-0.01,0,0.01]],|[sphere(0.005),[0.01,0,0.01]],|[sphere(0.005), [0,-0.01,0.01]],|[sphere(0.005),[0,0.01,0.01]]">Eight spheres</option>
+  <option value="[spheres(0.0055,4,[3,3,3],[0.004,0.004,0.004])]">3x3x3 cube lattice</option>
+  <option value="[spheres(0.0055,4,[10,5,10],[0.004,0.004,0.004])]">10x5x10 rectangular lattice</option>
+  <option value="[spheres(0.0055,4,[10,-5,10],[0.004,0.004,0.004])]">10x5x10 lens lattice</option>
+</optgroup>
+
 <optgroup label="Other canonical targets">
-  <option value="[ellipsoid(0.04,0.01,0.01)]">Prolate spheroid</option>
-  <option value="[ellipsoid(0.04,0.01,0.005)]">Ellipsoid</option>
-  <option value="[ellipsoid(0.04,0.01,0.005),[0,0,0],Rz(-22.5)]">Ellipsoid z-axis rotated</option>
-  <option value="[sb2ellipsoids(0.04,0.01,0.01,10,20)]" title="sb2ellipsoid(l, h, w, angle, n_crossections)">Double ellipsoid</option>
+  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/2)]">Prolate spheroid</option>
+  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/3)]">Ellipsoid</option>
+  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/3),[0,0,0],Rz(-11)]">Ellipsoid z-axis rotated</option>
+  <option value="[sb2ellipsoids(0.01905,0.01905/2,0.01905/3,10,20)]" title="sb2ellipsoid(l, h, w, angle, n_crossections)">Double ellipsoid</option>
   <option value="[superellipsoid(0.04,0.00075,0.0025,-22,0,4,4,25)]">Superellipsoid</option>
   <option value="[cylinder(0.06,0.01)]">Cylinder</option>
   <option value="[cylinder(0.06,0.01,0.01),[0,0,0],Rz(-22)]">Cylinder z-axis rotated</option>
@@ -177,14 +197,15 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[mfrustum([0.007,0.0115,0.0088,0.007,0.0053,0.0035,0.0008],[0.0018,0.0053,0.008,0.0062,0.0044,0.0026,0.0008],[0.0487,0.0532,0.0621,0.0709,0.0798,0.0887,0.0958],[0,0,0,0,0,0,0],[-0.0026,-0.00175,0.0005,0.0023,0.0049,0.0067,0.00679]), [-0.07, 0, 0]]">Shifted multiple frustum</option>
 -->
   <option value="[mfrustum([0.002,0.005,0.005,0.005,0.002],[0.002,0.0075,0.0075,0.0075,0.002],[-2*0.01905,-0.01905,0,0.01905,2*0.01905],[0,0,0,0,0],[0.02,0.01,0.005,0.0025,0]),[0,0,0]]" title="multiple frustums: mfrustum(w[],h[],x[],y[],z[])">Multiple frustums</option>
-  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Outline generator</option>
+
   <option value="[nsphere(0.01905,1)]" title="nurbs sphere: nsphere(radius,n_divisions)">Nurbs sphere</option>
+
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Outline generator</option>
+
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Outline generator 2</option>
+
 </optgroup>
-<optgroup label="Other exact targets">
-  <option value="hard_sphere(0.01905)">Exact hard sphere (theory)*</option>
-  <option value="fluid_sphere(0.01905)">Exact fluid sphere (theory)*</option>
-  <option value="elastic_sphere(0.01905)">Exact elastic sphere (theory)*</option>
-</optgroup>
+
 <optgroup id="tasks" label="Batch calculations" title="sequential calculations format: {[object1_def],[...]},{[object2_def],[...]},{[object3_def],[...]},...">
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Rotating target</option>
   <option value="[msh(YFT_752x1500_sb),[0,0,0],Sxyz(0.7:1.4:0.1)]" title="Slice defined size increse from 0.7 to 1.4 of original size">Growing swimbladder</option>
@@ -216,7 +237,7 @@ function changeSize(e, v) {
   var s = e.value;
  if(s[0]!='[') {
   //alert("Please change size manually in this case."); 
-  const funcNames = ["soft_sphere", "hard_sphere", "fluid_sphere", "elastic_sphere"];
+  const funcNames = ["soft_sphere", "hard_sphere", "fluid_sphere", "elastic_sphere", "fluid_shell"];
   const escapedNames = funcNames
     .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('|');
@@ -303,8 +324,8 @@ function changeOrientation(e, v) {
 
 <div style="width:440px;overflow-y:auto;border-width:0;padding:20px;">
 
-<label for="th">Plane wave: <i>&theta;<sub>0</sub></i> =</label> 
-<select id="th" onchange="select()">
+<label for="th">Direction: <i>&theta;<sub>0</sub></i> =</label> 
+<select id="th" onchange="select()" style="width:88px">
 <optgroup>
   <option value="-1">1&deg;scan</option>
   <option value="-2">2&deg;scan</option>
@@ -340,8 +361,8 @@ function changeOrientation(e, v) {
 <optgroup id="thadd">
 </optgroup>
 </select>
-<label for="ph"><i>&phi;<sub>0</sub></i> =</label> 
-<select id="ph" onchange="select()">
+&nbsp;<label for="ph"><i>&phi;<sub>0</sub></i> =</label> 
+<select id="ph" onchange="select()" style="width:88px">
 <optgroup>
   <option value="-1">1&deg;scan</option>
   <option value="-2">2&deg;scan</option>
@@ -377,6 +398,22 @@ function changeOrientation(e, v) {
 <optgroup id="phadd">
 </optgroup>
 </select>
+
+&nbsp;<label for="Tmtx">T: </label> 
+<select id="Tmtx" title="T-matrix spherical harmonics scan. Select nMax value." onchange="Tmtx=parseInt(this.value);select()" style="padding:0">
+<optgroup>
+  <option value="0" style="padding:0">-</option>
+  <option value="6" style="padding:0">6</option>
+  <option value="8" style="padding:0">8</option>
+  <option value="10" style="padding:0">10</option>
+  <option value="12" style="padding:0">12</option>
+  <option value="14" style="padding:0">14</option>
+  <option value="16" style="padding:0">16</option>
+</optgroup>
+</select>
+
+
+
 <br><br>
 <label for="f0">Frequency: <i>f<sub>0</sub></i> =</label> 
 <select id="f0" onchange="select()">
@@ -909,6 +946,11 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 <!--
   <option value="4">elastic</option>
 -->
+  <option value="5">soft inside fluid</option>
+<!--
+  <option value="6">hard inside fluid</option>
+  <option value="7">soft and hard inside fluid</option>
+-->
 </select>
 &nbsp;ctrl-shift T
 <br><br>
@@ -939,7 +981,7 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 <label for="rule">Calculations rule: </label> 
 <select id="rule" onchange="select()" style="background-color:#ffe6e6">
 <optgroup>
-  <option value="wasm_soft_worker" selected>when any parameter is changed</option>
+  <option value="wasm_soft_worker" selected>when anything changes</option>
   <option value="none">do not calculate</option>
 <!--  
   <option disabled>_____</option>
@@ -1047,7 +1089,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(9.12.2026)" style="text-align:center">mm-bem v3.24 (2025-2026)</p>
+<p title="(21.12.2026)" style="text-align:center">mm-bem v3.26 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1461,15 +1503,17 @@ function echoSMs_connect() {
 	//loadJSON(s+'specimens?shape_type=outline',echoSMs_process);
 }
 
+var allEchoSMsModels = false;
+
 function echoSMs_process(ss) {
 	var s2 = JSON.parse(ss);
 	var s = '',n=0;
 	for(var i=0;i<s2.length;i++) {
 		//if(s2[i]["anatomical_types"].indexOf("swimbladder") >=0) {
 		for(j=0;j<s2[i].shapes.length;j++) { // MM 3.3.2026 echoSMs update 
-			if(s2[i].shapes[j].anatomical_feature=="swimbladder") {
-				s += '<option value="'+s2[i]["uuid"]+'" >' +(i+1)+". "+s2[i]["dataset_name"]+': '+s2[i]["vernacular_names"][0]+' '+s2[i]["specimen_name"]+' ('+s2[i]["length"]+')</option>\n';
-				n+=1;
+			if(allEchoSMsModels || s2[i].shapes[j].anatomical_feature=="swimbladder") {
+				s += '<option value="'+(s2?.[i]?.["uuid"]??"")+'" >' +(i+1)+". "+(s2?.[i]?.["dataset_name"]??"")+': '+(s2?.[i]?.["vernacular_names"]?.[0]??"")+' '+(s2?.[i]?.["specimen_name"]??"")+' ('+(s2?.[i]?.["length"]??"")+')</option>\n';
+				n += 1;
 			}
 		}
 	}
@@ -1547,6 +1591,7 @@ document.getElementById("echoSMs_url").value=echoSMs_url;
 <script>
 // globals
 var pi = Math.PI;
+
 var a = 0.4, b = -0.2, c = 0.0;     // y-up (3D view angles)
 // var a = 1.3, b = 0.7, c = -1.4;  // z-up (3D view angles)
 
@@ -1558,8 +1603,11 @@ var bkg1 = "#e8ebff", bkg2 = "#fff";
 var bkg = bkg1; //"#000077"; // "#ffdd88"; "darkblue"; //
 
 var axcolors = ["red", "green", "blue"];
+var mctab = ["#800000", "#008000", "#800000", "#808000", "#008080", "#800080" ];
 var mshcolor = "#0b22ae";
 var mshcolor2 = "rgba(11,34,174,0.25)";
+var mshcolor2a = "rgba(11,34,174,0.75)";
+
 var axes_onoff = 1, box_onoff = 1, circle_onoff = 1; mesh_onoff = 2; grid_onoff = 1;
 var img_onoff = 2, img_was_on = 1; 
 
@@ -1567,6 +1615,7 @@ var nf_r0 = 0.005, nf_m = 80, nf_n = 5, nf_ph = 0;  // near field params
 var nf_cx = 0, nf_cy = 0, nf_cz = 0;  // center of annular ring
 var nf_c0 = [nf_cx, nf_cy, nf_cz]; 
 var nf_r1 = nf_r0, nf_r2 = nf_r0*nf_m; // params of annular ring r0:r1:r2
+
 var krm_ang = 45;  // krm off-axis angle
 var ipa_iter = 5;
 var band = 0;         // band calculation if band nq 0
@@ -1574,6 +1623,7 @@ var exp = 0;
 var red_lvl = 1.1;
 var mesh_pair = 1;
 var pdf_size = 192;   // size in mm of pdf when printing two charts (ctrl-shift P)
+
 var T_ping = 0.512;   // ping in ms
 var Q_tr = 7;         // quality factor of tranducer
 var f_step = 250;     // step in the band
@@ -1581,7 +1631,8 @@ var T_chirp = 0;      // chirp on_off
 var anim_step = 0.25; // svae to svg animation step 
 var tilt_range = [180,120,60,60,120,180];  // angular ranges when calculating TS_PDF
 var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north" 
-var obj_type = 0;      // 0 - soft, 1 - hard, 2 - fluid 
+var obj_type = 0;     // 0-soft, 1-hard, 2-fluid, 3-elastic, 4-soft-in-fluid, 5-soft-and-hard
+var Tmtx = 0;
 
 const solvers =
   ["Gauss", "BlockedLU", "ACA-GMRES", "LDLt"
@@ -1593,11 +1644,13 @@ const methods = ["BEM", "MFS", "KRM", "IPA"]
 var wh = document.getElementById("svg1").getAttribute("width")-0;
 
 function imgclick(el) {
-	if(el.getAttribute("href")) {
-		img_onoff = (img_onoff+1)%3; el.style.opacity=img_onoff?255:0; update();
-	}
+    if(el.getAttribute("href")) {
+        img_onoff = (img_onoff+1)%3; el.style.opacity=img_onoff?255:0; update();
+    }
 }
+
 function zoomin()  {zoom*=2; xoff-=wh/4*zoom; yoff-=wh/4*zoom;}
+
 function zoomout() {if(zoom>1/8) {xoff+=wh/4*zoom; yoff+=wh/4*zoom; zoom/=2; }}
 
 function init_mouse() {
@@ -1669,7 +1722,7 @@ function init_mouse() {
 	}
 }
 
-document.onkeydown = function(e) {
+document.onkeydown = async function(e) {
   if(e.keyCode==65 && e.ctrlKey && !e.shiftKey) { // ctrl A
     e.preventDefault(); axes_onoff^=1;
   }
@@ -1748,15 +1801,19 @@ document.onkeydown = function(e) {
   if(e.keyCode==84 && e.ctrlKey && e.shiftKey) { // ctrl-shift T
     e.preventDefault(); 
     if(e.metaKey) { 
+      var res = await test(); 
+      change2a();
       alert("mm-bem internal information:"
 	+"\nObject type: "+(obj_type==2?"fluid":obj_type==1?"hard":"soft")+" ("+obj_type+")" 
 	+"\nMethod: "+ methods[method-1]+" ("+method+")" 
 	+"\nSolver: "+ solvers[solver-1]+" ("+solver+")"
       ); 
+    } else {
+      var el = document.getElementById("obj_type")
+      el.selectedIndex = (el.selectedIndex+1)%el.length;
+      obj_type = parseInt(el.value);
+      select();
     }
-    obj_type = (1+parseInt(obj_type))<2 ? 1+parseInt(obj_type) : 0;
-    document.getElementById("obj_type").value = obj_type + 1;
-    select();
   }
   if(e.keyCode==83 && e.ctrlKey && e.shiftKey) { // ctrl-shift S
 	e.preventDefault(); var r0=document.getElementById("r0"); r0.value=(r0.value==0)?1:r0.value>0?-r0.value:0; select();
@@ -1769,6 +1826,10 @@ document.onkeydown = function(e) {
   }
   if(e.keyCode==66 && e.ctrlKey && e.shiftKey) { // ctrl-shift B
 	e.preventDefault(); var b0=document.getElementById("b0"); b0.value=parseInt(b0.value)+1; select();
+  }
+  if(e.keyCode==68 && e.ctrlKey && e.shiftKey) { // ctrl-shift D
+    e.preventDefault(); var el=document.getElementById("rule"); 
+    el.selectedIndex = (el.selectedIndex+1)%el.length; select();
   }
   if(e.keyCode==48 || e.keyCode==82 ) { // ctrl 0 
 	  if(e.ctrlKey) {e.preventDefault(); a=0.4; b=-0.2; c=0.0; init3d(); /*zoom=1; xoff=0; yoff=0;*/}
@@ -1941,7 +2002,99 @@ function y_series(N, x) { // ----- Iterative spherical Neumann y(n, x)
   return y;
 }
 
+// -- fluid shell
+
+// ----- fluid spherical shell scattering functions (exact solution)
+// Parameter conventions:
+//   b_over_a : inner-to-outer radius ratio (b / a), where 0 < b_over_a < 1
+//   g1, h1   : shell-to-host density ratio (rho1 / rho0) and sound speed ratio (c1 / c0)
+//   g2, h2   : core-to-host density ratio (rho2 / rho0) and sound speed ratio (c2 / c0)
+
+// Far-field scattering amplitude f(th) for a fluid spherical shell
+function exact_fsh(ka, th, a, b_over_a = 0.5, g1 = 1.04, h1 = 1.04, g2 = 0.0012, h2 = 0.23) {
+  const k = ka / a;
+  const rFar = (a === 1e-6) ? 1.1e6 * a : 1e6 * a; // ensures kr >> M and avoids r === 1 branch
+  const pScat = exact_fsh2scat(k, a, rFar, th, 0, 0, b_over_a, g1, h1, g2, h2);
+  // Asymptotic far-field conversion: f(th) = r * exp(-i * k * r) * p_scat(r, th)
+  const scale = cmath.cplx(rFar * Math.cos(k * rFar), -rFar * Math.sin(k * rFar));
+  return cmath.mul(pScat, scale);
+}
+
+// Scattered pressure p_scat(r, th) for plane-wave incidence on a fluid spherical shell
+function exact_fsh2(k, a, r, th, b_over_a = 0.5, g1 = 1.04, h1 = 1.04, g2 = 0.0012, h2 = 0.23) {
+  return exact_fsh2scat(k, a, r, th, 0, 0, b_over_a, g1, h1, g2, h2);
+}
+
+// Scattered pressure p_scat(r, th) for plane, point-source (d > 0), or piston (d < 0) incidence
+function exact_fsh2scat(k, a, r, th, d, b, b_over_a = 0.5, g1 = 1.04, h1 = 1.04, g2 = 0.0012, h2 = 0.23) {
+  const ka = k * a, kr = k * r, kd = k * d;
+  const k1a = ka / h1;
+  const k1b = k1a * b_over_a;
+  const k2b = (ka / h2) * b_over_a;
+  // Core-to-shell specific acoustic impedance ratio: (rho2 * c2) / (rho1 * c1)
+  const Z21 = (g2 * h2) / (g1 * h1);
+  const M = Math.floor(ka + 4 * Math.cbrt(ka) + 10);
+  const j_ka  = j_series(M + 1, ka),  y_ka  = y_series(M + 1, ka);
+  const j_k1a = j_series(M + 1, k1a), y_k1a = y_series(M + 1, k1a);
+  const j_k1b = j_series(M + 1, k1b), y_k1b = y_series(M + 1, k1b);
+  const j_k2b = j_series(M + 1, k2b);
+  const j_kr  = j_series(M, kr),      y_kr  = y_series(M, kr);
+  const j_kd  = j_series(M, kd);
+  const A     = d < 0 ? pistonCoeffs(k, b, d, M) : 0;
+  const P     = LP_series(M, Math.cos(th));
+  const derivs = (arr, n, x) => {
+    const fn  = arr[n];
+    const fnp = (n === 0) ? -arr[1] : arr[n - 1] - ((n + 1) / x) * fn;
+    return [fn, fnp];
+  };
+  let sum = cmath.cplx(0, 0);
+  for (let n = 0; n <= M; n++) {
+    const twoNp1 = 2 * n + 1;
+    const [jn, jnp]     = derivs(j_ka, n, ka);
+    const [yn, ynp]     = derivs(y_ka, n, ka);
+    const [j1an, j1anp] = derivs(j_k1a, n, k1a);
+    const [y1an, y1anp] = derivs(y_k1a, n, k1a);
+    const [j1bn, j1bnp] = derivs(j_k1b, n, k1b);
+    const [y1bn, y1bnp] = derivs(y_k1b, n, k1b);
+    const [j2bn, j2bnp] = derivs(j_k2b, n, k2b);
+    // Inner boundary (r = b) reflection coefficient Rn in the shell layer
+    //const numR = Z21 * j2bnp * j1bn - j2bn * j1bnp;
+    //const denR = Z21 * j2bnp * y1bn - j2bn * y1bnp;
+    //const numR = j2bnp * j1bn - Z21 * j2bn * j1bnp;
+    //const denR = j2bnp * y1bn - Z21 * j2bn * y1bnp;
+    const numR = j2bnp * j1bn - Z21 * j2bn * j1bnp;
+    const denR = j2bnp * y1bn - Z21 * j2bn * y1bnp;
+
+    const Rn   = -numR / denR;
+    // Effective outer-wall admittance factor Fn at r = a
+    const shellVel = j1anp + Rn * y1anp;
+    const shellPrs = j1an + Rn * y1an;
+    const Fn       = (k1a / g1) * (shellVel / shellPrs);
+    // Modal ratio: (Fn * j_n(ka) - ka * j'_n(ka)) / (Fn * h_n(ka) - ka * h'_n(ka))
+    const num    = Fn * jn - ka * jnp;
+    const den_re = num;
+    const den_im = Fn * yn - ka * ynp;
+    const h_kr  = cmath.cplx(j_kr[n], y_kr[n]);
+    const ratio = cmath.div(cmath.cplx(num, 0), cmath.cplx(den_re, den_im));
+    const i_n  = ipow(n);
+    const j_nd = cmath.cplx(j_kd[n], 0);
+    let coeff  = cmath.mul((d == 0) ? i_n : (d < 0) ? A[n] : j_nd, ratio);
+    coeff = cmath.mul(coeff, cmath.cplx(-twoNp1 * P[n], 0));
+    const term = cmath.mul(coeff, h_kr);
+    sum = cmath.add(sum, term);
+  }
+  if (r != 1) {
+    return sum;
+  } else {
+    let inv_dist  = cmath.cplx(r, 0.0);
+    let inv_phase = cmath.cplx(Math.cos(-k * r), Math.sin(-k * r));
+    return cmath.mul(cmath.mul(sum, inv_dist), inv_phase);
+  }
+}
+
+
 // ----- elastic sphere scattering function (exact solution)
+
 // Far-field scattering amplitude f(th) for an elastic sphere
 function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
   const k = ka / a;
@@ -2186,6 +2339,9 @@ function exact_ss2scat(k, a, r, th, d) {
 }
 
 
+function fluid_shell(aa, ff0, cc0, th00, ph00) { 
+  return soft_sphere(aa, ff0, cc0, th00, ph00, 4);
+}
 function elastic_sphere(aa, ff0, cc0, th00, ph00) { 
   return soft_sphere(aa, ff0, cc0, th00, ph00, 3);
 }
@@ -2203,13 +2359,14 @@ function soft_sphere(aa, ff0, cc0, th00, ph00, obj_type=0) {
 	var th0 = th00||parseFloat(document.getElementById('th').value);   //
 	var ph0 = ph00||parseFloat(document.getElementById('ph').value);   // not used
 	var s='',lbs=0;
-        var fun = obj_type==3 ? exact_es : 
+        var fun = obj_type==5 ? exact_fsh : 
+                  obj_type==3 ? exact_es : 
                   obj_type==2 ? exact_fs : 
                   obj_type==1 ? exact_hs : exact_ss;
 	for(var i=0;i<=360;i++) {
-		var r = cmath.abs(fun(2*Math.PI*f0/c0*a,(i-th0)*Math.PI/180,a))
-		s += ''+i+'\t'+r.toFixed(6)+'\n';
-		if(i==((th0+180)%360)) lbs=r;
+		var lbsabs = cmath.abs(fun(2*Math.PI*f0/c0*a,(i-th0)*Math.PI/180,a))
+		s += ''+i+'\t'+lbsabs.toFixed(6)+'\n';
+		if(i==((th0+180)%360)) lbs=lbsabs;
 	}
 	s = '# mm-bem '+(obj_type==3?'elastic':obj_type==2?'fluid':obj_type==1?'hard':'soft')+'_sphere('+(a)+')\n# th0='+(th0)+' ph0='+(ph0)+' f0='+(f0)+' c0='+(c0)+' lbs='+(lbs.toFixed(6))+'\n'+ s;
 	//return s;
@@ -2437,6 +2594,7 @@ function legend_mesh(s,t,s2,t2) {
 }
 
 function update_mesh() {
+//debugger;
     var svg = document.getElementById("svg1");
 
     for(i=0; i<8; i++) { // clear all meshes
@@ -2452,20 +2610,24 @@ function update_mesh() {
             }
         }
         var color = obj_type==1 ? "saddlebrown" : mshcolor; // for hard MM 9.12.2026
-        var mctab = [color, "#008000", "#800000", "#808000", "#008080", "#800080" ];
-	var mcolor = mctab[i % mctab.length];
-	var el = svg_createpath(svg, "MM"+i, p, mesh_onoff?mcolor:"none", (img_onoff&1)?2:mesh_onoff?0.5:0, "1,0", 0, 'none');
+        mctab[0] = color;
+	 var mcolor = mctab[i % mctab.length];
+	 var el = svg_createpath(svg, "MM"+i, p 
+            ,mesh_onoff ? mcolor : "none" 
+            ,(img_onoff&1) ? 2:mesh_onoff ? 0.5 : 0
+            ,"1,0", 0, 'none');
     }
     var obj = document.getElementById("obj").value;
     var soft = obj.match("soft_sphere");
     var hard = obj.match("hard_sphere");
     var fluid = obj.match("fluid_sphere");
     var elastic = obj.match("elastic_sphere");
-    if( elastic||soft||hard||fluid ) {  
+    var fluid_shell = obj.match("fluid_shell");
+    if( elastic||soft||hard||fluid||fluid_shell ) {  
         // colored mesh hack for exact sphere !!!
         var d = el.getAttribute('d');
         var out = svg_extractOutlineConvexHull(d);
-        var el2 = svg_createpath(svg, "Mf", [out], mesh_onoff?mshcolor:"none", mesh_onoff?0.5:0, "1,0", 0, elastic?'orange':hard?'maroon':'darkblue',mesh_onoff?(elastic?0.5:hard?0.75:fluid?0.5:0.25):0.001);
+        var el2 = svg_createpath(svg, "Mf", [out], mesh_onoff?mshcolor:"none", mesh_onoff?0.5:0, "1,0", 0, fluid_shell?'darkgreen':elastic?'orange':hard?'maroon':'darkblue',mesh_onoff?(fluid_shell?0.75:elastic?0.5:hard?0.75:fluid?0.5:0.25):0.001);
     } else {
         svg_createpath(svg, "Mf", [[]], "none", 0, "1,0", 0, 'none');
     }
@@ -2485,16 +2647,26 @@ function update_mesh() {
 
 // ----
 function update_mesh2(th, ph) {
+//debugger
 	var svg = document.getElementById("svg");
+        var rule = document.getElementById("rule").value!=='none'; // detect "do not calc"
 	const W = svg.getAttribute("width")-40;
 	const H = svg.getAttribute("height")-40;
 	const svg0 = document.getElementById("svg0");
-	const pvxfx = projectMesh(vx, fx, (th+0)*Math.PI/180, (ph+0)*Math.PI/180);	
-	var nn = img_onoff?2.5*(0.06/nf_r0/nf_m):1; 
-	var el = svg_createpath(svg0,"N",pvxfx.pfx.map(r=>r.map(([x, y])=>
-		[nn*1200*x+W/2, nn*1200*y+H/2]))
-		, img_onoff?'white':mesh_onoff?mshcolor2:"none", img_onoff?2:mesh_onoff?0.5:0, "1,0", 0, 'none');
-	if(el) el.setAttribute("fill-rule","evenodd");
+//console.log("update mesh2: "+ vx.length + "x" + fx.length);
+
+  const els = svg0.querySelectorAll('[id^="N"]');
+  els.forEach(el => { if(/^N\d+/.test(el.getAttribute('id'))) {el.remove();}});
+  for(var i=0; i<cx.length-1; i++) {     
+    const pvxfx = projectMesh(vx, fx.slice(cx[i],cx[i+1]), 
+      (th+0)*Math.PI/180, (ph+0)*Math.PI/180);	
+    var nn = (rule && img_onoff) ? 2.5*(0.06/nf_r0/nf_m) : 1; 
+    var el = svg_createpath(svg0,"N"+i,pvxfx.pfx.map(r=>r.map(([x, y])=>
+      [nn*1200*x+W/2, nn*1200*y+H/2]))
+      , !rule ? mctab[i] : img_onoff ? 'white' : mesh_onoff ? mctab[i] : "none"
+      , !rule ? 1 : img_onoff ? 2 : mesh_onoff ? 0.5 : 0, "1,0", 0, 'none');
+    if(el) el.setAttribute("fill-rule","evenodd");
+  }
 }
 
 // ----- projection functions
@@ -3270,6 +3442,7 @@ ctrl-shift R - point and piston distance (R0 [])
 ctrl-shift S - plane wave/point/piston Source 
 ctrl-shift V - change solVer`;
 // ctrl-shift T - change type of object: 0-soft, 1-hard
+// ctrl-shift D - calculation disable/enable: 0-enable, 1-disable
 
 function select0() {
     var d = document.getElementById("target").value.replaceAll('|','\n');
@@ -3285,7 +3458,6 @@ function select() {
 
 function parseObj(s) {
     const lines = s.split('\n').map(line => line.trim().split(/\s+/));
-
     const v = lines.filter(t => t[0] === 'v').map(t => t.slice(1, 5).map(parseFloat));
     const f = lines.filter(t => t[0] === 'f').map(t => t.slice(1, 4).map(x => parseInt(x.split('/')[0]) - 1));
     const surf = lines.filter(t => t[0] === 'surf');
@@ -3296,9 +3468,6 @@ function parseObj(s) {
     } else {
        return { type: 'Mesh', vx: v, fx: f };
     }
-
-    //v.push(...generated.newVertices);
-    //f.push(...generated.newFaces);
 }
 
 function surf2tri0(s_fx, vx, n = 8) {
@@ -3349,44 +3518,32 @@ function surf2tri0(s_fx, vx, n = 8) {
     return { newVertices, newFaces };
 }
 function surf2tri(s_fx, vx, n = 2) {
-    let newVertices = [];
-    let newFaces = [];
+    let newVertices = [], newFaces = [];
     const vertMap = new Map();
-
-    // Zwraca indeks istniejącego węzła lub dodaje nowy (eliminuje duplikaty na krawędziach płatów)
-    function getOrAddVertex(pt) {
+    function getOrAddVertex(pt) { // returns index of existing or new vertex
         const key = pt[0].toFixed(7) + ',' + pt[1].toFixed(7) + ',' + pt[2].toFixed(7);
-        if (vertMap.has(key)) {
-            return vertMap.get(key);
-        }
+        if (vertMap.has(key)) {return vertMap.get(key);}
         const idx = newVertices.length;
         newVertices.push(pt);
         vertMap.set(key, idx);
         return idx;
     }
-
     s_fx.forEach(p => {
         const cp = [
-            [
-                [vx[p[0]][0], vx[p[0]][1], vx[p[0]][2], vx[p[0]][3] !== undefined ? vx[p[0]][3] : 1],
-                [vx[p[1]][0], vx[p[1]][1], vx[p[1]][2], vx[p[1]][3] !== undefined ? vx[p[1]][3] : 1],
-                [vx[p[2]][0], vx[p[2]][1], vx[p[2]][2], vx[p[2]][3] !== undefined ? vx[p[2]][3] : 1]
-            ],
-            [
-                [vx[p[3]][0], vx[p[3]][1], vx[p[3]][2], vx[p[3]][3] !== undefined ? vx[p[3]][3] : 1],
-                [vx[p[4]][0], vx[p[4]][1], vx[p[4]][2], vx[p[4]][3] !== undefined ? vx[p[4]][3] : 1],
-                [vx[p[5]][0], vx[p[5]][1], vx[p[5]][2], vx[p[5]][3] !== undefined ? vx[p[5]][3] : 1]
-            ],
-            [
-                [vx[p[6]][0], vx[p[6]][1], vx[p[6]][2], vx[p[6]][3] !== undefined ? vx[p[6]][3] : 1],
-                [vx[p[7]][0], vx[p[7]][1], vx[p[7]][2], vx[p[7]][3] !== undefined ? vx[p[7]][3] : 1],
-                [vx[p[8]][0], vx[p[8]][1], vx[p[8]][2], vx[p[8]][3] !== undefined ? vx[p[8]][3] : 1]
-            ]
+          [[vx[p[0]][0], vx[p[0]][1], vx[p[0]][2], vx[p[0]][3] !== undefined ? vx[p[0]][3] : 1],
+           [vx[p[1]][0], vx[p[1]][1], vx[p[1]][2], vx[p[1]][3] !== undefined ? vx[p[1]][3] : 1],
+           [vx[p[2]][0], vx[p[2]][1], vx[p[2]][2], vx[p[2]][3] !== undefined ? vx[p[2]][3] : 1]
+          ],[
+           [vx[p[3]][0], vx[p[3]][1], vx[p[3]][2], vx[p[3]][3] !== undefined ? vx[p[3]][3] : 1],
+           [vx[p[4]][0], vx[p[4]][1], vx[p[4]][2], vx[p[4]][3] !== undefined ? vx[p[4]][3] : 1],
+           [vx[p[5]][0], vx[p[5]][1], vx[p[5]][2], vx[p[5]][3] !== undefined ? vx[p[5]][3] : 1]
+          ],[
+           [vx[p[6]][0], vx[p[6]][1], vx[p[6]][2], vx[p[6]][3] !== undefined ? vx[p[6]][3] : 1],
+           [vx[p[7]][0], vx[p[7]][1], vx[p[7]][2], vx[p[7]][3] !== undefined ? vx[p[7]][3] : 1],
+           [vx[p[8]][0], vx[p[8]][1], vx[p[8]][2], vx[p[8]][3] !== undefined ? vx[p[8]][3] : 1]
+          ]
         ];
-
-        // Lokalna mapa indeksów dla bieżącego płata (n+1) x (n+1)
-        const patchIndices = [];
-
+        const patchIndices = [];   // Local index map for current surf (n+1) x (n+1)
         for (let i = 0; i <= n; i++) {
             let u = i / n;
             let bU = [(1 - u) * (1 - u), 2 * (1 - u) * u, u * u];
@@ -3405,15 +3562,10 @@ function surf2tri(s_fx, vx, n = 2) {
                     }
                 }
                 let finalW = pt4D[3];
-                let pt3D = [
-                    pt4D[0] / finalW,
-                    pt4D[1] / finalW,
-                    pt4D[2] / finalW
-                ];
+                let pt3D = [pt4D[0] / finalW, pt4D[1] / finalW, pt4D[2] / finalW];
                 patchIndices.push(getOrAddVertex(pt3D));
             }
         }
-
         for (let i = 0; i < n; i++) {
             for (let j = 0; j < n; j++) {
                 let row1 = i * (n + 1);
@@ -3427,7 +3579,6 @@ function surf2tri(s_fx, vx, n = 2) {
             }
         }
     });
-
     return { newVertices, newFaces };
 }
 
@@ -3437,10 +3588,7 @@ function surf_divide(s_fx, vx) {
         let m01 = p0.map((val, i) => (val + p1[i]) * 0.5);
         let m12 = p1.map((val, i) => (val + p2[i]) * 0.5);
         let m012 = m01.map((val, i) => (val + m12[i]) * 0.5);
-        return {
-            left: [p0, m01, m012],
-            right: [m012, m12, p2]
-        };
+        return { left: [p0, m01, m012], right: [m012, m12, p2]};
     }
     s_fx.forEach(patch => {
         let grid = [ // 3x3
@@ -3477,10 +3625,7 @@ function surf_divide(s_fx, vx) {
         let child_patches = [patch_LT, patch_LB, patch_RT, patch_RB];
         child_patches.forEach(sp => {
             let indices = [];
-            sp.forEach(pt => {
-                indices.push(vx.length);
-                vx.push(pt);
-            });
+            sp.forEach(pt => {indices.push(vx.length); vx.push(pt); });
             new_s_fx.push(indices);
         });
     });
@@ -3540,21 +3685,6 @@ function nurbs_sphere(r) {
         [ 3, 15,  7, 11, 23, 19,  2, 14,  6], // 4: Y = +1 (normalna +Y)
         [ 2, 14,  6,  9, 24, 17,  0, 12,  4], // 5: Z = -1 (normalna -Z)
         [ 1, 13,  5, 10, 25, 18,  3, 15,  7]  // 6: Z = +1 (normalna +Z)
-        /*            
-        [ 0,  9,  2,  8, 20, 11,  1, 10,  3], // surf ... 1 10  3  9 21 12  2 11  4
-        [ 4, 17,  6, 16, 21, 19,  5, 18,  7], // surf ... 5 18  7 17 22 20  6 19  8
-        [ 0, 12,  4,  8, 22, 16,  1, 13,  5], // surf ... 1 13  5  9 23 17  2 14  6
-        [ 2, 14,  6, 11, 23, 19,  3, 15,  7], // surf ... 3 15  7 12 24 20  4 16  8
-        [ 0, 12,  4,  9, 24, 17,  2, 14,  6], // surf ... 1 13  5 10 25 18  3 15  7
-        [ 1, 13,  5, 10, 25, 18,  3, 15,  7]  // surf ... 2 14  6 11 26 19  4 16  8
-       
-        [ 1, 10,  3,  9, 21, 12,  2, 11,  4],
-        [ 5, 18,  7, 17, 22, 20,  6, 19,  8],
-        [ 1, 13,  5,  9, 23, 17,  2, 14,  6],
-        [ 3, 15,  7, 12, 24, 20,  4, 16,  8],
-        [ 1, 13,  5, 10, 25, 18,  3, 15,  7],
-        [ 2, 14,  6, 11, 26, 19,  4, 16,  8]
-        */
     ];
     return { type: 'Mesh', vx: vx, s_fx: s_fx, fx: [] };
 }
@@ -3580,6 +3710,7 @@ function obj2msh(s) {
 }
 
 // --- stl ---
+
 function stla2msh(s) {
 	const p = /^\s*vertex\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/;
 	const v = s.split('\n').map(l => {const match = l.match(p); return match ? match.slice(1).map(Number) : null;}).filter(Boolean);
@@ -3590,6 +3721,7 @@ function stla2msh(s) {
 	msh_str([deduplicate(v,f)]);
 	return(msh_flush());
 }
+
 function stlb2msh(buffer,bytes) {
 	var n = bytes[80] + (bytes[81]<<8) + (bytes[82]<<16) + (bytes[83]<<24);
 	var vx=[], fx=[], l=0;
@@ -3604,6 +3736,7 @@ function stlb2msh(buffer,bytes) {
 	msh_str([deduplicate(vx,fx)]);
 	return msh_flush();
 }
+
 function deduplicate(vx,fx) {
   const map = new Map();          // key -> new index
   const newVx = [];
@@ -3624,6 +3757,7 @@ function deduplicate(vx,fx) {
   const newFx = fx.map(f => f.map(idx => oldToNew[idx])); // Remap faces
   return [newVx,newFx];
 }
+
 function mshb2msh(buffer,bytes,n) {
 	var l=0;
 	for(var i=0;i<bytes.length;i++) {
@@ -3733,7 +3867,10 @@ function loadEchoSMs(ss) {
 			if(l>40) {res=40/l;}
 			var off = -(Math.min(...x)+Math.max(...x))/2;           // x offset to move to center
 			if(el) {
-				el.innerHTML += '<option value="[specimen('+(n)+','+(i)+','+(idx)+','+(res).toFixed(1)+'),['+(off).toFixed(3)+',0,0],mul(Ry(180),Rx(90))]">'+vname+'_'+echoSMs[n].specimens[i].specimen_name+'_'+(echoSMs[n].specimens[i].length)+'_sb</option>';
+				el.innerHTML += '<option value="[specimen('+(n)+','+(i)+','+(idx)+','+(res).toFixed(1)+'),['+(off).toFixed(3)+',0,0],Rx(90).Ry(180)]">'+vname+'_'+echoSMs[n].specimens[i].specimen_name+'_'+(echoSMs[n].specimens[i].length)+'_sb</option>';
+                            if(idx>0) {  
+				el.innerHTML += '<option value="[specimen('+(n)+','+(i)+','+(idx)+','+(res).toFixed(1)+'),['+(off).toFixed(3)+',0,0],Rx(90).Ry(180)];[specimen('+(n)+','+(i)+','+(0)+','+(res).toFixed(1)+'),['+(off).toFixed(3)+',0,0],Rx(90).Ry(180)]">'+vname+'_'+echoSMs[n].specimens[i].specimen_name+'_'+(echoSMs[n].specimens[i].length)+'</option>';
+                            }
 			}
 		} else {
 			alert("No swimbladder description found!")
@@ -4082,16 +4219,655 @@ function writeFile(data, filename) {
 	}
 }
 
-function test() {
-	var x=[],y=[],s='# mm-bem-test:\n# th0=0 ph0=0 f0=38000 c0=1480 lbs=0.01\n';
-	for(var i=0;i<360;i++) {
-		x.push(i);
-		y.push(0.01);
-	}
-	for(var i=0;i<y.length;i++) {
-		s += '' + x[i] + '\t'+ y[i] + '\n';
-	}
-	return(s);
+// -- simple functions 
+
+function geometry(vx, fx) {
+    const N = fx.length;
+    const centroids = new Array(N);
+    const normals   = new Array(N);
+    const areas     = new Array(N);
+    for (let t = 0; t < N; t++) {
+        const [i, j, k] = fx[t];
+        const A = vx[i], B = vx[j], C = vx[k];
+        const cx = (A[0] + B[0] + C[0]) / 3;
+        const cy = (A[1] + B[1] + C[1]) / 3;
+        const cz = (A[2] + B[2] + C[2]) / 3;
+        centroids[t] = [cx, cy, cz];
+        const AB = [B[0]-A[0], B[1]-A[1], B[2]-A[2]];
+        const AC = [C[0]-A[0], C[1]-A[1], C[2]-A[2]];
+        const nx = AB[1]*AC[2] - AB[2]*AC[1];
+        const ny = AB[2]*AC[0] - AB[0]*AC[2];
+        const nz = AB[0]*AC[1] - AB[1]*AC[0];
+        const norm = Math.sqrt(nx*nx + ny*ny + nz*nz);
+        const area = 0.5 * norm;
+        normals[t] = norm > 0 ? [nx / norm, ny / norm, nz / norm] : [0,0,0];
+        areas[t] = area;
+    }
+    return [ centroids, normals, areas];
+}
+
+function Green(x, y, k, s) {
+    const n = x.length;
+    const m = y.length;
+    const G = new Array(m);
+    const self_im = k / (4 * Math.PI);
+    for (let i = 0; i < m; i++) {
+	G[i] = new Array(n);
+        const yi = y[i];
+        const self_re = s ? (0.363038677 / Math.sqrt(s[i])) : k / 4;
+        for (let j = 0; j < n; j++) {
+            const r = Math.sqrt((x[j][0]-yi[0])**2+(x[j][1]-yi[1])**2+(x[j][2]-yi[2])**2);
+            if (r === 0) {
+                G[i][j] = { re: self_re, im: self_im };
+            } else {
+                const phi = k * r;
+                const inv_denom = 1 / (4 * Math.PI * r);
+                G[i][j] = { re: Math.cos(phi) * inv_denom, im: Math.sin(phi) * inv_denom };
+            }
+        }
+    }
+    return G;
+}
+
+function vcabs(v) {
+    return v.map(x => Math.sqrt(x.re**2 + x.im**2) );
+}
+
+function cmvmul(A, b) {
+    const m = A.length, n = b.length;
+    const y = new Array(m);
+    for (let i = 0; i < m; i++) {
+        let re = 0, im = 0;
+        for (let j = 0; j < n; j++) {
+            const a = A[i][j], x = b[j];
+            re += a.re * x.re - a.im * x.im;
+            im += a.re * x.im + a.im * x.re;
+        }
+        y[i] = {re: re, im: im};
+    }
+    return y;
+}
+Array.prototype.mul = function (b) {return cmvmul(this, b);};
+
+function pinc(x, k, d = [0, -1, 0]) {
+    const n = x.length;
+    const b = new Array(n);
+    for (let i = 0; i < n; i++) {
+        const phi = k * (x[i][0]*d[0] + x[i][1]*d[1] + x[i][2]*d[2]);
+        b[i] = { re: -Math.cos(phi), im: -Math.sin(phi)};
+    }
+    return b;
+}
+
+function ffpoints(r = 1) {
+    var pts = new Array(360);
+    for(var i=0; i<pts.length; i++) {
+        pts[i] = [r * Math.cos(i*Math.PI/180), r * Math.sin(i*Math.PI/180), 0]; 
+    }
+    return(pts);
+}
+
+// Basic complex number arithmetic on { re, im }
+const csum = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const csub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+const cmul = (a, b) => ({
+    re: a.re * b.re - a.im * b.im,
+    im: a.re * b.im + a.im * b.re
+});
+const cdiv = (a, b) => {
+    const denom = b.re * b.re + b.im * b.im;
+    return {
+        re: (a.re * b.re + a.im * b.im) / denom,
+        im: (a.im * b.re - a.re * b.im) / denom
+    };
+};
+
+function gauss(A, b) {
+    const N = b.length;
+    for (let i = 0; i < N; i++) {
+        const pivot = A[i][i];
+        for (let j = i; j < N; j++) {
+            A[i][j] = cdiv(A[i][j], pivot);
+        }
+        b[i] = cdiv(b[i], pivot);
+        for (let k = i + 1; k < N; k++) {
+            const factor = A[k][i];
+            if (factor.re !== 0 || factor.im !== 0) {
+                for (let j = i; j < N; j++) {
+                    A[k][j] = csub(A[k][j], cmul(factor, A[i][j]));
+                }
+                b[k] = csub(b[k], cmul(factor, b[i]));
+            }
+        }
+    }
+    const x = new Array(N); // 2. Back substitution
+    for (let i = N - 1; i >= 0; i--) {
+        let sum = { re: 0, im: 0 };
+        for (let j = i + 1; j < N; j++) {
+            sum = csum(sum, cmul(A[i][j], x[j]));
+        }
+        x[i] = csub(b[i], sum);
+    }
+    return x;
+}
+
+function solve(matA, rhs) { // Gauss elimination on {re,im} complex numbers with pivoting 
+  var N = rhs.length;
+  const A = Array.from({ length: N }, (_, r) =>
+    Array.from({ length: N + 1 }, (__, c) => {
+      if (c === N) return { re: rhs[r].re, im: rhs[r].im };
+      const v = typeof matA == 'function' ? matA(r, c) : matA[r][c];
+      return { re: v.re, im: v.im };
+    })
+  );
+  for (let i = 0; i < N; i++) {
+    // Partial pivoting
+    let maxRow = i, maxVal = A[i][i].re**2 + A[i][i].im**2;
+    for (let r = i + 1; r < N; r++) {
+      const mag = A[r][i].re**2 + A[r][i].im**2;
+      if (mag > maxVal) { maxVal = mag; maxRow = r; }
+    }
+    [A[i], A[maxRow]] = [A[maxRow], A[i]];
+    const piv = A[i][i], denom = piv.re**2 + piv.im**2;
+    for (let c = i; c <= N; c++) {
+      const re = (A[i][c].re * piv.re + A[i][c].im * piv.im) / denom;
+      const im = (A[i][c].im * piv.re - A[i][c].re * piv.im) / denom;
+      A[i][c] = { re, im };
+    }
+    for (let r = 0; r < N; r++) {
+      if (r === i) continue;
+      const re = A[r][i].re, im = A[r][i].im;
+      for (let c = i; c <= N; c++) {
+        A[r][c].re -= re * A[i][c].re - im * A[i][c].im;
+        A[r][c].im -= re * A[i][c].im + im * A[i][c].re;
+      }
+    }
+  }
+  return A.map(row => row[N]);
+}
+
+function show(v, s='', id="txt2") {
+  for(var i=0; i<v.length; i++) { 
+    if(Array.isArray(v[i])) {
+      for(var j=0; j<v[i].length; j++) {
+	s += '' + i + ' ' + j + ' ' + v[i][j].re + ' ' + v[i][j].im + '\n'; 
+      }            
+    } else {
+      if(typeof v[i]=='object') {
+        s += '' + i + ' ' + v[i].re + ' ' + v[i].im + '\n'; 
+      } else {
+         s += '' + i + ' ' + v[i].toFixed(6) + '\n'; 
+      }
+    }
+  }
+  document.getElementById(id).value = s;
+  return(s);
+}
+
+// -- using vx, fx, f0, c0 (defaults d = [0, -1, 0] from Y-up), writes to "txt2"
+
+function grad_A(G, x, n, s, k, mfs = false) { // 5 obligatory
+    const N = x.length;
+    const dG = new Array(N);
+    for (let i = 0; i < N; i++) {
+        const row = new Array(N);
+        dG[i] = row;
+        const xi = x[i], ni = n[i];
+        const xi0 = xi[0], xi1 = xi[1], xi2 = xi[2];
+        const ni0 = ni[0], ni1 = ni[1], ni2 = ni[2];
+        for (let j = 0; j < N; j++) {
+            const dx = xi0 - x[j][0], dy = xi1 - x[j][1], dz = xi2 - x[j][2];
+            const r2 = dx * dx + dy * dy + dz * dz;
+            if (r2 === 0) {
+                row[j] = mfs ? { re: 0, im: 0 } : { re: -0.5 / s[i], im: 0 };
+            } else {
+                const r = Math.sqrt(r2);
+                const rdotn_over_r2 = (dx * ni0 + dy * ni1 + dz * ni2) / r2;
+                // Multiplier = ((x_i - x_j) . n_i / r^2) * (-1 + i * k * r)
+                const re = -rdotn_over_r2;
+                const im = k * r * rdotn_over_r2;
+                const g = G[i][j];
+                row[j] = {re: g.re * re - g.im * im, im: g.re * im + g.im * re};
+            }
+        }
+    }
+    return dG;
+}
+
+function grad_b(b, n, d, k) { // 4 obligatory
+    const N = b.length;
+    const db = new Array(N);
+    const d0 = d[0], d1 = d[1], d2 = d[2];
+    for (let i = 0; i < N; i++) {
+        const ni = n[i], bi = b[i];
+        const factor = k * (ni[0] * d0 + ni[1] * d1 + ni[2] * d2);
+        db[i] = {re: -factor * bi.im, im: factor * bi.re};
+    }
+    return db;
+}
+
+function fluid_Ab(x, n, s,  k, d=[0,-1,0],  g=1.04, h=1.04) {
+    const N = x.length;
+    const k2 = k / h;
+    const _g = -1 / g; // -rho1 / rho2
+    const G1  = Green(x, x, k, s);
+    const G2  = Green(x, x, k2, s);
+    const dG1 = grad_A(G1, x, n, s, k);
+    const dG2 = grad_A(G2, x, n, s, k2);
+    for (let i = 0; i < N; i++) {
+        dG2[i][i] = { re: 0.5/s[i], im: 0 }; // Interior jump term correction: -0.5/s -> +0.5/s
+    }
+    const b  = pinc(x, k, d);
+    const db = grad_b(b, n, d, k);
+    const A  = new Array(2 * N);
+    const rhs  = new Array(2 * N);
+    for (let i = 0; i < N; i++) {
+        rhs[i]     = { re: b[i].re,  im: b[i].im };
+        rhs[N + i] = { re: db[i].re, im: db[i].im };
+        const A1 = new Array(2 * N);
+        const A2 = new Array(2 * N);
+        for (let j = 0; j < N; j++) {
+            A1[j]     = { re: G1[i][j].re, im: G1[i][j].im };         //  G1
+            A1[N + j] = { re: -G2[i][j].re, im: -G2[i][j].im };       // -G2
+            A2[j]     = { re: dG1[i][j].re, im: dG1[i][j].im };       // dG1
+            A2[N + j] = { re: _g*dG2[i][j].re, im: _g*dG2[i][j].im};  // (-1/g)*dG2
+        }
+        A[i]     = A1;
+        A[N + i] = A2;
+    }
+    return [A, rhs];
+}
+
+function softinfluid_Ab(x1, n1, s1,  x2, s2,  k, d=[0,-1,0],  g=1.04, h=1.04) {
+    const N = x1.length;
+    const M = x2.length;
+    const total = 2 * N + M;
+    const k2 = k / h;
+    const _g = -1 / g; // -rho1 / rho2
+    // 1. Exterior medium (k1) on outer boundary x1
+    const G1_11  = Green(x1, x1, k, s1);
+    const dG1_11 = grad_A(G1_11, x1, n1, s1, k);
+    // 2. Shell medium (k2) on outer boundary x1 (from outer sources x1 and inner sources x2)
+    const G2_11  = Green(x1, x1, k2, s1);
+    const G2_12  = Green(x2, x1, k2); // Note: Green(src, rcv, k) -> N x M
+    const dG2_11 = grad_A(G2_11, x1, n1, s1, k2);
+    const dG2_12 = grad_Arect(G2_12, x2, x1, n1, k2); // cross normal derivative (N x M)
+    // Interior jump term correction on diagonal for shell field at x1: -0.5/s1 -> +0.5/s1
+    for (let i = 0; i < N; i++) {
+        dG2_11[i][i] = { re: 0.5/s1[i], im: 0 };
+    }
+    // 3. Shell medium (k2) on inner soft boundary x2 (from outer src x1 and inner src x2)
+    const G2_21 = Green(x1, x2, k2);     // M x N
+    const G2_22 = Green(x2, x2, k2, s2); // M x M (includes diagonal self-term)
+    // 4. Right-hand side vectors (incident wave only hits outer boundary x1)
+    const b  = pinc(x1, k, d);
+    const db = grad_b(b, n1, d, k);
+    // 5. Assemble (2N + M) x (2N + M) block matrix A and rhs
+    const A   = new Array(total);
+    const rhs = new Array(total);
+    // Top 2N rows: Outer fluid-fluid interface (pressure & velocity continuity)
+    for (let i = 0; i < N; i++) {
+        rhs[i]     = { re: b[i].re,  im: b[i].im };
+        rhs[N + i] = { re: db[i].re, im: db[i].im };
+        const A1 = new Array(total);
+        const A2 = new Array(total);        
+        for (let j = 0; j < N; j++) { // Col: [0 .. N-1] and [N .. 2N-1] (N x N blocks)
+            A1[j]     = { re: G1_11[i][j].re,  im: G1_11[i][j].im };          //  G1_11
+            A1[N + j] = { re: -G2_11[i][j].re, im: -G2_11[i][j].im };         // -G2_11
+            A2[j]     = { re: dG1_11[i][j].re, im: dG1_11[i][j].im };         // dG1_11
+            A2[N + j] = { re: _g * dG2_11[i][j].re, im: _g * dG2_11[i][j].im }; // (-1/g)*dG2_11
+        }      
+        for (let j = 0; j < M; j++) { // Col: [2N .. 2N+M-1] (N x M blocks)
+            A1[2 * N + j] = { re: -G2_12[i][j].re, im: -G2_12[i][j].im };         // -G2_12
+            A2[2 * N + j] = { re: _g*dG2_12[i][j].re, im: _g*dG2_12[i][j].im }; // (-1/g)*dG2_12
+        }
+        A[i]     = A1;
+        A[N + i] = A2;
+    }
+    // Bottom M rows: Inner sound-soft boundary (p2 = 0)
+    for (let i = 0; i < M; i++) {
+        rhs[2 * N + i] = { re: 0, im: 0 };
+        const A3 = new Array(total);
+        // Columns [0 .. N-1]: Zero coupling from exterior sources
+        for (let j = 0; j < N; j++) {
+            A3[j] = { re: 0, im: 0 };
+        }
+        // Columns [N .. 2N-1] (M x N block): G2_21
+        for (let j = 0; j < N; j++) {
+            A3[N + j] = { re: G2_21[i][j].re, im: G2_21[i][j].im };
+        }
+        // Columns [2N .. 2N+M-1] (M x M block): G2_22
+        for (let j = 0; j < M; j++) {
+            A3[2 * N + j] = { re: G2_22[i][j].re, im: G2_22[i][j].im };
+        }
+        A[2 * N + i] = A3;
+    }
+    return [A, rhs];
+}
+
+// -- normal derivative dG/dn_rcv for rectangular cross-interaction (x_src -> x_rcv)
+function grad_Arect(G, x_src, x_rcv, n_rcv, k) {
+    const m = x_rcv.length;
+    const n = x_src.length;
+    const dG = new Array(m);
+    for (let i = 0; i < m; i++) {
+        const row = new Array(n);
+        dG[i] = row;
+        const xi = x_rcv[i], ni = n_rcv[i];
+        const xi0 = xi[0], xi1 = xi[1], xi2 = xi[2];
+        const ni0 = ni[0], ni1 = ni[1], ni2 = ni[2];
+        for (let j = 0; j < n; j++) {
+            const dx = xi0 - x_src[j][0], dy = xi1 - x_src[j][1], dz = xi2 - x_src[j][2];
+            const r2 = dx * dx + dy * dy + dz * dz;
+            const r = Math.sqrt(r2);
+            const rdotn_over_r2 = (dx * ni0 + dy * ni1 + dz * ni2) / r2;
+            const re = -rdotn_over_r2;
+            const im = k * r * rdotn_over_r2;
+            const g = G[i][j];
+            row[j] = { re: g.re * re - g.im * im, im: g.re * im + g.im * re };
+        }
+    }
+    return dG;
+}
+
+function softinfluid_Ab2(x1, n1, s1,  x2, s2,  k, d = [0, -1, 0],  g = 1.04, h = 1.04) {
+    const N = x1.length;
+    const M = x2.length;
+    const total = 2 * N + M;
+    const k2 = k / h;
+    const _g = -1 / g;            // -rho1 / rho2
+    const offset = 0.15; // Math.PI/10/k;  // 0.15;
+    const x1_in  = x1.map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]); 
+    const x1_out = x1.map(p => [(1+offset) * p[0], (1+offset) * p[1], (1+offset) * p[2]]);
+    const x2_in  = x2.map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
+    // 1. Ośrodek zewnętrzny (k1) na granicy x1 (źródła w x1_in)
+    const G1_11  = Green(x1_in, x1, k);
+    const dG1_11 = grad_Arect(G1_11, x1_in, x1, n1, k);
+    // 2. Ośrodek powłoki (k2) na granicy x1 (źródła w x1_out oraz x2_in)
+    const G2_11  = Green(x1_out, x1, k2);
+    const G2_12  = Green(x2_in,  x1, k2);
+    const dG2_11 = grad_Arect(G2_11, x1_out, x1, n1, k2);
+    const dG2_12 = grad_Arect(G2_12, x2_in,  x1, n1, k2);
+    // 3. Ośrodek powłoki (k2) na wewnętrznej kuli miękkiej x2 (źródła w x1_out oraz x2_in)
+    const G2_21 = Green(x1_out, x2, k2);
+    const G2_22 = Green(x2_in,  x2, k2);
+    // 4. Wektory prawej strony (fala padająca na x1)
+    const b  = pinc(x1, k, d);
+    const db = grad_b(b, n1, d, k);
+    // 5. Składanie układu (2N + M) x (2N + M)
+    const A   = new Array(total);
+    const rhs = new Array(total);
+    for (let i = 0; i < N; i++) {
+        rhs[i]     = { re: b[i].re,  im: b[i].im };
+        rhs[N + i] = { re: db[i].re, im: db[i].im };
+        const A1 = new Array(total);
+        const A2 = new Array(total);
+        for (let j = 0; j < N; j++) {
+            A1[j]     = { re: G1_11[i][j].re,  im: G1_11[i][j].im };
+            A1[N + j] = { re: -G2_11[i][j].re, im: -G2_11[i][j].im };
+            A2[j]     = { re: dG1_11[i][j].re, im: dG1_11[i][j].im };
+            A2[N + j] = { re: _g * dG2_11[i][j].re, im: _g * dG2_11[i][j].im };
+        }
+        for (let j = 0; j < M; j++) {
+            A1[2 * N + j] = { re: -G2_12[i][j].re, im: -G2_12[i][j].im };
+            A2[2 * N + j] = { re: _g * dG2_12[i][j].re, im: _g * dG2_12[i][j].im };
+        }
+        A[i]     = A1;
+        A[N + i] = A2;
+    }
+    for (let i = 0; i < M; i++) {
+        rhs[2 * N + i] = { re: 0, im: 0 };
+        const A3 = new Array(total);
+        for (let j = 0; j < N; j++) {
+            A3[j]     = { re: 0, im: 0 };
+            A3[N + j] = { re: G2_21[i][j].re, im: G2_21[i][j].im };
+        }
+        for (let j = 0; j < M; j++) {
+            A3[2 * N + j] = { re: G2_22[i][j].re, im: G2_22[i][j].im };
+        }
+       A[2 * N + i] = A3;
+    }
+    return [A, rhs, x1_in];
+}
+
+function fxslice(vx, fx, start, end) {
+  const slicedFx = fx.slice(start, end);
+  const newVx = [], newFx = [];
+  const indexMap = new Map();
+  const getNewIndex = (oldIdx) => {
+    if (!indexMap.has(oldIdx)) {
+      indexMap.set(oldIdx, newVx.length);
+      newVx.push(vx[oldIdx]);
+    }
+    return indexMap.get(oldIdx);
+  };
+  for (let i = 0; i < slicedFx.length; i++) {
+    const [a, b, c] = slicedFx[i];
+    newFx.push([getNewIndex(a),getNewIndex(b),getNewIndex(c)]);
+  }
+  return [newVx, newFx];
+}
+
+function run(mainFn, deps=[], ...args) {
+  const depsCode = deps.map(fn => fn.toString()).join("\n\n");
+  mainFn = typeof mainFn === "string" ? mainFn : mainFn.toString();
+
+  const workerCode = `
+    ${depsCode}
+    const fn = (${mainFn});
+    self.onmessage = async (e) => {
+      try {
+        const result = await fn(...e.data);
+        self.postMessage({ ok: true, result });
+      } catch (err) {
+        self.postMessage({ ok: false, error: err.message || String(err) });
+      }
+    };
+  `;
+  const blob = new Blob([workerCode], { type: "application/javascript" });
+  const url = URL.createObjectURL(blob);
+  const worker = new Worker(url);
+  return new Promise((resolve, reject) => {
+    worker.onmessage = (e) => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      if (e.data.ok) resolve(e.data.result);
+      else reject(new Error(e.data.error));
+    };
+    worker.onerror = (err) => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      reject(err);
+    };
+    worker.postMessage(args);
+  });
+}
+
+function solveAsync(A, b) {
+  return run(solve,[],A, b);
+}
+
+async function softinfluid(vx1, fx1, vx2, fx2, k, d=[0,-1,0], g=1.04, h=1.04) {
+  var [x, n, s] = geometry(vx1, fx1);
+  var [x2, n2, s2] = geometry(vx2, fx2);
+  var [A, b, x1_in] = softinfluid_Ab2(x2, n2, s2,  x, s,  k, d,  g, h);  // soft-in-fluid MFS
+  //var u = solve(A, b);
+  var u = await solveAsync(A, b);
+  var r1 = ffpoints();
+  var G1 = Green(x1_in, r1, k); // src u1 on x1_in!
+  var psc = cmvmul(G1, u.slice(0,x2.length));
+  return psc;
+}
+
+
+async function test(vx1, fx1, cx1) {
+  if( vx1==undefined ) {
+    vx1=vx; fx1=fx; cx1=cx;     // use vx,fx,cx global variables!
+  }
+  var vx2=[], fx2=[]; 
+  if(cx1.length>2) { // if two meshes then split 
+    vx2 = vx1;
+    fx2 = fx1.slice(cx1[1],cx1[2]);
+    fx1 = fx1.slice(cx1[0],cx1[1]);
+  } else {          // if one mesh then create outer larger geometry
+    vx2 = vx1.map(([px, py, pz]) => [2 * px, 2 * py, 2 * pz]);
+    fx2 = fx;
+  }
+  if(confirm("Run test on two meshes: "+
+      vx.length+"->"+vx1.length+" "+vx2.length+"\n"+
+      fx.length+"->"+fx1.length+" "+fx2.length)) {
+
+    var k = 2 * pi * f0 / c0; 
+    var tm = performance.now();
+    var lbs=[];
+if(0) {
+    var [x, n, s] = geometry(vx1, fx1);
+    var [x2, n2, s2] = geometry(vx2, fx2);
+
+    var d = [0, -1, 0];
+    var g = 1.04, h = 1.04;
+    var r1 = ffpoints();
+    
+    var G = Green(x, x, k, s);
+    var b = pinc(x, k, d);
+    var dG = grad_A(G, x, n, s, k);
+    var db = grad_b(b, n, d, k);
+
+    //var A = G; // b=b;    // IndirectBEM soft
+    //var A = dG, b = db; // IndirectBEM hard
+    //var u = solve(A, b); 
+    //var G1 = Green(x, r1, k); // src u1 on x1_in!
+    //var lbs = G1.mul(u.slice(0, x.length));
+
+    //var [A, b] = fluid_Ab(x, n, s,  k, d,  g, h); // IndirectBEM fluid
+    //var u = solve(A, b);
+
+    //[x, n, s, x2, n2, s2] = [x2, n2, s2, x, n, s];    // swap inner-outer (outer-first)
+    //var [A, b] = softinfluid_Ab(x, n, s,  x2, s2,  k, d,  g, h);  // soft-in-fluid BEM
+    //var u = solve(A, b);
+    //var G1 = Green(x, r1, k);
+    //var lbs = G1.mul(u.slice(0,x.length));
+    
+    [x, n, s, x2, n2, s2] = [x2, n2, s2, x, n, s];    // swap inner-outer (outer-first)
+    var [A, b, x1_in] = softinfluid_Ab2(x, n, s, x2, s2, k, d, g, h);  // soft-in-fluid MFS
+    var u = solve(A, b);
+    var G1 = Green(x1_in, r1, k); // src u1 on x1_in!
+    lbs = G1.mul(u.slice(0, x.length));
+} else  {
+    lbs = await softinfluid(vx1,fx1, vx2,fx2, 2*pi*f0/c0);
+    //lbs = softandhard(vx, fx, cx, 2*pi*f0/c0);
+}
+    tm = (performance.now()-tm)/1000;
+    show(vcabs(lbs), "#mm-bem-solve: " + tm.toFixed(3) + "s\n", "txt2");
+
+/*    var res = A.mul(u);
+    var maxErr = 0;
+    for (var i = 0; i < b.length; i++) {
+      var err = Math.hypot(res[i].re - b[i].re, res[i].im - b[i].im);
+      if (err > maxErr) maxErr = err;
+    }
+    alert("Max residual error: " + maxErr);
+*/
+    //return {lbs, G, b, u, r1, G1, x, n, s, d, k}
+    return lbs;
+  }
+}
+
+function soft_and_hard_Ab(x1, n1, s1, x2, n2, s2, k, d = [0, -1, 0], mfs = true) {
+    const N1 = x1.length; // soft target
+    const N2 = x2.length; // hard target
+    const total = N1 + N2;
+    const off = 0.15;                      // Sources (MFS: with offsets; BEM: on surface)
+    const x1_in = !mfs ? x1 : x1.map((p, i) => 
+        [p[0]-off*n1[i][0], p[1]-off*n1[i][1], p[2]-off*n1[i][2]]);
+    const x2_in = !mfs ? x2 : x2.map((p, i) => 
+        [p[0]-off*n2[i][0], p[1]-off*n2[i][1], p[2]-off*n2[i][2]]);   
+    const G11 = Green(x1_in, x1, k, mfs ? null : s1); // 1. Soft object rows (p = 0 on x1)
+    const G12 = Green(x2_in, x1, k);
+    const G21_raw = Green(x1_in, x2, k);          // 2. Hard object rows (dp/dn = 0 on x2)
+    const G22_raw = Green(x2_in, x2, k);
+    const dG21 = grad_Arect(G21_raw, x1_in, x2, n2, k);
+    const dG22 = grad_Arect(G22_raw, x2_in, x2, n2, k);    
+    if (!mfs) {                                   // if BEM diag(dG22) = -0.5
+        for (let i = 0; i < N2; i++) {
+            dG22[i][i] = { re: -0.5, im: 0 };
+        }
+    }
+    const b1  = pinc(x1, k, d);                    // 3. Assembling b (pinc zwraca -p_inc)
+    const b2  = pinc(x2, k, d);
+    const db2 = grad_b(b2, n2, d, k);    
+    const A   = new Array(total);                  // 4. assembling A (N1 + N2) x (N1 + N2)
+    const rhs = new Array(total);
+    for (let i = 0; i < N1; i++) {
+        rhs[i] = b1[i];
+        A[i] = [...G11[i], ...G12[i]];
+    }
+    for (let i = 0; i < N2; i++) {
+        rhs[N1 + i] = db2[i];
+        A[N1 + i] = [...dG21[i], ...dG22[i]];
+    }
+    return [A, rhs, [...x1_in, ...x2_in]];
+}
+
+function geometry2(vx, fx, cx) {
+    var vx1 = vx, fx1 = fx, vx2 = vx, fx2 = [];
+    if(cx.length>2) {
+        fx1 = fx.slice(cx[0],cx[1]);
+        fx2 = fx.slice(cx[1],cx[2]);
+    }
+    var [x1, n1, s1] = geometry(vx1, fx1);
+    var [x2, n2, s2] = geometry(vx2, fx2);
+    return [x1, n1, s1, x2, n2, s2];
+}
+
+function softandhard(vx, fx, cx, k, d = [0, -1, 0], mfs=true) {
+    const [x1, n1, s1, x2, n2, s2] = geometry2(vx, fx, cx);
+    const [A, b, x_all_in] = soft_and_hard_Ab(x1, n1, s1, x2, n2, s2, k, d, mfs);
+    const u = solve(A, b);
+    const r1 = ffpoints();
+    const G_far = Green(x_all_in, r1, k);
+    const psc = G_far.mul(u); //  u (N1 + N2)
+    return psc;
+}
+
+function makeSoftAndHardMatrixA(x, x2_in, normals, areas, k1) {
+    const N0 = x[0].length; // soft scatterer
+    const N1 = x[1].length; // hard scatterer
+    const isBemIn0 = (x2_in[0] === x[0]);
+    const isBemIn1 = (x2_in[1] === x[1]);
+    const self_im1 = k1 * INV_4PI;
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom;
+        const g_im = Math.sin(k * r) * inv_denom;
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
+    }
+    return function matA(row, col) {
+        const rBlock = (row < N0) ? 0 : 1;
+        const i = (rBlock === 0) ? row : (row - N0);
+        const cBlock = (col < N0) ? 0 : 1;
+        const j = (cBlock === 0) ? col : (col - N0);
+        const isVelRow = (rBlock === 1); // row 0: soft (p = 0), row 1: hard (dp/dn = 0)
+        const xi = x[rBlock][i];
+        const xj = x2_in[cBlock][j];
+        // Diagonal self-interaction in BEM mode
+        if (rBlock === cBlock && i === j) {
+            if (rBlock === 0 && isBemIn0) {
+                return { re: TRI_SELF_CONST / Math.sqrt(areas[0][i]), im: self_im1 };
+            }
+            if (rBlock === 1 && isBemIn1) {
+                return { re: -0.5, im: 0 };
+            }
+        }
+        return evalKernel(xi, xj, isVelRow ? normals[1][i] : null, k1, isVelRow);
+    };
 }
 
 var worker = undefined;
@@ -4099,30 +4875,30 @@ var worker = undefined;
 var prevs={},prevs0={};
 
 function psave(pname) {
-	var v = document.getElementById("out2").value;
-	var el = document.getElementById("prevcalc");
+    var v = document.getElementById("out2").value;
+    var el = document.getElementById("prevcalc");
         var n = document.querySelector("#prevcalc").querySelectorAll("option").length+1;
-	if(el) {
-		prevs[pname] = document.getElementById("txt").value;
-//		el.innerHTML =  '<option value="prevs[\''+pname+'\']" title="'+pname+'">'+pname.slice(0,40)+'' + '</option>' + el.innerHTML;
-		el.innerHTML =  '<option value="'+prevs[pname]+'" title="'+pname+'">'+n+". "+pname.slice(0,40)+'' + '</option>' + el.innerHTML;
-		var a = el.innerHTML.match(/<option\b[^>]*>[\s\S]*?<\/option>/gi)
-		a = [...new Set(a)];
-		el.innerHTML = a.join("");
-	}
-	document.getElementById("out2").value=v;
+    if(el) {
+        prevs[pname] = document.getElementById("txt").value;
+//        el.innerHTML =  '<option value="prevs[\''+pname+'\']" title="'+pname+'">'+pname.slice(0,40)+'' + '</option>' + el.innerHTML;
+        el.innerHTML =  '<option value="'+prevs[pname]+'" title="'+pname+'">'+n+". "+pname.slice(0,40)+'' + '</option>' + el.innerHTML;
+        var a = el.innerHTML.match(/<option\b[^>]*>[\s\S]*?<\/option>/gi)
+        a = [...new Set(a)];
+        el.innerHTML = a.join("");
+    }
+    document.getElementById("out2").value=v;
 }
 function msave(pname,generated_mesh) {
-	//var v = document.getElementById("defs").value;
-	var el = document.getElementById("prevmesh");
-	if(el) {
-		prevs0[pname] = generated_mesh;
-		el.innerHTML =  '<option value="'+pname+'" title="'+pname+'">'+pname.slice(0,44)+'' + '</option>' + el.innerHTML;
-		var a = el.innerHTML.match(/<option\b[^>]*>[\s\S]*?<\/option>/gi)
-		a = [...new Set(a)];
-		el.innerHTML = a.join("");
-	}
-	document.getElementById("target").value=pname;
+    //var v = document.getElementById("defs").value;
+    var el = document.getElementById("prevmesh");
+    if(el) {
+        prevs0[pname] = generated_mesh;
+        el.innerHTML =  '<option value="'+pname+'" title="'+pname+'">'+pname.slice(0,44)+'' + '</option>' + el.innerHTML;
+        var a = el.innerHTML.match(/<option\b[^>]*>[\s\S]*?<\/option>/gi)
+        a = [...new Set(a)];
+        el.innerHTML = a.join("");
+    }
+    document.getElementById("target").value=pname;
 }
 
 // string code for blob worker - '\n','\t' prepended with another '\' !!! 
@@ -4306,86 +5082,6 @@ function exact_fs2scat(k, a, r, th, d, b, g = 1.04, h=1.04) {
   }
 }
 
-
-// Far-field scattering amplitude f(th) for an elastic sphere
-// Far-field scattering amplitude f(th) for an elastic sphere
-function exact_es(ka, th, a, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
-  const k = ka / a;
-  const rFar = (a === 1e-6) ? 1.1e6 * a : 1e6 * a; // ensures kr >> M and avoids r === 1 branch
-  const pScat = exact_es2scat(k, a, rFar, th, 0, 0, rho1, cL, cT, rho0, c0);
-  // Asymptotic far-field conversion: f(th) = r * exp(-i * k * r) * p_scat(r, th)
-  const scale = cmath.cplx(rFar * Math.cos(k * rFar), -rFar * Math.sin(k * rFar));
-  return cmath.mul(pScat, scale);
-}
-
-// Scattered pressure p_scat(r, th) for plane-wave incidence on an elastic sphere
-function exact_es2(k, a, r, th, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
-  return exact_es2scat(k, a, r, th, 0, 0, rho1, cL, cT, rho0, c0);
-}
-
-function exact_es2scat(k, a, r, th, d, b, rho1 = 14900, cL = 6853, cT = 4171, rho0 = 1000, c0 = 1480) {
-  const ka = k * a, kr = k * r, kd = k * d;
-  const kL_a = ka * (c0 / cL);
-  const kT_a = ka * (c0 / cT);
-  const g = rho0 / rho1; // Fluid-to-solid density ratio (rho0 / rho1)
-  const xT2 = kT_a * kT_a;
-  const M = Math.floor(ka + 4 * Math.cbrt(ka) + 10);
-  const j_ka = j_series(M + 1, ka), y_ka = y_series(M + 1, ka);
-  const j_L  = j_series(M + 1, kL_a);
-  const j_T  = j_series(M + 1, kT_a);
-  const j_kr = j_series(M, kr), y_kr = y_series(M, kr);
-  const j_kd = j_series(M, kd);
-  const A    = d < 0 ? pistonCoeffs(k, b, d, M) : 0;
-  const P    = LP_series(M, Math.cos(th));
-  const derivs = (arr, n, x) => {
-    const fn   = arr[n];
-    const fnp  = (n === 0) ? -arr[1] : arr[n - 1] - ((n + 1) / x) * fn;
-    return [fn, fnp];
-  };
-  let sum = cmath.cplx(0, 0);
-  for (let n = 0; n <= M; n++) {
-    const twoNp1 = 2 * n + 1;
-    const nn1 = n * (n + 1);
-    const [jn, jnp]   = derivs(j_ka, n, ka);
-    const [yn, ynp]   = derivs(y_ka, n, ka);
-    const [jLn, jLnp] = derivs(j_L, n, kL_a);
-    const [jTn, jTnp] = derivs(j_T, n, kT_a);
-    let Fn;
-    if (n === 0) {
-      // Radial breathing mode only (no shear wave coupling)
-      const ur0 = kL_a * jLnp;
-      Fn = g * xT2 * (ur0 / (xT2 * jLn + 4 * ur0));
-    } else {
-      // Faran's exact coupled longitudinal + shear boundary condition ratio
-      const A1 = kL_a * jLnp / jLn;
-      const A2 = kT_a * jTnp / jTn;
-      const num1 = A1 / (A1 + 1);
-      const num2 = nn1 / (A2 + 1 - 0.5 * xT2);
-      const den1 = (A1 - nn1 + 0.5 * xT2) / (A1 + 1);
-      const den2 = (nn1 * (A2 + 1)) / (A2 + 1 - 0.5 * xT2);
-      Fn = -0.5 * g * xT2 * ((num1 - num2) / (den1 - den2));
-    }
-    // Modal ratio: (Fn * j_n(ka) - ka * j'_n(ka)) / (Fn * h_n(ka) - ka * h'_n(ka))
-    const num    = Fn * jn - ka * jnp;
-    const den_re = num;
-    const den_im = Fn * yn - ka * ynp;
-    const h_kr  = cmath.cplx(j_kr[n], y_kr[n]);
-    const ratio = cmath.div(cmath.cplx(num, 0), cmath.cplx(den_re, den_im));
-    const i_n  = ipow(n);
-    const j_nd = cmath.cplx(j_kd[n], 0);
-    let coeff  = cmath.mul((d == 0) ? i_n : (d < 0) ? A[n] : j_nd, ratio);
-    coeff = cmath.mul(coeff, cmath.cplx(-twoNp1 * P[n], 0));
-    const term = cmath.mul(coeff, h_kr);
-    sum = cmath.add(sum, term);
-  }
-  if (r != 1) {
-    return sum;
-  } else {
-    let inv_dist = cmath.cplx(r, 0.0);
-    let inv_phase = cmath.cplx(Math.cos(-k * r), Math.sin(-k * r));
-    return cmath.mul(cmath.mul(sum, inv_dist), inv_phase);
-  }
-}
 
 function p_inc_plane(k, r, th) {  // Incident plane wave: p_inc = exp(i k r cos θ) 
   //return cmath.exp(cmath.cplx(0, k * r * Math.cos(th))); 
@@ -4579,6 +5275,9 @@ const A_uogolnione = generalPistonCoeffs(k, b, 0, 0, z0, 0, 0, Nmax);
 
 // ----------------- end of not tested and not used yet -------------------
 
+function fluid_shell(aa, f00, c00, th00, ph00, r00, b00) {
+  return soft_sphere(aa, f00, c00, th00, ph00, r00, b00, 4);
+}
 function elastic_sphere(aa, f00, c00, th00, ph00, r00, b00) {
   return soft_sphere(aa, f00, c00, th00, ph00, r00, b00, 3);
 }
@@ -4599,10 +5298,16 @@ function soft_sphere(aa, f00, c00, th00, ph00, r00, b00 , obj_type=0) { // 360 a
 	var b0 = b00||0;      // in lambda's	
 	var s='',lbs=0;
 	//console.log("soft_sphere: ",f0,c0,r0,b0);
-	var exact = obj_type==3 ? exact_es2scat : obj_type==2 ? exact_fs2scat : obj_type==1 ? exact_hs2scat : exact_ss2scat; 
+	var exact = obj_type==4 ? exact_fsh2scat : obj_type==3 ? exact_es2scat :
+             obj_type==2 ? exact_fs2scat : obj_type==1 ? exact_hs2scat : exact_ss2scat; 
 	for(var i=0; i<=360; i++) {
+if(i==0) {
+  console.log("exact: ",exact,"(",2*Math.PI*f0/c0, a, r1, (i-th0)*Math.PI/180, r0*c0/f0, b0*c0/f0,")");
+}
+
 		//var apsc = cmath.abs(exact_ss(2*Math.PI*f0/c0*a,(i-th0)*Math.PI/180,a));
 		var psc = exact(2*Math.PI*f0/c0, a, r1, (i-th0)*Math.PI/180, r0*c0/f0, b0*c0/f0);
+
 		var apsc = cmath.abs(psc);
 		//s += ''+i+' '+(psc.re).toFixed(6)+' '+(psc.im).toFixed(6)+' '+apsc.toFixed(6)+'\\n';
 		s += ''+i+' '+apsc.toFixed(6)+'\\n';
@@ -4632,7 +5337,9 @@ function soft_sphere(aa, f00, c00, th00, ph00, r00, b00 , obj_type=0) { // 360 a
 	return s;
 
 }
-`;
+`
++exact_es.toString()+exact_es2.toString()+exact_es2scat.toString()
++exact_fsh.toString()+exact_fsh2.toString()+exact_fsh2scat.toString();
 
 function js_soft_sphere(obj_type=0) {
 	var s = js_soft_sphere_worker_header + js_soft_sphere_worker.toString();
@@ -4852,13 +5559,20 @@ async function change1() {
 		if(s[0]=='$') { // result represents msh file
 			document.getElementById("msh").value = s;			
 		} else {        // result represent two-column data
-			msh_str(eval('['+obj.replace('soft_sphere','latlon_sphere').replace('hard_sphere','latlon_sphere').replace('fluid_sphere','latlon_sphere').replace('elastic_sphere','latlon_sphere')+']'));
+			msh_str(eval('['+obj
+                             .replace('soft_sphere','latlon_sphere')
+                             .replace('hard_sphere','latlon_sphere')
+                             .replace('fluid_sphere','latlon_sphere')
+                             .replace('elastic_sphere','latlon_sphere')
+                             .replace('fluid_shell','latlon_sphere')+']'));
 			document.getElementById("msh").value=msh_flush();			
 			init_mesh();
 			init3d();
-			js_soft_sphere(obj.match('elastic_sphere') ? 3: 
-                                       obj.match('fluid_sphere') ? 2 :
-                                       obj.match('hard_sphere') ? 1 : 0);
+			js_soft_sphere(
+                            obj.match('fluid_shell') ? 4:
+                            obj.match('elastic_sphere') ? 3: 
+                            obj.match('fluid_sphere') ? 2 :
+                            obj.match('hard_sphere') ? 1 : 0);
 /*			
 			document.getElementById("txt").value = '';
 			var fmin,fmax,fstep,thmin,thmax,thstep,phmin,phmax,phstep;
@@ -5231,7 +5945,7 @@ function echo_plot(x, y1, y2, y3) {
   }
   //clear_img();
 
-  const htitle = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'>(<tspan font-style='italic'>f<tspan font-style='normal'>)");
+  const htitle = svg_title(Tmtx>0?'':"&nbsp;&nbsp;&nbsp;&nbsp;&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'>(<tspan font-style='italic'>f<tspan font-style='normal'>)");
  
   if(!x || x.length==0) return; // clear only
 
@@ -5246,6 +5960,7 @@ function echo_plot(x, y1, y2, y3) {
       layer.setAttribute("display", "none");
     }
   });
+
 
 const toggleId = "title5";
 var toggleText = document.createElementNS(ns, "text");
@@ -5558,7 +6273,9 @@ band : band,
 reduce_msh : reduce_msh, 
 mm_nn : mm_nn, 
 f_step : parseFloat(f_step),
-obj_type : obj_type
+obj_type : obj_type,
+Sc : Sc,
+Tmtx : Tmtx
                 };
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
@@ -5947,7 +6664,11 @@ if (matchedX.length > 0) {
 	}
 	if(id2!="F" && id2!="Q" && id2!="R") { // do not change titles when drawing frequency TS in polar plot
 		if(ncols==2) {
+                     if(Tmtx==0) {
 			svg_title("&theta;<tspan dy='6' font-size='0.8em'>0</tspan><tspan dy='-6' font-style='normal'> = "+th+"&deg; <tspan font-style='italic'>&phi;</tspan><tspan dy='6' font-size='0.8em'>0</tspan><tspan dy='-6' font-style='normal'> = "+ph+"&deg;</tspan>");
+                     } else {
+                        svg_title("<tspan font-style='normal'>n="+th+" m="+ph+'</tspan>');
+		     }
 			svg_title2("f<tspan dy='6' font-size='0.8em'>0</tspan><tspan dy='-6' font-style='normal'> = "+(f0/1000)+" kHz <tspan font-style='italic'>c</tspan><tspan dy='6' font-size='0.8em'>0</tspan><tspan dy='-6' font-style='normal'> = "+c0+" m/s</tspan>");
 			if(TS!=undefined) {
 				if(matchedX.length>1) {
@@ -5975,6 +6696,14 @@ if (matchedX.length > 0) {
 			svg_title4("");
 		}
 	}
+//debugger
+        var img = document.getElementById("svgimg");
+        if((s===undefined || s=="") && img) {
+           clear_img();
+           //img.style.display = "none";
+        } //else {
+         // img.style.display = "block";
+        //}
 }
 
 function svg_title(s) {
@@ -6842,7 +7571,7 @@ function ellipsoid3d(rx, ry, rz, N = 2) {
 }
 
 function ellipsoid(rx, ry, rz, n=25) {
-  return superellipsoid(rx,ry,rz,0,0,2,2,n)
+  return superellipsoid(2*rx, 2*rz, 2*ry, 0, 0, 2, 2, n) // Warining ry <-> rz (l,w,h)
 }
 
 function ellipsoid00(rx, ry, rz, N = 2) {
@@ -6971,15 +7700,17 @@ function msh(s) { /* parse msh string to [vx,fx] */
 
 // Mesh generation logic
 let Nn = 0, Ne = 0, Nl = 0;
-let Sn = "", Se = "";
+let Sn = "", Se = "", Sc = "";
 
 function msh_str(O) {
+    Sc = "";
     if(reduce_msh) {
        O[0] = tri2quad(O[0]);
     }
-    let [vx, fx] = O[0];
-    let [xo, yo, zo] = O.length > 1 ? O[1] : [0, 0, 0];
-    let M = O.length > 2 ? O[2] : R1()
+    let [vx, fx] = O.shift()
+    let [xo, yo, zo] = (O.length > 0 && typeof O[0]!=='string')? O.shift() : [0, 0, 0];
+    let M = (O.length > 0  && typeof O[0]!=='string') ? O.shift() : R1();
+    if( O.length > 0) Sc = O.shift()+';';
 
     for (let i = 0; i < vx.length; i++) {
 	//var xyz = [xo + vx[i][0], yo + vx[i][1], zo + vx[i][2] ];
@@ -6995,7 +7726,7 @@ function msh_str(O) {
     }
     Nn += vx.length;
     Ne += fx.length;
-	Nl += 1;
+    Nl += 1;
 }
 
 function msh_flush() {
@@ -8135,7 +8866,6 @@ function krmScatteringAmplitude(vx, fx, f0, c, thetaInc, phiInc, thetaScat, phiS
 
 function computeGeometry(vx, fx, K) {
   const N = fx.length;
-
   // Per-face O(N) arrays — kept in JS heap, never in the N² WASM block
   const rcX   = new Float64Array(N);
   const rcY   = new Float64Array(N);
@@ -8150,97 +8880,77 @@ function computeGeometry(vx, fx, K) {
   for (let i = 0; i < N; i++) {
     const f  = fx[i];
     const v0 = vx[f[0]], v1 = vx[f[1]], v2 = vx[f[2]];
-
     const e1x = v1[0]-v0[0], e1y = v1[1]-v0[1], e1z = v1[2]-v0[2];
     const e2x = v2[0]-v0[0], e2y = v2[1]-v0[1], e2z = v2[2]-v0[2];
-
     const nx = e1y*e2z - e1z*e2y;
     const ny = e1z*e2x - e1x*e2z;
     const nz = e1x*e2y - e1y*e2x;
     const norm = Math.sqrt(nx*nx + ny*ny + nz*nz);
-
     areas[i] = 0.5 * norm;
     nX[i] = nx/norm;  nY[i] = ny/norm;  nZ[i] = nz/norm;
-
     rcX[i] = (v0[0]+v1[0]+v2[0]) / 3;
     rcY[i] = (v0[1]+v1[1]+v2[1]) / 3;
     rcZ[i] = (v0[2]+v1[2]+v2[2]) / 3;
   }
-
   // Single Float64Array view over WASM memory from byte 0
   // Layout: K[2*(t*N+s)] = K_re,  K[2*(t*N+s)+1] = K_im
   // const K = // new Float64Array(wasm.memory.buffer, 0, 2 * N * N);
   // K.fill(0);  // zero all — invisible pairs stay 0+0j (in-band visibility flag)
-
   const INV_4PI = 1 / (4 * Math.PI);
-
   for (let t = 0; t < N; t++) {
     for (let s = 0; s < N; s++) {
       if (t === s) continue;
-
       const rx = rcX[t]-rcX[s], ry = rcY[t]-rcY[s], rz = rcZ[t]-rcZ[s];
       const r  = Math.sqrt(rx*rx + ry*ry + rz*rz) + 1e-12;
       const ir = 1 / r;
       const rHatX = rx*ir, rHatY = ry*ir, rHatZ = rz*ir;
-
       // Source must face toward target  (n_s · r̂ > 0)
       if (nX[s]*rHatX + nY[s]*rHatY + nZ[s]*rHatZ < 0) continue;
-
       // Target must face away from source  (n_t · r̂ < 0)
       const cosTrg = nX[t]*rHatX + nY[t]*rHatY + nZ[t]*rHatZ;
-
       // Write geometric seed into WASM matrix:
       //   K_re ← KGeoA = cosTrg · area_s / (4π · r)   (amplitude, < 0)
       //   K_im ← r_ts                                   (distance, temp storage)
       // Stage 2 will replace both with the true complex kernel.
       const base = 2 * (t * N + s);
       if (cosTrg >= 0) {
-		  K[base]=K[base+1]=0;
+	  K[base]=K[base+1]=0;
       } else { 
-		  K[base]     = INV_4PI * cosTrg * areas[s] * ir;  // KGeoA
+          K[base]     = INV_4PI * cosTrg * areas[s] * ir;  // KGeoA
       	  K[base + 1] = r;                                  // r_ts (temporary)
       }
     }
   }
-
   return { N, rcX, rcY, rcZ, nX, nY, nZ, areas, K };
 }
 
 function computeKernelAtFrequency(mesh, k) {
   const { N, K } = mesh;
-
   for (let t = 0; t < N; t++) {
     for (let s = 0; s < N; s++) {
       const base = 2 * (t * N + s);
       const geo  = K[base];      // KGeoA written by Stage 1
       const r    = K[base + 1];  // r_ts  written by Stage 1
-
       // In-band visibility check: invisible pairs are 0+0j, skip them
       if (geo === 0) continue;
-
       const kr   = k * r;
       const ir   = 1 / r;
       const sinP = Math.sin(kr);
       const cosP = Math.cos(kr);
-
       // Overwrite with true complex kernel:
       //   K(t,s) = KGeoA · (ik − 1/r) · e^{ikr}
       K[base]     = geo * (-cosP*ir - k*sinP);  // K_re
       K[base + 1] = geo * ( k*cosP  - sinP*ir); // K_im
     }
   }
-
   return { mesh, k };
 }
 
 function runIPAIterations(freqData, kHatInc, iterations) {
   const { mesh, k } = freqData;
   const { N, K, rcX, rcY, rcZ, nX, nY, nZ } = mesh;
-
-  // --- PO source q0  (angle + frequency dependent) ---
-  const q0Re = new Float64Array(N);
+  const q0Re = new Float64Array(N);   // --- PO source q0  (angle + frequency dependent)
   const q0Im = new Float64Array(N);
-
   for (let i = 0; i < N; i++) {
     const cosInc = nX[i]*kHatInc[0] + nY[i]*kHatInc[1] + nZ[i]*kHatInc[2];
     if (cosInc > 0) {
@@ -8250,38 +8960,29 @@ function runIPAIterations(freqData, kHatInc, iterations) {
       q0Im[i] =  Math.cos(phase) * amp0;
     }
     // Shadow faces: q0 = 0 (default)
-  }
-
-  // Working surface source — initialise to PO solution
-  const qRe = new Float64Array(q0Re);
+  }  
+  const qRe = new Float64Array(q0Re); // Working surface source — initialise to PO solution
   const qIm = new Float64Array(q0Im);
-
   // --- IPA passes: read-only complex mat–vec against WASM kernel matrix ---
   for (let iter = 0; iter < iterations; iter++) {
     const nextRe = new Float64Array(q0Re);  // reset to q0 each pass
     const nextIm = new Float64Array(q0Im);
-
     for (let t = 0; t < N; t++) {
       let scRe = 0, scIm = 0;
       const tOff = 2 * t * N;  // row offset into K for target t
-
       for (let s = 0; s < N; s++) {
         const base = tOff + 2 * s;
         const kRe  = K[base];
         const kIm  = K[base + 1];
         if (kRe === 0 && kIm === 0) continue;  // invisible / self (in-band flag)
-
         const qr = qRe[s], qi = qIm[s];
         if (qr === 0 && qi === 0) continue;    // unlit source face → no contribution
-
         scRe += qr*kRe - qi*kIm;
         scIm += qr*kIm + qi*kRe;
       }
-
       nextRe[t] += 2 * scRe;
       nextIm[t] += 2 * scIm;
     }
-
     qRe.set(nextRe);
     qIm.set(nextIm);
   }
@@ -8292,9 +8993,7 @@ function runIPAIterations(freqData, kHatInc, iterations) {
 function farFieldIntegral(freqData, qRe, qIm, kHatScat) {
   const { mesh, k } = freqData;
   const { N, rcX, rcY, rcZ, areas } = mesh;
-
   let re = 0, im = 0;
-
   for (let i = 0; i < N; i++) {
     const phase = -k * (rcX[i]*kHatScat[0] + rcY[i]*kHatScat[1] + rcZ[i]*kHatScat[2]);
     const cosP  = Math.cos(phase);
@@ -8302,97 +9001,50 @@ function farFieldIntegral(freqData, qRe, qIm, kHatScat) {
     re += (qRe[i]*cosP - qIm[i]*sinP) * areas[i];
     im += (qRe[i]*sinP + qIm[i]*cosP) * areas[i];
   }
-
-  return { re: re / (4 * Math.PI), im: im / (4 * Math.PI) };
+  return { re: re/(4 * Math.PI), im: im/(4 * Math.PI) };
 }
 
-function krmScatteringAmplitudeIterative(
-  kernel, //vx, fx, f0, c0,
-  thInc, phInc,
-  thSc,  phSc,
-  iterations = 0,
-  // wasm
-) {
-
-  //const mesh     = computeGeometry(vx, fx, wasm);
-  //const k        = 2 * Math.PI * f0 / c0;
-  //const kernel   = computeKernelAtFrequency(mesh, k);
-
+function krmScatteringAmplitudeIterative(kernel, thInc, phInc, thSc,  phSc, iters = 0) {
   const kHatInc  = incidentDirection(thInc, phInc);
-  const { qRe, qIm } = runIPAIterations(kernel, kHatInc, iterations);
-
+  const { qRe, qIm } = runIPAIterations(kernel, kHatInc, iters);
   const kHatScat = incidentDirection(thSc,  phSc);
   return farFieldIntegral(kernel, qRe, qIm, kHatScat);
 }
 
-function krmScatteringAmplitudeIterative1(
-  kernel, //vx, fx, f0, c0,
-  thInc, phInc,
-  // thSc,  phSc,
-  iterations = 0,
-  // wasm
-) {
-
-  //const mesh     = computeGeometry(vx, fx, wasm);
-  //const k        = 2 * Math.PI * f0 / c0;
-  //const kernel   = computeKernelAtFrequency(mesh, k);
-
+function krmScatteringAmplitudeIterative1(kernel, thInc, phInc, iters = 0) {
   const kHatInc  = incidentDirection(thInc, phInc);
-  return runIPAIterations(kernel, kHatInc, iterations);
+  return runIPAIterations(kernel, kHatInc, iters);
 
-  //const kHatScat = incidentDirection(thSc,  phSc);
-  //return farFieldIntegral(kernel, qRe, qIm, kHatScat);
 }
-function krmScatteringAmplitudeIterative2(
-  kernel, //vx, fx, f0, c0,
-  qRe, qIm, //thInc, phInc,
-  thSc,  phSc,
-  // iterations = 0,
-  // wasm
-) {
-
-  //const mesh     = computeGeometry(vx, fx, wasm);
-  //const k        = 2 * Math.PI * f0 / c0;
-  //const kernel   = computeKernelAtFrequency(mesh, k);
-
-  //const kHatInc  = incidentDirection(thInc, phInc);
-  //const { qRe, qIm } = runIPAIterations(kernel, kHatInc, iterations);
-
+function krmScatteringAmplitudeIterative2( kernel, qRe, qIm, thSc, phSc) {
   const kHatScat = incidentDirection(thSc,  phSc);
   return farFieldIntegral(kernel, qRe, qIm, kHatScat);
 }
 
-function krmScatteringAmplitudeIterative0(vx, fx, f0, c, thInc, phInc, thSc, phSc, iterations = 0) {
+function krmScatteringAmplitudeIterative0(vx, fx, f0, c, thInc, phInc, thSc, phSc, iters = 0) {
   const k = 2 * Math.PI * f0 / c;
   const kHatInc = incidentDirection(thInc, phInc);
   const kHatScat = incidentDirection(thSc, phSc);
   const N = fx.length;
-
   const rcX = new Float64Array(N), rcY = new Float64Array(N), rcZ = new Float64Array(N);
   const nX = new Float64Array(N), nY = new Float64Array(N), nZ = new Float64Array(N);
   const areas = new Float64Array(N);
   const qRe = new Float64Array(N), qIm = new Float64Array(N);
   const q0Re = new Float64Array(N), q0Im = new Float64Array(N);
-
-  // 1. Inicjalizacja (Odczyt z tablic vx[i][0,1,2])
   for (let i = 0; i < N; i++) {
     const f = fx[i];
     const v0 = vx[f[0]], v1 = vx[f[1]], v2 = vx[f[2]];
-    
     const e1x = v1[0] - v0[0], e1y = v1[1] - v0[1], e1z = v1[2] - v0[2];
     const e2x = v2[0] - v0[0], e2y = v2[1] - v0[1], e2z = v2[2] - v0[2];
-    
     let nx = e1y * e2z - e1z * e2y;
     let ny = e1z * e2x - e1x * e2z;
     let nz = e1x * e2y - e1y * e2x;
     const norm = Math.sqrt(nx*nx + ny*ny + nz*nz);
-    
     areas[i] = 0.5 * norm;
-    nX[i] = nx / norm; nY[i] = ny / norm; nZ[i] = nz / norm;
+    nX[i] = nx/norm; nY[i] = ny/norm; nZ[i] = nz/norm;
     rcX[i] = (v0[0] + v1[0] + v2[0]) / 3;
     rcY[i] = (v0[1] + v1[1] + v2[1]) / 3;
     rcZ[i] = (v0[2] + v1[2] + v2[2]) / 3;
-
     const cosInc = nX[i] * kHatInc[0] + nY[i] * kHatInc[1] + nZ[i] * kHatInc[2];
     if (cosInc > 0) {
       const phase = k * (rcX[i] * kHatInc[0] + rcY[i] * kHatInc[1] + rcZ[i] * kHatInc[2]);
@@ -8402,32 +9054,24 @@ function krmScatteringAmplitudeIterative0(vx, fx, f0, c, thInc, phInc, thSc, phS
     }
     qRe[i] = q0Re[i]; qIm[i] = q0Im[i];
   }
-
-  // 2. Pętla iteracyjna
-  for (let iter = 0; iter < iterations; iter++) {
-    const nextRe = new Float64Array(q0Re); // Startujemy od q0 w każdej iteracji
+  for (let iter = 0; iter < iters; iter++) {
+    const nextRe = new Float64Array(q0Re);   // from q0 always
     const nextIm = new Float64Array(q0Im);
-
     for (let t = 0; t < N; t++) {
       let scRe = 0, scIm = 0;
       for (let s = 0; s < N; s++) {
         if (t === s || (qRe[s] === 0 && qIm[s] === 0)) continue;
-
         const rx = rcX[t] - rcX[s], ry = rcY[t] - rcY[s], rz = rcZ[t] - rcZ[s];
         const rDist = Math.sqrt(rx*rx + ry*ry + rz*rz) + 1e-12; // Epsilon
         const rHatX = rx/rDist, rHatY = ry/rDist, rHatZ = rz/rDist;
-
         if (nX[s]*rHatX + nY[s]*rHatY + nZ[s]*rHatZ < 0) continue;
         const cosTrg = nX[t]*rHatX + nY[t]*rHatY + nZ[t]*rHatZ;
         if (cosTrg > 0) continue;
-
         const phase = k * rDist;
         const G_area = (1 / (4 * Math.PI * rDist)) * cosTrg * areas[s];
         const sinP = Math.sin(phase), cosP = Math.cos(phase);
-        
         const kerRe = G_area * (-cosP/rDist - k*sinP);
         const kerIm = G_area * (k*cosP - sinP/rDist);
-
         scRe += qRe[s] * kerRe - qIm[s] * kerIm;
         scIm += qRe[s] * kerIm + qIm[s] * kerRe;
       }
@@ -8436,18 +9080,14 @@ function krmScatteringAmplitudeIterative0(vx, fx, f0, c, thInc, phInc, thSc, phS
     }
     qRe.set(nextRe); qIm.set(nextIm);
   }
-
-  // 3. Pole dalekie
   let finalRe = 0, finalIm = 0;
   for (let i = 0; i < N; i++) {
-    const phaseSc = -k * (rcX[i] * kHatScat[0] + rcY[i] * kHatScat[1] + rcZ[i] * kHatScat.z); // .z poprawione na [2]
-    const phaseFinal = -k * (rcX[i] * kHatScat[0] + rcY[i] * kHatScat[1] + rcZ[i] * kHatScat[2]);
+    const phaseFinal = -k * (rcX[i]*kHatScat[0] + rcY[i]*kHatScat[1] + rcZ[i]*kHatScat[2]);
     const cosP = Math.cos(phaseFinal), sinP = Math.sin(phaseFinal);
     finalRe += (qRe[i] * cosP - qIm[i] * sinP) * areas[i];
     finalIm += (qRe[i] * sinP + qIm[i] * cosP) * areas[i];
   }
-
-  return { re: finalRe / (4 * Math.PI), im: finalIm / (4 * Math.PI) };
+  return { re: finalRe/(4*Math.PI), im: finalIm/(4*Math.PI) };
 }
 
 function krmScatteringAmplitude_KA_RM(vx, fx, f0, c, thetaInc, phiInc, thetaScat, phiScat,  R_eq, fM, Q = 10) {
@@ -8499,7 +9139,8 @@ function targetStrength_KRM(vx, fx, f0, c, thetaInc, phiInc, R_eq, fM, Q = 10) {
 }
 
 
-// --- aca+gmres+wasm v2 -----
+// -- aca+gmres+wasm v2
+
 function preprocessGeometry(vx, fx) {
     const N = fx.length;
     const centroids = new Array(N);
@@ -8525,6 +9166,8 @@ function preprocessGeometry(vx, fx) {
     return { centroids, normals, areas, N };
 }
 
+// -- complex numbers
+
 function c(re, im=0){ return {re, im}; }
 //function cAdd(a,b){ return {re:a.re+b.re, im:a.im+b.im}; }
 function cSub(a,b){ return {re:a.re-b.re, im:a.im-b.im}; }
@@ -8536,88 +9179,47 @@ function cDiv(a,b){ const d = b.re*b.re + b.im*b.im;
 //function cScale(a,s){ return {re:a.re*s, im:a.im*s}; }
 //function cExp(theta){ return {re:Math.cos(theta), im:Math.sin(theta)}; }
 function cZero(){ return {re:0, im:0}; }
-function cAbs(a) { return Math.sqrt(a.re**2+a.im**2);}
+function cAbs(a) { return Math.sqrt(a.re**2 + a.im**2);}
 function cClone(z) { return c(z.re, z.im);}
 function cConj(z) { return c(z.re, -z.im);}
 function cDot(u, v) { // <u, v> = sum conj(u_i) * v_i
     let re = 0, im = 0;
     for (let i = 0; i < u.length; i++) {
-        const ur = u[i].re, ui = u[i].im;
-        const vr = v[i].re, vi = v[i].im;
-        re +=  ur * vr + ui * vi;
+        const ur = u[i].re, ui = u[i].im, vr = v[i].re, vi = v[i].im;
+        re +=  ur * vr + ui * vi; 
         im += -ui * vr + ur * vi;
     }
     return c(re, im);
 }
 function cNorm2(v) {
-    let s = 0;
-    for (let i = 0; i < v.length; i++) {
-        const vr = v[i].re, vi = v[i].im;
-        s += vr*vr + vi*vi;
-    }
+    let s = 0; 
+    for (let i = 0; i < v.length; i++) {s += (v[i].re)**2 + (v[i].im)**2;}
     return Math.sqrt(s);
 }
 
-var obj_type = 1; // 0 = soft (Dirichlet), 1 = hard (Neumann)
+var obj_type = 1; // 0-soft (Dirichlet), 1-hard (Neumann), 2-fluid, 4-soft in fluid
 
-function helmholtzKernel0(i, j, geom, k) {
-    const xi = geom.centroids[i];
-    const xj = geom.centroids[j];
-    const dx = xi[0] - xj[0];
-    const dy = xi[1] - xj[1];
-    const dz = xi[2] - xj[2];
-    const r2 = dx * dx + dy * dy + dz * dz;
-    if (r2 < 1e-24) return cZero();
-    const r = Math.sqrt(r2);
-    const scale = 1 / (4 * Math.PI * r);
-    const g_re = scale * Math.cos(k * r);
-    const g_im = scale * Math.sin(k * r);
-    if (obj_type === 0) {
-        return { re: g_re, im: g_im };
-    } else {
-        const ni = geom.normals[i];
-        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
-        const c_re = -rdotn / r2;
-        const c_im = (k * rdotn) / r;
-        return { re: g_re * c_re - g_im * c_im,  im: g_re * c_im + g_im * c_re};
-    }
-}
-function assembleDenseBlock(I, J, matA) { // geom, k) {
+function assembleDenseBlock(I, J, matA) {
     const m = I.length, n = J.length;
     const A = Array.from({ length: m }, () => Array(n));
     for (let ii = 0; ii < m; ii++) {
         const i = I[ii];
         for (let jj = 0; jj < n; jj++) {
-            /*const i = I[ii], j = J[jj];
-            if (i === j) {
-                const area = geom.areas[j];
-                if (obj_type === 0) {
-                    //A[ii][jj] = c(Math.sqrt(area) / (4 * Math.PI), 0);
-                    A[ii][jj] = c(1/ Math.sqrt(area) / (4 * Math.PI), 0);
-                } else {
-                    A[ii][jj] = c(-0.5/area, 0);
-                }
-            } else {
-                const G = helmholtzKernel(i, j, geom, k);
-                A[ii][jj] = G; // cScale(G, geom.areas[j]);
-            }*/
             A[ii][jj] = matA(i, J[jj]);
         }
     }
     return A;
 }
+
 function assembleDenseMatrix(geom, f0, c0) {
     const k = 2 * Math.PI * f0 / c0;
     const idx = Array.from({ length: geom.N }, (_, i) => i);
     return assembleDenseBlock(idx, idx, geom, k);
 }
+
 function buildIncidentField(geom, f0, c0, th0, phi0) {
     const k = 2 * Math.PI * f0 / c0;
-    const d = [
-        Math.sin(th0) * Math.cos(phi0),
-        Math.sin(th0) * Math.sin(phi0),
-        Math.cos(th0)
-    ];
+    const d = [Math.sin(th0) * Math.cos(phi0), Math.sin(th0) * Math.sin(phi0), Math.cos(th0)];
     return geom.centroids.map((c, i) => {
         const phase = k * (c[0] * d[0] + c[1] * d[1] + c[2] * d[2]);
         const p_inc = cExp(phase);
@@ -8630,6 +9232,7 @@ function buildIncidentField(geom, f0, c0, th0, phi0) {
         }
     });
 }
+
 function buildRHS(geom, f0, c0, th0, phi0) {
     const field = buildIncidentField(geom, f0, c0, th0, phi0);
     return field.map(z => cScale(z, -1));
@@ -8648,17 +9251,6 @@ function computeFarField(geom, sigma, f0, c0, th=0, phi=0) {
     return cScale(sum, 1/(4*Math.PI));     // missing normalization
 }
 
-/*
-function acaRow(i, J, geom, k) {
-//    return J.map(j => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
-    return J.map(j => helmholtzKernel(i, j, geom, k));
-}
-function acaCol(j, I, geom, k) {
-//    return I.map(i => cScale(helmholtzKernel(i, j, geom, k), geom.areas[j]));
-    return I.map(i => helmholtzKernel(i, j, geom, k));
-}
-*/
-
 function acaRow(i, J, matA) {
     return J.map(j => matA(i, j));
 }
@@ -8668,24 +9260,18 @@ function acaCol(j, I, matA) {
 }
 
 function buildCluster(indices, centroids, maxLeaf = 64) {
-//    if (indices.length <= maxLeaf) {
-//        return { leaf: true, idx: indices };
-//    }
-
-if (indices.length <= maxLeaf) {
-    // compute bounding box for leaf
-    let min = [Infinity, Infinity, Infinity];
-    let max = [-Infinity, -Infinity, -Infinity];
-    for (const id of indices) {
+    if (indices.length <= maxLeaf) {
+      let min = [Infinity, Infinity, Infinity];     // compute bounding box for leaf
+      let max = [-Infinity, -Infinity, -Infinity];
+      for (const id of indices) {
         const c = centroids[id];
         for (let k = 0; k < 3; k++) {
             if (c[k] < min[k]) min[k] = c[k];
             if (c[k] > max[k]) max[k] = c[k];
         }
+      }
+      return { leaf: true, idx: indices, min, max };
     }
-    return { leaf: true, idx: indices, min, max };
-}
-
     // bounding box
     let min = [Infinity, Infinity, Infinity];
     let max = [-Infinity, -Infinity, -Infinity];
@@ -8696,22 +9282,14 @@ if (indices.length <= maxLeaf) {
             if (c[k] > max[k]) max[k] = c[k];
         }
     }
-
     const size = [max[0]-min[0], max[1]-min[1], max[2]-min[2]];
-    const axis = size.indexOf(Math.max(...size));
-
-    // sort along longest axis
-    indices.sort((a,b) => centroids[a][axis] - centroids[b][axis]);
-
+    const axis = size.indexOf(Math.max(...size));    
+    indices.sort((a,b) => centroids[a][axis]-centroids[b][axis]); // sort along longest axis
     let mid = Math.floor(indices.length / 2);
-
-    // ensure both children are non-empty
-    if (mid === 0) mid = 1;
+    if (mid === 0) mid = 1; // ensure both children are non-empty
     if (mid === indices.length) mid = indices.length - 1;
-
     const leftIndices  = indices.slice(0, mid);
     const rightIndices = indices.slice(mid);
-
     return {
         leaf: false,
         left:  buildCluster(leftIndices,  centroids, maxLeaf),
@@ -8720,12 +9298,10 @@ if (indices.length <= maxLeaf) {
     };
 }
 
-
 function buildCluster0(indices, centroids, maxLeaf = 64) {
     if (indices.length <= maxLeaf) {
         return { leaf: true, idx: indices };
     }
-    // bounding box
     let min = [Infinity, Infinity, Infinity];
     let max = [-Infinity, -Infinity, -Infinity];
     for (const id of indices) {
@@ -8750,17 +9326,12 @@ function buildCluster0(indices, centroids, maxLeaf = 64) {
 function acaCompress(I, J, matA, /*geom, k,*/ eps = 1e-3, rmax = 50) {
     const m = I.length, n = J.length;
     const U = [], V = [];
-
     let r = 0;
     let sigma0 = null;   // magnitude of first pivot (for relative stopping)
-
     while (r < rmax) {
-
-        // --- 1. choose best row pivot p (strong pivoting) -----------------
-        let p = -1;
+        let p = -1; // --- 1. choose best row pivot p (strong pivoting)
         let maxRowVal = 0;
         let bestRow = null;
-
         for (let ii = 0; ii < m; ii++) {
             // build residual row ii
             const row = acaRow(I[ii], J, matA); // geom, k);  // full row of A
@@ -8770,33 +9341,24 @@ function acaCompress(I, J, matA, /*geom, k,*/ eps = 1e-3, rmax = 50) {
                     row[j] = cSub(row[j], cMul(Uki, V[k0][j]));
                 }
             }
-
-            // find max entry in this row
             let localMax = 0;
             for (let j = 0; j < n; j++) {
                 const mag = cAbs(row[j]);
                 if (mag > localMax) localMax = mag;
             }
-
-            // keep the best row
             if (localMax > maxRowVal) {
                 maxRowVal = localMax;
                 p = ii;
                 bestRow = row;
             }
         }
-
         // no useful pivot row
         if (p === -1 || maxRowVal === 0) break;
-
         // initialize sigma0 from first pivot scale
         if (sigma0 === null) sigma0 = maxRowVal;
-
         // stopping criterion: residual too small relative to first pivot
         if (maxRowVal < eps * sigma0) break;
-
         const row = bestRow;  // residual row at pivot p
-
         // --- 2. choose column pivot q in that row -------------------------
         let q = -1;
         let pivotMag = 0;
@@ -8808,9 +9370,7 @@ function acaCompress(I, J, matA, /*geom, k,*/ eps = 1e-3, rmax = 50) {
             }
         }
         if (q === -1 || pivotMag === 0) break;
-
         const pivot = row[q];
-
         // --- 3. build residual column at q --------------------------------
         let col = acaCol(J[q], I, matA); // geom, k);  // full column of A
         for (let k0 = 0; k0 < r; k0++) {
@@ -8819,29 +9379,22 @@ function acaCompress(I, J, matA, /*geom, k,*/ eps = 1e-3, rmax = 50) {
                 col[i] = cSub(col[i], cMul(U[k0][i], Vkj));
             }
         }
-
         // --- 4. normalize and store new rank-1 factors --------------------
         const u = col.map(v => cDiv(v, pivot));  // length m
         const v = row.map(z => cClone(z));       // length n
-
         U.push(u);
         V.push(v);
         r++;
     }
-
     return { U, V, rank: r };
 }
 
 function clusterDiameter(C) {
-    const dx = C.max[0] - C.min[0];
-    const dy = C.max[1] - C.min[1];
-    const dz = C.max[2] - C.min[2];
-    return Math.sqrt(dx*dx + dy*dy + dz*dz);
+    return Math.sqrt((C.max[0]-C.min[0])**2 + (C.max[1]-C.min[1])**2 + (C.max[2]-C.min[2])**2);
 }
 
 function clusterDistance(C1, C2) {
-    // distance between bounding boxes
-    let d = 0;
+    let d = 0;     // distance between bounding boxes
     for (let k = 0; k < 3; k++) {
         const a = C1.max[k] < C2.min[k] ? C2.min[k] - C1.max[k] :
                   C2.max[k] < C1.min[k] ? C1.min[k] - C2.max[k] : 0;
@@ -8855,203 +9408,28 @@ function isAdmissible(C1, C2, eta) {
     if(C1===C2) return false;
     const dist = clusterDistance(C1, C2);
     const s = Math.max(clusterDiameter(C1), clusterDiameter(C2));
-    //console.log("adm test: dist =", dist, "s =", s, "eta =", eta, "ok =", dist > eta * s);
     return dist > eta * s;
 }
 
 function isAdmissible1(C1, C2, eta) {
     // Compute bounding box diameters
-    const d1 = Math.max(
-        C1.max[0] - C1.min[0],
-        C1.max[1] - C1.min[1],
-        C1.max[2] - C1.min[2]
-    );
-
-    const d2 = Math.max(
-        C2.max[0] - C2.min[0],
-        C2.max[1] - C2.min[1],
-        C2.max[2] - C2.min[2]
-    );
-
-    // Compute distance between cluster centers
+    const d1 = Math.max(C1.max[0] - C1.min[0], C1.max[1] - C1.min[1], C1.max[2] - C1.min[2]);
+    const d2 = Math.max(C2.max[0] - C2.min[0], C2.max[1] - C2.min[1], C2.max[2] - C2.min[2]);
     const cx1 = 0.5 * (C1.min[0] + C1.max[0]);
     const cy1 = 0.5 * (C1.min[1] + C1.max[1]);
     const cz1 = 0.5 * (C1.min[2] + C1.max[2]);
-
     const cx2 = 0.5 * (C2.min[0] + C2.max[0]);
     const cy2 = 0.5 * (C2.min[1] + C2.max[1]);
     const cz2 = 0.5 * (C2.min[2] + C2.max[2]);
-
-    const dx = cx1 - cx2;
-    const dy = cy1 - cy2;
-    const dz = cz1 - cz2;
-
-    const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
-
-    // --- Strong admissibility ---
-    if (Math.max(d1, d2) < eta * dist) {
-        return true;
-    }
-
-    // --- Extra safety: if clusters are extremely close, force near-field ---
-    if (dist < 0.5 * Math.min(d1, d2)) {
-        return false;
-    }
-
+    const dist = Math.sqrt((cx1-cx2)**2 + (cy1-cy2)**2 + (cz1-cz2)**2);
+    if (Math.max(d1, d2) < eta * dist) {return true;} // -- Strong admissibility
+    if (dist < 0.5 * Math.min(d1, d2)) {return false;} // -- if close, force near-field
     return false;
 }
 
-/*
-function assembleDenseBlock(I, J, geom, k) {
-    const m = I.length, n = J.length;
-    const A = Array.from({length:m}, () => Array(n));
+var nearCount = 0, farCount  = 0;
 
-    for (let ii = 0; ii < m; ii++) {
-         const i = I[ii];
-         for (let jj = 0; jj < n; jj++) {
-            const i = I[ii], j = J[jj];
-            if (i === j) {
-                const area = geom.areas[j];
-                //A[ii][jj] = c(Math.sqrt(area)/(4*Math.PI), 0);
-                A[ii][jj] = c(1/Math.sqrt(area)/(4*Math.PI), 0);
-            } else {
-                const G = helmholtzKernel(i, j, geom, k);
-                A[ii][jj] = G; // cScale(G, geom.areas[j]);
-            }
-        }
-    }
-    return A;
-}
-*/
-
-/*
-function buildBlocksRecursive(C1, C2, eta, blocks) {
-
-    // --- 1. Leaf–leaf → near-field block descriptor ---
-    if (C1.leaf && C2.leaf) {
-        blocks.push({
-            type: "near",
-            I: C1.idx,
-            J: C2.idx
-        });
-        return;
-    }
-
-    // --- 2. Far-field admissible → ACA block descriptor ---
-    if (isAdmissible(C1, C2, eta)) {
-        blocks.push({
-            type: "far",
-            I: C1.leaf ? C1.idx : flattenCluster(C1),
-            J: C2.leaf ? C2.idx : flattenCluster(C2)
-        });
-        return;
-    }
-
-    // --- 3. Both non-leaf → subdivide 4 ways ---
-    if (!C1.leaf && !C2.leaf) {
-        buildBlocksRecursive(C1.left,  C2.left,  eta, blocks);
-        buildBlocksRecursive(C1.left,  C2.right, eta, blocks);
-        buildBlocksRecursive(C1.right, C2.left,  eta, blocks);
-        buildBlocksRecursive(C1.right, C2.right, eta, blocks);
-        return;
-    }
-
-    // --- 4. Only C1 is non-leaf → split C1 ---
-    if (!C1.leaf) {
-        buildBlocksRecursive(C1.left,  C2, eta, blocks);
-        buildBlocksRecursive(C1.right, C2, eta, blocks);
-        return;
-    }
-
-    // --- 5. Only C2 is non-leaf → split C2 ---
-    if (!C2.leaf) {
-        buildBlocksRecursive(C1, C2.left,  eta, blocks);
-        buildBlocksRecursive(C1, C2.right, eta, blocks);
-        return;
-    }
-}
-
-function applyBlock(block, x, y, geom, k) {
-    if (block.type === "near") {
-        const A = assembleDenseBlock(block.I, block.J, geom, k); // apply A*x into y
-    } else {
-        const {U, V, rank} = acaCompress(block.I, block.J, geom, k); // apply U*(Vᵀ*x) into y
-    }
-}
-*/
-
-
-var nearCount = 0;
-var farCount  = 0;
-
-/*
-function buildBlocksRecursive(C1, C2, geom, k, blocks, eta, maxLeaf ) {
-
-    if (C1.leaf && (!C1.idx || !Array.isArray(C1.idx))) {
-        console.error("Leaf C1 without idx:", C1);
-        throw new Error("Invalid leaf cluster idx");
-    }
-    if (C2.leaf && (!C2.idx || !Array.isArray(C2.idx))) {
-        console.error("Leaf C2 without idx:", C2);
-        throw new Error("Invalid leaf cluster idx");
-    }
-
-    const m = C1.leaf ? C1.idx.length : -1;
-    const n = C2.leaf ? C2.idx.length : -1;
-
-    // only log when we actually know sizes (leaf–leaf or flattened)
-    if (C1.leaf && C2.leaf && m * n > 200000) {
-    	console.log("DENSE BLOCK", m, "x", n);
-     }
-
-
-    // If both clusters are leaves → near-field dense block
-    if (C1.leaf && C2.leaf) {
-nearCount++;
-        const I = C1.idx;
-        const J = C2.idx;
-        const A = assembleDenseBlock(I, J, geom, k);
-        blocks.push( {near: true,I, J,A} );
-        return;
-    }
-    // Check admissibility (far-field)
-    if (isAdmissible(C1, C2, eta)) {
-farCount++;
-        const I = C1.leaf ? C1.idx : flattenCluster(C1);
-        const J = C2.leaf ? C2.idx : flattenCluster(C2);
-
-if (I.length * J.length > 200000) {
-    console.log("ACA BLOCK", I.length, "x", J.length);
-}
-
-        const block = acaCompress(I, J, geom, k);
-
-        blocks.push({near:false,I,J,U:block.U,V:block.V,rank:block.rank});
-        return;
-    }
-    // Otherwise subdivide
-    if (!C1.leaf && !C2.leaf) {
-        buildBlocksRecursive(C1.left,  C2.left,  geom, k, blocks, eta, maxLeaf);
-        buildBlocksRecursive(C1.left,  C2.right, geom, k, blocks, eta, maxLeaf);
-        buildBlocksRecursive(C1.right, C2.left,  geom, k, blocks, eta, maxLeaf);
-        buildBlocksRecursive(C1.right, C2.right, geom, k, blocks, eta, maxLeaf);
-        return;
-    }
-    // If only one is leaf → split the other
-    if (!C1.leaf) {
-        buildBlocksRecursive(C1.left,  C2, geom, k, blocks, eta, maxLeaf);
-        buildBlocksRecursive(C1.right, C2, geom, k, blocks, eta, maxLeaf);
-        return;
-    }
-    if (!C2.leaf) {
-        buildBlocksRecursive(C1, C2.left,  geom, k, blocks, eta, maxLeaf);
-        buildBlocksRecursive(C1, C2.right, geom, k, blocks, eta, maxLeaf);
-        return;
-    }
-}
-*/
 function buildBlocksRecursive(C1, C2, matA, blocks, eta, maxLeaf) {
-
     if (C1.leaf && (!C1.idx || !Array.isArray(C1.idx))) {
         console.error("Leaf C1 without idx:", C1);
         throw new Error("Invalid leaf cluster idx");
@@ -9060,17 +9438,12 @@ function buildBlocksRecursive(C1, C2, matA, blocks, eta, maxLeaf) {
         console.error("Leaf C2 without idx:", C2);
         throw new Error("Invalid leaf cluster idx");
     }
-
     const m = C1.leaf ? C1.idx.length : -1;
     const n = C2.leaf ? C2.idx.length : -1;
-
-    // only log when we actually know sizes (leaf–leaf or flattened)
     if (C1.leaf && C2.leaf && m * n > 200000) {
-        console.log("DENSE BLOCK", m, "x", n);
-    }
-
-    // If both clusters are leaves → near-field dense block
-    if (C1.leaf && C2.leaf) {
+        console.log("DENSE BLOCK", m, "x", n); // when we know sizes (leaf–leaf or flattened)
+    }   
+    if (C1.leaf && C2.leaf) { // If both clusters are leaves → near-field dense block
         nearCount++;
         const I = C1.idx;
         const J = C2.idx;
@@ -9078,34 +9451,25 @@ function buildBlocksRecursive(C1, C2, matA, blocks, eta, maxLeaf) {
         blocks.push({ near: true, I, J, A });
         return;
     }
-
-    // Check admissibility (far-field)
-    if (isAdmissible(C1, C2, eta)) {
+    if (isAdmissible(C1, C2, eta)) {     // Check admissibility (far-field)
         farCount++;
         const I = C1.leaf ? C1.idx : flattenCluster(C1);
         const J = C2.leaf ? C2.idx : flattenCluster(C2);
-
         if (I.length * J.length > 200000) {
             console.log("ACA BLOCK", I.length, "x", J.length);
         }
-
         const block = acaCompress(I, J, matA);
-
         blocks.push({ near: false, I, J, U: block.U, V: block.V, rank: block.rank });
         return;
     }
-
-    // Otherwise subdivide
-    if (!C1.leaf && !C2.leaf) {
+    if (!C1.leaf && !C2.leaf) {     // Otherwise subdivide
         buildBlocksRecursive(C1.left,  C2.left,  matA, blocks, eta, maxLeaf);
         buildBlocksRecursive(C1.left,  C2.right, matA, blocks, eta, maxLeaf);
         buildBlocksRecursive(C1.right, C2.left,  matA, blocks, eta, maxLeaf);
         buildBlocksRecursive(C1.right, C2.right, matA, blocks, eta, maxLeaf);
         return;
     }
-
-    // If only one is leaf → split the other
-    if (!C1.leaf) {
+    if (!C1.leaf) {     // If only one is leaf → split the other
         buildBlocksRecursive(C1.left,  C2, matA, blocks, eta, maxLeaf);
         buildBlocksRecursive(C1.right, C2, matA, blocks, eta, maxLeaf);
         return;
@@ -9117,55 +9481,19 @@ function buildBlocksRecursive(C1, C2, matA, blocks, eta, maxLeaf) {
     }
 }
 
-
 function flattenCluster(C) {
     if (C.leaf) return C.idx;
     return [...flattenCluster(C.left), ...flattenCluster(C.right)];
 }
 
-/*
-function buildAcaBlocks0(geom, k, eta = 3.0, maxLeaf = 8) {
-    // Build cluster tree over triangle centroids
-    const allIdx = [...Array(geom.N).keys()];
-    const root = buildCluster(allIdx, geom.centroids, maxLeaf);
-    // Build block cluster tree
-    const blocks = [];
-nearCount = 0;
-farCount = 0;
-
-    buildBlocksRecursive(root, root, geom, k, blocks, eta, maxLeaf);
-
-//console.log("near blocks:", nearCount, "far blocks:", farCount);
-
-    return blocks;
-}
-*/
-
-/*
-function buildAcaBlocks1(centroids, matA, eta = 3.0, maxLeaf = 8) {
-    // Build cluster tree over triangle centroids
-    const allIdx = [...Array(centroids.length).keys()];
-    const root = buildCluster(allIdx, centroids, maxLeaf);
-    // Build block cluster tree
-    const blocks = [];
-    nearCount = 0;
-    farCount = 0;
-    buildBlocksRecursive(root, root, matA, blocks, eta, maxLeaf);
-    return blocks;
-}
-*/
-
 function buildAcaBlocks(x, x2, matA, eta = 3.0, maxLeaf = 8) {
-    console.log("buildAcaBlocks eta: "+ eta);
     const root1 = buildCluster([...Array(x.length).keys()], x, maxLeaf);
     const root2 = (x2===x) ? root1 : buildCluster([...Array(x2.length).keys()], x2, maxLeaf);
     const blocks = [];
-    nearCount = 0;
-    farCount = 0;
+    nearCount = 0; farCount = 0;
     buildBlocksRecursive(root1, root2, matA, blocks, eta, maxLeaf);
     return blocks;
 }
-
 
 function layoutAcaInWasmMemory(instance, memory, blocks, N) {
   const heap = new DataView(memory.buffer);
@@ -9311,92 +9639,12 @@ function acagmres1Wasm(vx, fx, rhs, k) {
     //return gmres1Wasm(f);
 }
 
-/*
-function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
-    const isBEM = (x2 === centroids);
-    return function matA(i, j) {
-        // Only apply BEM self-element diagonal when collocation and source points are identical
-        if (isBEM && i === j) {
-            return obj_type === 0
-                ? c(1 / (4 * Math.PI * Math.sqrt(areas[i])), 0)
-                : c(-0.5 / areas[i], 0);
-        }
-        const xi = centroids[i], xj = x2[j];
-        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
-        const r2 = dx * dx + dy * dy + dz * dz;
-        if (r2 < 1e-24) return cZero();
-        const r = Math.sqrt(r2);
-        const scale = 1 / (4 * Math.PI * r);
-        const g_re = scale * Math.cos(k * r);
-        const g_im = scale * Math.sin(k * r);
-        if (obj_type === 0) {
-            return { re: g_re, im: g_im };
-        } else {
-            const ni = normals[i];
-            const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
-            const c_re = -rdotn / r2;
-            const c_im = (k * rdotn) / r;
-            return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re};
-        }
-    };
-}
-function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
-    const N = x.length;
-    const k2 = k1 / h;
-    const invG = 1.0 / g;
-    const isBemIn  = (x2_in === x);
-    const isBemOut = (x2_out === x);
-    function evalKernel(xi, xj, ni, k, isGrad) {
-        const dx = xi[0] - xj[0];
-        const dy = xi[1] - xj[1];
-        const dz = xi[2] - xj[2];
-        const r2 = dx * dx + dy * dy + dz * dz;
-        const r = Math.sqrt(r2);
-        const scale = 1 / (4 * Math.PI * r);
-        const g_re = scale * Math.cos(k * r);
-        const g_im = scale * Math.sin(k * r);
-        if (!isGrad) return { re: g_re, im: g_im };
-        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
-        const c_re = -rdotn / r2;
-        const c_im = (k * rdotn) / r;
-        return {re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re};
-    }
-    return function matA(row, col) {
-        const isVelRow = row >= N;
-        const isIntCol = col >= N;
-        const i = isVelRow ? row - N : row;
-        const j = isIntCol ? col - N : col;
-        // 1. Left half: exterior fluid (k1, rho1)
-        if (!isIntCol) {
-            if (isBemIn && i === j) {
-                const area = areas[i];
-                return !isVelRow
-                    ? { re: 1 / (4 * Math.PI * Math.sqrt(area)), im: 0 } // +G1 self-term
-                    : { re: -0.5 / area, im: 0 };            // Exterior jump (-0.5)
-            }
-            return evalKernel(x[i], x2_in[j], normals[i], k1, isVelRow);
-        }
-        // 2. Right half: interior fluid (k2, rho2), moved to LHS (negated)
-        if (isBemOut && i === j) {
-            const area = areas[i];
-            return !isVelRow
-                ? { re: -1 / (4 * Math.PI * Math.sqrt(area)), im: 0 } // -G2 self-term
-                : { re: -0.5 * invG / area, im: 0 };        // -(1/g) * (+0.5 interior jump)
-        }
-        const val = evalKernel(x[i], x2_out[j], normals[i], k2, isVelRow);
-        const factor = isVelRow ? -invG : -1.0;
-        return { re: val.re * factor, im: val.im * factor };
-    };
-}
-*/
-
 const INV_4PI = 1.0 / (4.0 * Math.PI);
 const TRI_SELF_CONST = 0.363038677;
 
 function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
     const isBEM = (x2 === centroids);
     const self_im = k * INV_4PI;
-
     return function matA(i, j) {
         if (isBEM && i === j) {
             const area = areas[i];
@@ -9404,17 +9652,14 @@ function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
                 ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im }
                 : { re: -0.5 / area, im: 0 };
         }
-
         const xi = centroids[i], xj = x2[j];
         const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
         const r2 = dx * dx + dy * dy + dz * dz;
         if (r2 < 1e-24) return { re: 0, im: 0 };
-
         const r = Math.sqrt(r2);
         const inv_denom = INV_4PI / r;
         const g_re = Math.cos(k * r) * inv_denom;
         const g_im = Math.sin(k * r) * inv_denom;
-
         if (obj_type === 0) {
             return { re: g_re, im: g_im };
         } else {
@@ -9422,53 +9667,37 @@ function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
             const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
             const c_re = -rdotn / r2;
             const c_im = (k * rdotn) / r;
-            return {
-                re: g_re * c_re - g_im * c_im,
-                im: g_re * c_im + g_im * c_re
-            };
+            return {re: g_re * c_re - g_im * c_im,im: g_re * c_im + g_im * c_re};
         }
     };
 }
+
+// -- obj_type=2: fluid (inside water)
 
 function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
     const N = x.length;
     const k2 = k1 / h;
     const invG = 1.0 / g;
-    const isBemIn  = (x2_in === x);
-    const isBemOut = (x2_out === x);
-    const self_im1 = k1 * INV_4PI;
-    const self_im2 = k2 * INV_4PI;
-
+    const isBemIn  = (x2_in === x), isBemOut = (x2_out === x);
+    const self_im1 = k1 * INV_4PI, self_im2 = k2 * INV_4PI;
     function evalKernel(xi, xj, ni, k, isGrad) {
-        const dx = xi[0] - xj[0];
-        const dy = xi[1] - xj[1];
-        const dz = xi[2] - xj[2];
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
         const r2 = dx * dx + dy * dy + dz * dz;
         const r = Math.sqrt(r2);
-
         const inv_denom = INV_4PI / r;
-        const g_re = Math.cos(k * r) * inv_denom;
-        const g_im = Math.sin(k * r) * inv_denom;
-
+        const g_re = Math.cos(k * r) * inv_denom, g_im = Math.sin(k * r) * inv_denom;
         if (!isGrad) return { re: g_re, im: g_im };
-
         const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
         const c_re = -rdotn / r2;
         const c_im = (k * rdotn) / r;
-        return {
-            re: g_re * c_re - g_im * c_im,
-            im: g_re * c_im + g_im * c_re
-        };
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
     }
-
     return function matA(row, col) {
         const isVelRow = row >= N;
         const isIntCol = col >= N;
         const i = isVelRow ? row - N : row;
         const j = isIntCol ? col - N : col;
-
-        // 1. Left half: exterior fluid (k1, rho1)
-        if (!isIntCol) {
+        if (!isIntCol) {         // 1. Left half: exterior fluid (k1, rho1)
             if (isBemIn && i === j) {
                 const area = areas[i];
                 return !isVelRow
@@ -9477,13 +9706,11 @@ function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.
             }
             return evalKernel(x[i], x2_in[j], normals[i], k1, isVelRow);
         }
-
-        // 2. Right half: interior fluid (k2, rho2), moved to LHS (negated)
-        if (isBemOut && i === j) {
+        if(isBemOut && i===j) {// 2. Right half: interior fluid (k2,rho2), moved to LHS negated
             const area = areas[i];
             return !isVelRow
-                ? { re: -TRI_SELF_CONST / Math.sqrt(area), im: -self_im2 }
-                : { re: -0.5 * invG / area, im: 0 };
+                ? { re: -TRI_SELF_CONST/Math.sqrt(area), im: -self_im2 }
+                : { re: -0.5*invG/area, im: 0 };
         }
         const val = evalKernel(x[i], x2_out[j], normals[i], k2, isVelRow);
         const factor = isVelRow ? -invG : -1.0;
@@ -9491,10 +9718,289 @@ function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.
     };
 }
 
-
 // Caller invocation:
 //const matA = makeMatrixA(x, x2, nxyz, sur, k, obj_type);
 //const phi = bem_aca_gmres_wasm1(x, f, matA);
+
+// -- obj_type=3: elastic (not implemented)
+
+// -- obj_type=4: soft inside fluid (inside water)
+
+function makeSoftInsideFluidMatrixA(x, x2_in, x2_out1, normals, areas, k1, g = 1.04, h = 1.04) {
+    const N0 = x[0].length;
+    const N1 = x[1].length;
+    const k2 = k1 / h;
+    const invG = 1.0 / g;
+
+    const isBemIn1  = (x2_in[1] === x[1]);
+    const isBemOut1 = (x2_out1  === x[1]);
+    const isBemIn0  = (x2_in[0] === x[0]);
+
+    const self_im1 = k1 * INV_4PI;
+    const self_im2 = k2 * INV_4PI;
+
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom, g_im = Math.sin(k * r) * inv_denom;
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
+    }
+
+    return function matA(row, col) {
+        let rBlock, i;
+        if (row < N1) {
+            rBlock = 0; i = row;
+        } else if (row < 2 * N1) {
+            rBlock = 1; i = row - N1;
+        } else {
+            rBlock = 2; i = row - 2 * N1;
+        }
+
+        let cBlock, j;
+        if (col < N1) {
+            cBlock = 0; j = col;
+        } else if (col < 2 * N1) {
+            cBlock = 1; j = col - N1;
+        } else {
+            cBlock = 2; j = col - 2 * N1;
+        }
+
+        const xi = (rBlock === 2) ? x[0][i] : x[1][i];
+        const isVelRow = (rBlock === 1);
+
+        // Col Block 0: Exterior water sources (k1) on outer skin
+        if (cBlock === 0) {
+            if (rBlock === 2) return { re: 0, im: 0 };
+            if (isBemIn1 && i === j) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im1 }
+                    : { re: -0.5 / area, im: 0 };
+            }
+            return evalKernel(xi, x2_in[1][j], isVelRow ? normals[1][i] : null, k1, isVelRow);
+        }
+
+        // Col Block 1: Interior flesh sources (k2) on outer skin
+        if (cBlock === 1) {
+            if (rBlock !== 2 && isBemOut1 && i === j) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: -TRI_SELF_CONST / Math.sqrt(area), im: -self_im2 }
+                    : { re: -0.5 * invG / area, im: 0 };
+            }
+            const val = evalKernel(xi, x2_out1[j], isVelRow ? normals[1][i] : null, k2, isVelRow);
+            const factor = (rBlock === 2) ? 1.0 : (isVelRow ? -invG : -1.0);
+            return { re: val.re * factor, im: val.im * factor };
+        }
+
+        // Col Block 2: Interior flesh sources (k2) on swimbladder (x2_in[0])
+        if (rBlock === 2 && isBemIn0 && i === j) {
+            return { re: TRI_SELF_CONST / Math.sqrt(areas[0][i]), im: self_im2 };
+        }
+        const val = evalKernel(xi, x2_in[0][j], isVelRow ? normals[1][i] : null, k2, isVelRow);
+        if (rBlock === 2) return val;
+        const factor = isVelRow ? -invG : -1.0;
+        return { re: val.re * factor, im: val.im * factor };
+    };
+}
+
+
+function makeSoftInsideFluidMatrixA2(x, x2_in, x2_out1, normals, areas, k1, g = 1.04, h = 1.04) {
+    const N0 = x[0].length; // Swimbladder (soft)
+    const N1 = x[1].length; // Outer fish body (fluid)
+    const k2 = k1 / h;
+    const invG = 1.0 / g;
+
+    const self_im1 = k1 * INV_4PI;
+    const self_im2 = k2 * INV_4PI;
+
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom, g_im = Math.sin(k * r) * inv_denom;
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
+    }
+
+    function isSamePoint(p1, p2) {
+        return p1 === p2 || (Math.abs(p1[0] - p2[0]) < 1e-12 && Math.abs(p1[1] - p2[1]) < 1e-12 && Math.abs(p1[2] - p2[2]) < 1e-12);
+    }
+
+    return function matA(row, col) {
+        // 1. Decode Row Block: 0 = Skin (Phi), 1 = Skin (dPhi/dn), 2 = Swimbladder (Phi=0)
+        let rBlock, i;
+        if (row < N1) {
+            rBlock = 0; i = row;
+        } else if (row < 2 * N1) {
+            rBlock = 1; i = row - N1;
+        } else {
+            rBlock = 2; i = row - 2 * N1;
+        }
+
+        // 2. Decode Col Block: 0 = Water src on skin (k1), 1 = Flesh src on skin (k2), 2 = Flesh src on bladder (k2)
+        let cBlock, j;
+        if (col < N1) {
+            cBlock = 0; j = col;
+        } else if (col < 2 * N1) {
+            cBlock = 1; j = col - N1;
+        } else {
+            cBlock = 2; j = col - 2 * N1;
+        }
+
+        const xi = (rBlock === 2) ? x[0][i] : x[1][i];
+        const isVelRow = (rBlock === 1);
+
+        // --- Col Block 0: Exterior water sources (k1) on outer skin -> slice(0, N1) ---
+        if (cBlock === 0) {
+            if (rBlock === 2) return { re: 0, im: 0 };
+            const xj = x2_in[1][j];
+            if (i === j && isSamePoint(xi, xj)) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im1 }
+                    : { re: -0.5 / area, im: 0 };
+            }
+            return evalKernel(xi, xj, isVelRow ? normals[1][i] : null, k1, isVelRow);
+        }
+
+        // --- Col Block 1: Interior flesh sources (k2) on outer skin ---
+        if (cBlock === 1) {
+            const xj = x2_out1[j];
+            if (rBlock !== 2 && i === j && isSamePoint(xi, xj)) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: -TRI_SELF_CONST / Math.sqrt(area), im: -self_im2 }
+                    : { re: -0.5 * invG / area, im: 0 };
+            }
+            const val = evalKernel(xi, xj, isVelRow ? normals[1][i] : null, k2, isVelRow);
+            const factor = (rBlock === 2) ? 1.0 : (isVelRow ? -invG : -1.0);
+            return { re: val.re * factor, im: val.im * factor };
+        }
+
+        // --- Col Block 2: Interior flesh sources (k2) on swimbladder (using x2_in[0]) ---
+        const xj = x2_in[0][j];
+        if (rBlock === 2 && i === j && isSamePoint(xi, xj)) {
+            return { re: TRI_SELF_CONST / Math.sqrt(areas[0][i]), im: self_im2 };
+        }
+        const val = evalKernel(xi, xj, isVelRow ? normals[1][i] : null, k2, isVelRow);
+        if (rBlock === 2) return val;
+        const factor = isVelRow ? -invG : -1.0;
+        return { re: val.re * factor, im: val.im * factor };
+    };
+}
+
+function makeSoftInsideFluidMatrixA0(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
+    const N0 = x[0].length; // Swimbladder (soft)
+    const N1 = x[1].length; // Outer fish body (fluid)
+    const k2 = k1 / h;
+    const invG = 1.0 / g;
+    const isBemIn1  = (x2_in[1]  === x[1]); // Water sources on outer skin
+    const isBemOut1 = (x2_out[1] === x[1]); // Flesh sources on outer skin
+    const isBemOut0 = (x2_out[0] === x[0]); // Flesh sources on swimbladder
+    const self_im1 = k1 * INV_4PI;
+    const self_im2 = k2 * INV_4PI;
+    function evalKernel(xi, xj, ni, k, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom, g_im = Math.sin(k * r) * inv_denom;
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2;
+        const c_im = (k * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
+    }
+    return function matA(row, col) {
+        // 1. Decode Row Block: 0 = Skin (Phi), 1 = Skin (dPhi/dn), 2 = Swimbladder (Phi=0)
+        let rBlock, i;
+        if (row < N1) {
+            rBlock = 0; i = row;
+        } else if (row < 2 * N1) {
+            rBlock = 1; i = row - N1;
+        } else {
+            rBlock = 2; i = row - 2 * N1;
+        }
+        // 2. Decode Col Block: 0 = Water src on skin (k1), 1 = Flesh src on skin (k2), 2 = Flesh src on bladder (k2)
+        let cBlock, j;
+        if (col < N1) {
+            cBlock = 0; j = col;
+        } else if (col < 2 * N1) {
+            cBlock = 1; j = col - N1;
+        } else {
+            cBlock = 2; j = col - 2 * N1;
+        }
+        const xi = (rBlock === 2) ? x[0][i] : x[1][i];
+        const isVelRow = (rBlock === 1);
+        // --- Col Block 0: Exterior water sources (k1) on outer skin -> slice(0, N1) ---
+        if (cBlock === 0) {
+            if (rBlock === 2) return { re:0, im:0 }; // Water does not directly see swimbladder
+            if (isBemIn1 && i === j) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im1 }
+                    : { re: -0.5 / area, im: 0 };
+            }
+            return evalKernel(xi, x2_in[1][j], isVelRow?normals[1][i]:null, k1, isVelRow);
+        }
+        // --- Col Block 1: Interior flesh sources (k2) on outer skin ---
+        if (cBlock === 1) {
+            if (rBlock !== 2 && isBemOut1 && i === j) {
+                const area = areas[1][i];
+                return !isVelRow
+                    ? { re: -TRI_SELF_CONST / Math.sqrt(area), im: -self_im2 }
+                    : { re: -0.5 * invG / area, im: 0 };
+            }
+            const val = evalKernel(xi, x2_out[1][j], isVelRow?normals[1][i]:null, k2, isVelRow);
+            const factor = (rBlock === 2) ? 1.0 : (isVelRow ? -invG : -1.0);
+            return { re: val.re * factor, im: val.im * factor };
+        }
+        // --- Col Block 2: Interior flesh sources (k2) on swimbladder ---
+        if (rBlock === 2 && isBemOut0 && i === j) {
+            return { re: TRI_SELF_CONST / Math.sqrt(areas[0][i]), im: self_im2 };
+        }
+        const val = evalKernel(xi, x2_out[0][j], isVelRow ? normals[1][i] : null, k2, isVelRow);
+        if (rBlock === 2) return val;
+        const factor = isVelRow ? -invG : -1.0;
+        return { re: val.re * factor, im: val.im * factor };
+    };
+}
+function makeSoftInsideFluidRhsB(x, normals, k1, dir = [0, 1, 0] ) {
+    const N0 = x[0].length; // Swimbladder (soft)
+    const N1 = x[1].length; // Outer fish body (fluid)
+    const [dx, dy, dz] = dir;
+    const rhs = new Array(2 * N1 + N0);
+    // 1. Outer skin boundary conditions (rows 0 .. 2*N1 - 1)
+    for (let i = 0; i < N1; i++) {
+        const xi = x[1][i];
+        const ni = normals[1][i];
+        const phase = k1 * (dx * xi[0] + dy * xi[1] + dz * xi[2]);
+        const exp_re = Math.cos(phase);
+        const exp_im = Math.sin(phase);
+        rhs[i] = { re: -exp_re, im: -exp_im };         // Row block 0: -Phi_inc
+        // Row block 1: -dPhi_inc/dn = -i * k1 * (dir . n) * exp(i * phase)
+        // Since -i * (cos + i*sin) = sin - i*cos:
+        const k_ndotd = k1 * (dx * ni[0] + dy * ni[1] + dz * ni[2]);
+        rhs[N1 + i] = { re:  k_ndotd * exp_im, im: -k_ndotd * exp_re};
+    }
+    // 2. Swimbladder Dirichlet boundary condition (rows 2*N1 .. 2*N1 + N0 - 1)
+    for (let i = 0; i < N0; i++) {
+        rhs[2 * N1 + i] = { re: 0, im: 0 };
+    }
+    return rhs;
+}
+
 
 function bem_aca_gmres_wasm1(x, x2, rhs, matA) { // (vx, fx, rhs, k) { // wasm,memory
     // const geom = preprocessGeometry(vx, fx); 
@@ -11536,7 +12042,7 @@ function normalsAndAreas(vx, fx) {
 function convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0) {
   // 1. Point source (rr > 0): exact analytical derivative of -G(xi, xs)
   if (!Number.isNaN(rr) && rr > 0) {
-    const rPhys = rr * (c0 / f0); // match wavelength scaling if rr is still in wavelengths
+    const rPhys = rr; // * (c0 / f0); // match wavelength scaling if rr is still in wavelengths
     const xs = [-rPhys * d[0], -rPhys * d[1], -rPhys * d[2]];
     return f.map((z, i) => {
       const xi = x[i], ni = nxyz[i];
@@ -11576,9 +12082,344 @@ function convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0) {
   });
 }
 
-`;  /* --- end of wasm_soft_header --- */
+
+// -- spherical harmonics waves
+
+function j_series(N, x) { // ----- Iterative spherical Bessel j(n, x)
+  const j = []; j[0] = Math.sin(x) / x; j[1] = Math.sin(x) / (x * x) - Math.cos(x) / x;
+  for (let n = 2; n <= N; n++) {j[n] = ((2 * n - 1) / x) * j[n - 1] - j[n - 2];}
+  return j;
+}
+
+// Pomocnicza funkcja obliczająca stowarzyszony wielomian Legendre'a P_n^m(x)
+// dla m >= 0, n >= m (bez czynnika (-1)^m Condona-Shortleya).
+function evalAssocLegendre(n, m, x) {
+  let pmm = 1.0;
+  if (m > 0) {
+    const somx2 = Math.sqrt((1.0 - x) * (1.0 + x));
+    let fact = 1.0;
+    for (let i = 1; i <= m; i++) {
+      pmm *= fact * somx2;
+      fact += 2.0;
+    }
+  }
+  if (n === m) return pmm;
+  let pmmp1 = x * (2 * m + 1) * pmm;
+  if (n === m + 1) return pmmp1;
+  let pll = 0.0;
+  for (let ll = m + 2; ll <= n; ll++) {
+    pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+    pmm = pmmp1;
+    pmmp1 = pll;
+  }
+  return pll;
+}
+
+function computePInc(points, k, n, m, j_series) {
+  if (Math.abs(m) > n) {
+    throw new Error('Spherical harmonics not correct order m = '+m+' for n = '+ n);
+  }
+  const absM = Math.abs(m);
+  // Współczynnik normalizacyjny harmoniki sferycznej Y_n^m:
+  // sqrt( ((2n + 1) / (4 *  PI)) * ((n - |m|)! / (n + |m|)!) )
+  let factRatio = 1.0;
+  for (let i = n - absM + 1; i <= n + absM; i++) {
+    factRatio /= i;
+  }
+  const norm = Math.sqrt((2 * n + 1) * factRatio); // Math.sqrt(((2 * n + 1) / (4 * Math.PI)) * factRatio);
+  // Faza Condona-Shortleya dla m >= 0; dla m < 0 stosujemy symetrię Y_n^{-m} = (-1)^m (Y_n^m)*
+  const csPhase = absM % 2 === 1 ? -1.0 : 1.0;
+  return points.map((pt) => {
+    const x = pt[0], y = pt[1], z = pt[2];
+    const r = Math.sqrt(x * x + y * y + z * z);
+    // Przypadek szczególny w początku układu współrzędnych (r = 0)
+    if (r === 0) {
+      // Tylko mod (0,0) jest niezerowy w r = 0 (j_0(0) = 1, Y_0^0 = 1/sqrt(4*PI))
+      return n === 0 && m === 0 ? new Complex(1.0 / Math.sqrt(4 * Math.PI), 0.0) : new Complex(0.0, 0.0);
+    }
+    // 1. Wartość sferycznej funkcji Bessela j_n(k * r)
+    // Zakładamy, że j_series(kr, n) zwraca tablicę wartości od rzędu 0 do n
+    const jVals = j_series(n, k * r);
+    const jn = jVals[n];
+    // 2. Kąty sferyczne: cos(theta) = z / r, phi = atan2(y, x)
+    const cosTheta = Math.max(-1.0, Math.min(1.0, z / r));
+    const phi = Math.atan2(y, x);
+    // 3. Stowarzyszony wielomian Legendre'a P_n^{|m|}(cosTheta) (bez fazy Condona-Shortleya)
+    const pnm = evalAssocLegendre(n, absM, cosTheta);
+    // 4. Część rzeczywista i urojona harmoniki Y_n^m(theta, phi)
+    const amplitude = jn * norm * pnm;
+    const angle = m * phi;
+    if (m >= 0) {
+      const factor = amplitude * csPhase;
+      return new Complex(factor * Math.cos(angle), factor * Math.sin(angle));
+    } else {
+      // Dla m < 0: Y_n^{-|m|} = (-1)^{|m|} * (Y_n^{|m|})* = P_n^{|m|} * norm * exp(-i*|m|*phi)
+      // (faza Condona-Shortleya znosi się z (-1)^|m|)
+      return new Complex(amplitude * Math.cos(angle),amplitude * Math.sin(angle));
+    }
+  });
+}
+
+/**
+ * 2. Oblicza pojedynczą kolumnę macierzy T (dla ustalonego pobudzenia n', m')
+ * na podstawie rozwiązania BEM (pochodnej normalnej q = dp_tot/dn) na trójkątach.
+ *
+ * @param {number[][]} centroids - Środki trójkątów [[x, y, z], ...] (N_tri elementów)
+ * @param {number[]} areas - Pola powierzchni trójkątów [A_0, A_1, ...] (N_tri elementów)
+ * @param {number[][]} qBem - Rozwiązanie BEM: pochodna normalna [[re, im], ...] na każdym trójkącie
+ * @param {number} k - Liczba falowa
+ * @param {number} nMax - Maksymalny stopień rozwinięcia (np. 15 -> 256 wierszy)
+ * @param {Function} j_series - Funkcja zwracająca [j_0(kr), ..., j_nMax(kr)]
+ * @returns {number[]} Kolumna macierzy T o długości (nMax + 1)^2 w formacie [{re, im}, ...]
+ */
+function computeTMatrixColumnSoft(centroids, qBem, k, nMax, j_series) {
+  const numModes = (nMax + 1) * (nMax + 1);
+  const tRe = new Float64Array(numModes);
+  const tIm = new Float64Array(numModes);
+  // Prekalkulacja współczynników normalizacyjnych i indeksów płaskich
+  const modeList = new Array(numModes);
+  let ptr = 0;
+  for (let n = 0; n <= nMax; n++) {
+    for (let m = -n; m <= n; m++) {
+      const absM = Math.abs(m);
+      let factRatio = 1.0;
+      for (let i = n - absM + 1; i <= n + absM; i++) {
+        factRatio /= i;
+      }
+      const norm = Math.sqrt((2 * n + 1) * factRatio);
+      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
+      modeList[ptr++] = { n, m, absM, factor: norm * csPhase };
+    }
+  }
+  // Bufor na wszystkie wielomiany Legendre'a P_n^m(cosTheta) dla danego trójkąta
+  // Indeksowanie płaskie dla (n, m >= 0): n * (n + 1) / 2 + m
+  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
+  for (let t = 0; t < centroids.length; t++) {
+    const [x, y, z] = centroids[t];
+    const qRe = qBem[t].re;
+    const qIm = qBem[t].im;
+    const r = Math.sqrt(x * x + y * y + z * z);
+    const cosTheta = r > 0 ? Math.max(-1.0, Math.min(1.0, z / r)) : 1.0;
+    const phi = r > 0 ? Math.atan2(y, x) : 0.0;
+    const jVals = r > 0 ? j_series(nMax, k * r) : [1.0, ...new Array(nMax).fill(0.0)];
+    // Wypełnienie całej tabeli P_n^m(cosTheta) jednym przebiegiem dla tego trójkąta
+    fillAssocLegendreTable(pTable, nMax, cosTheta);
+    // Prekalkulacja cos(m*phi) i sin(m*phi) dla m = 0..nMax
+    const cosMPhi = new Float64Array(nMax + 1);
+    const sinMPhi = new Float64Array(nMax + 1);
+    for (let m = 0; m <= nMax; m++) {
+      cosMPhi[m] = Math.cos(m * phi);
+      sinMPhi[m] = Math.sin(m * phi);
+    }
+    for (let idx = 0; idx < numModes; idx++) {
+      const { n, m, absM, factor } = modeList[idx];
+      const pnm = pTable[(n * (n + 1)) / 2 + absM];
+      const base = jVals[n] * factor * pnm;
+      // Sprzężenie zespolone exp(-i * m * phi):
+      // Dla m >= 0: cos(|m|phi) - i*sin(|m|phi)
+      // Dla m < 0:  cos(|m|phi) + i*sin(|m|phi)
+      const yConjRe = base * cosMPhi[absM];
+      const yConjIm = m >= 0 ? -base * sinMPhi[absM] : base * sinMPhi[absM];
+      tRe[idx] += qRe * yConjRe - qIm * yConjIm;
+      tIm[idx] += qRe * yConjIm + qIm * yConjRe;
+    }
+  }
+  // Prefaktor -i * k / (4 * PI)
+  const prefactor = k / (4.0 * Math.PI);
+  const result = new Array(numModes);
+  for (let idx = 0; idx < numModes; idx++) {
+    result[idx] = new Complex(prefactor * tIm[idx], -prefactor * tRe[idx]);
+  }
+  return result;
+}
+
+/**
+ * Wypełnia tablicę pTable wszystkimi stowarzyszonymi wielomianami Legendre'a
+ * P_n^m(x) dla 0 <= n <= nMax oraz 0 <= m <= n.
+ */
+function fillAssocLegendreTable(pTable, nMax, x) {
+  const somx2 = Math.sqrt(Math.max(0.0, (1.0 - x) * (1.0 + x)));
+  let pmm = 1.0;
+
+  for (let m = 0; m <= nMax; m++) {
+    if (m > 0) {
+      pmm *= (2 * m - 1) * somx2;
+    }
+    pTable[(m * (m + 1)) / 2 + m] = pmm;
+
+    if (m + 1 <= nMax) {
+      const pmmp1 = x * (2 * m + 1) * pmm;
+      pTable[((m + 1) * (m + 2)) / 2 + m] = pmmp1;
+
+      let prev2 = pmm;
+      let prev1 = pmmp1;
+      for (let n = m + 2; n <= nMax; n++) {
+        const cur = ((2 * n - 1) * x * prev1 - (n + m - 1) * prev2) / (n - m);
+        pTable[(n * (n + 1)) / 2 + m] = cur;
+        prev2 = prev1;
+        prev1 = cur;
+      }
+    }
+  }
+}
+
+/**
+ * Oblicza Target Strength (TS w dB) dla rozpraszania wstecznego fali płaskiej
+ * padającej z kierunku (thetaInc, phiInc) na podstawie pełnej macierzy T.
+ *
+ * Wzór (dla harmonik znormalizowanych do 1 w r=0):
+ * F_back = (-i / k) * a^T * T * a
+ * TS = 20 * log10(|F_back|)
+ *
+ * @param {Complex[][]} T - Pełna macierz T o wymiarze numModes x numModes
+ * @param {number} k - Liczba falowa (2 * PI / lambda)
+ * @param {number} nMax - Maksymalny stopień rozwinięcia (np. 15)
+ * @param {number} thetaInc - Kąt elewacji/nachylenia w radianach [0, PI]
+ * @param {number} phiInc - Kąt azymutalny w radianach [0, 2*PI)
+ * @returns {number} Wartość Target Strength w dB
+ */
+function computeLbsFromTMatrix(T, k, thetaInc, phiInc) {
+  const numModes = T.length;
+  const nMax = Math.round(Math.sqrt(numModes) - 1);
+
+  if ((nMax + 1) * (nMax + 1) !== numModes || T[0].length !== numModes) {
+    throw new Error("T-matrix size error T: "+numModes + "x" + T[0]?.length);
+  }
+
+  const cosTheta = Math.max(-1.0, Math.min(1.0, Math.cos(thetaInc)));
+  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
+  fillAssocLegendreTable(pTable, nMax, cosTheta);
+
+  const cosMPhi = new Float64Array(nMax + 1);
+  const sinMPhi = new Float64Array(nMax + 1);
+  for (let m = 0; m <= nMax; m++) {
+    cosMPhi[m] = Math.cos(m * phiInc);
+    sinMPhi[m] = Math.sin(m * phiInc);
+  }
+
+  // 1. Wektor fali padającej: a_nm = i^n * Y_tilde_nm*(thetaInc, phiInc)
+  //    oraz wektor odbioru wstecznego: b_nm = (-i)^(n+1) * Y_tilde_nm(PI - thetaInc, phiInc + PI)
+  //    Korzystamy z tożsamości: Y_tilde_nm(PI - theta, phi + PI) = (-1)^n * Y_tilde_nm(theta, phi)
+  //    Zauważ: (-i)^(n+1) * (-1)^n = -i * (i^n) !
+  const aRe = new Float64Array(numModes);
+  const aIm = new Float64Array(numModes);
+  const bRe = new Float64Array(numModes);
+  const bIm = new Float64Array(numModes);
+
+  const iPowRe = [1.0, 0.0, -1.0, 0.0];
+  const iPowIm = [0.0, 1.0, 0.0, -1.0];
+
+  let ptr = 0;
+  for (let n = 0; n <= nMax; n++) {
+    const inRe = iPowRe[n % 4];
+    const inIm = iPowIm[n % 4];
+
+    // (-i)^(n+1) * (-1)^n = -i * i^n = (-inIm) + i * (-inRe)
+    //const outPrefRe = -inIm;
+    //const outPrefIm = -inRe;
+    
+    // Poprawny prefaktor dla rozpraszania wstecznego:
+    // i^n * (-i)^(n+1) * (-1)^n = -i * (-1)^n * i^n
+    const parity = (n % 2 === 1) ? -1.0 : 1.0;
+    const outPrefRe = -inIm * parity;
+    const outPrefIm = -inRe * parity;
+
+    for (let m = -n; m <= n; m++) {
+      const absM = Math.abs(m);
+      let factRatio = 1.0;
+      for (let i = n - absM + 1; i <= n + absM; i++) {
+        factRatio /= i;
+      }
+      const norm = Math.sqrt((2 * n + 1) * factRatio);
+      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
+      const pnm = pTable[(n * (n + 1)) / 2 + absM];
+      const base = norm * csPhase * pnm;
+
+      // Harmonika Y_tilde_nm(thetaInc, phiInc) (bez sprzężenia: exp(+i * m * phi))
+      const yRe = base * cosMPhi[absM];
+      const yIm = m >= 0 ? base * sinMPhi[absM] : -base * sinMPhi[absM];
+
+      // a_nm = i^n * Y_tilde_nm*  (sprzężenie: yRe - i*yIm)
+      aRe[ptr] = inRe * yRe - inIm * (-yIm);
+      aIm[ptr] = inRe * (-yIm) + inIm * yRe;
+
+      // b_nm = (-i * i^n) * Y_tilde_nm  (BEZ sprzężenia: yRe + i*yIm)
+      bRe[ptr] = outPrefRe * yRe - outPrefIm * yIm;
+      bIm[ptr] = outPrefRe * yIm + outPrefIm * yRe;
+
+      ptr++;
+    }
+  }
+
+  // 2. Mnożenie f = T * a  (uwzględniając strukturę T[col][row] z T.push(tcol))
+  const fRe = new Float64Array(numModes);
+  const fIm = new Float64Array(numModes);
+
+  for (let col = 0; col < numModes; col++) {
+    const tCol = T[col];
+    const acRe = aRe[col];
+    const acIm = aIm[col];
+    for (let row = 0; row < numModes; row++) {
+      const tVal = tCol[row];
+      fRe[row] += tVal.re * acRe - tVal.im * acIm;
+      fIm[row] += tVal.re * acIm + tVal.im * acRe;
+    }
+  }
+
+  // 3. Amplituda rozpraszania wstecznego: F_back = (1 / k) * sum(b_nm * f_nm)
+  let fBackRe = 0.0;
+  let fBackIm = 0.0;
+  for (let idx = 0; idx < numModes; idx++) {
+    fBackRe += bRe[idx] * fRe[idx] - bIm[idx] * fIm[idx];
+    fBackIm += bRe[idx] * fIm[idx] + bIm[idx] * fRe[idx];
+  }
+
+  fBackRe /= k;
+  fBackIm /= k;
+
+  //const absFBackSq = fBackRe * fBackRe + fBackIm * fBackIm;
+  //return 10.0 * Math.log10(absFBackSq);
+  return new Complex(fBackRe,fBackIm);
+}
+
+/**
+ * Converts user-defined angles (in radians) to standard spherical harmonic angles:
+ * - Origin (0, 0) is along [-1, 0, 0] (-X)
+ * - thetaUser rotates counter-clockwise in the XY plane:
+ *     0 -> [-1, 0, 0], pi/2 -> [0, -1, 0], pi -> [+1, 0, 0], 3pi/2 -> [0, +1, 0]
+ * - phiUser rotates the X-component in the XZ plane:
+ *     0 -> XY plane, pi/2 -> rotates -X into -Z (and +X into +Z)
+ *
+ * @param {number} thetaUser - Angle in XY plane [radians]
+ * @param {number} phiUser - Angle in XZ plane [radians]
+ * @param {boolean} [isPropagationDir=true] - Set true if angles represent incoming wave k_inc,
+ *                                          or false if angles represent transducer/observer position.
+ * @returns {{ thetaSph: number, phiSph: number, vec: number[] }}
+ */
+function userToSphericalHarmonics(thetaUser, phiUser, isPropagationDir = false) {
+  // Base unit vector in XY plane starting at [-1, 0, 0]
+  const xBase = -Math.cos(thetaUser);
+  const yBase = -Math.sin(thetaUser);
+  // Rotate X-component into XZ plane by phiUser
+  let x = xBase * Math.cos(phiUser);
+  let y = yBase;
+  let z = xBase * Math.sin(phiUser);
+  // Flip sign if angles specify transducer/observer position instead of k_inc
+  if (!isPropagationDir) { x = -x; y = -y; z = -z;}
+  // Standard spherical angles: theta from +Z [0, PI], phi in XY from +X [-PI, PI]
+  const thetaSph = Math.acos(Math.max(-1.0, Math.min(1.0, z)));
+  const phiSph = Math.atan2(y, x);
+  return [thetaSph, phiSph]; // { thetaSph, phiSph, vec: [x, y, z] };
+}
+
+` + solve.toString();  
+
+
+/* --- end of wasm_soft_header --- */
 
 async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest) {
+
+  if(rest.Sc && rest.Sc.length>0) eval(rest.Sc);   // string params (MM 12.12.2026)
 
   obj_type = rest.obj_type; // set obj_type for worker (MM 9.12.2026)
 
@@ -11592,7 +12433,8 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
   // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
 
   var fmin, fmax, fstep;
-
+  var nMax = parseInt(rest.Tmtx);
+  var T = [];                        // T-matrix if nMax>0 
   var band = parseFloat(rest.band);
   if (band > 0) {
     fmin = f0 - band / 2; fstep = rest.f_step; fmax = f0 + band / 2 + fstep/2; 
@@ -11623,36 +12465,58 @@ console.log("wasm_soft_worker: ",lines[l].trim(),lines[l].trim() == '$MeshFormat
 
 // ---- mesh loop ----
 var s=''; // string result
-for(var mi=0; mi< meshes.length; mi++) {
-  var {v, e} = meshes[mi];
+var mm = meshes.length;
+
+if(obj_type!=4) mm=1;
+
+for(var mi = 0; mi < mm; mi++) {
+/*  var {v, e} = meshes[mi];
+  var [nxyz , a] = normalsAndAreas(v, e);
   var n = v.length, m = e.length;
-
-  // Triangle centers
-
-  var x = [], x2 = [];
- //if(rest.reduce_msh) {for (var i = 0; i < n; i++) {x.push([v[i][0],v[i][1],v[i][2]]);} } else 
- {
+  var x = [], x2 = [];   // Triangle centers
   for (var i = 0; i < m; i++) {
-    //if(e[i].length!=4) {
+    if(1){ //e[i].length!=4) {
       x.push([
+        (v[e[i][0]][0] + v[e[i][1]][0] + v[e[i][2]][0]) / 3,
+        (v[e[i][0]][1] + v[e[i][1]][1] + v[e[i][2]][1]) / 3,
+        (v[e[i][0]][2] + v[e[i][1]][2] + v[e[i][2]][2]) / 3]);
+    } else {
+      x.push([
+        (v[e[i][0]][0] + v[e[i][1]][0] + v[e[i][2]][0] + v[e[i][3]][0]) / 4,
+        (v[e[i][0]][1] + v[e[i][1]][1] + v[e[i][2]][1] + v[e[i][3]][1]) / 4,
+        (v[e[i][0]][2] + v[e[i][1]][2] + v[e[i][2]][2] + v[e[i][3]][2]) / 4]);
+    }
+  }
+  x2 = x; // for LDLt & BEM
+  //var {x, x2} = generateMfsPoints(v, e, 0);
+*/
+  var isPair = (obj_type == 4);
+  if(isPair && meshes.length==mi+1) { // add artificial two times larger mesh
+    var { v, e } = meshes[mi];
+    var v2 = [];
+    for(var i=0; i<v.length; i++) {
+       v2.push([2*v[i][0], 2*v[i][1], 2*v[i][2]]);
+    }
+    meshes.push({v:v2,e}); 
+  }
+  var pair = isPair ? [meshes[mi], meshes[++mi]] : [meshes[mi]];
+  var x = [], x2 = [], nxyz = [], a = [];
+  for (var k = 0; k < pair.length; k++) {
+    var { v, e } = pair[k];
+    var [nxyz_k, a_k] = normalsAndAreas(v, e);
+    var x_k = [];
+    for (var i = 0; i < e.length; i++) {
+      x_k.push([
         (v[e[i][0]][0] + v[e[i][1]][0] + v[e[i][2]][0]) / 3,
         (v[e[i][0]][1] + v[e[i][1]][1] + v[e[i][2]][1]) / 3,
         (v[e[i][0]][2] + v[e[i][1]][2] + v[e[i][2]][2]) / 3
       ]);
-    /*} else {
-      x.push([
-        (v[e[i][0]][0] + v[e[i][1]][0] + v[e[i][2]][0] + v[e[i][3]][0]) / 4,
-        (v[e[i][0]][1] + v[e[i][1]][1] + v[e[i][2]][1] + v[e[i][3]][1]) / 4,
-        (v[e[i][0]][2] + v[e[i][1]][2] + v[e[i][2]][2] + v[e[i][3]][2]) / 4,
-      ]);
-    }*/
+    }
+    x.push(x_k); x2.push(x_k); nxyz.push(nxyz_k); a.push(a_k);
   }
- }
-  x2 = x; // for LDLt & BEM
-
-  //var {x, x2} = generateMfsPoints(v, e, 0);
-
-  var [nxyz , a] = normalsAndAreas(v, e);
+  if (!isPair) {
+    x = x[0]; x2 = x2[0]; nxyz = nxyz[0]; a = a[0];
+  }
 
   var mesh, kernel;
   if (method == 4) {
@@ -11781,29 +12645,44 @@ for(var mi=0; mi< meshes.length; mi++) {
     else { thmin = th; thmax = th; thstep = 1; }
 
     var LBS = [];
-    const l = thstep;
+    var l = thstep;
 
-    for (var ph0 = phmin; ph0 <= phmax; ph0 += phstep) {
+    if(rest.Tmtx>0) {
+      phmin = 0; phmax=nMax; phstep=1;
+      //for (let n = 0; n <= nMax; n++) {
+      //  for (let m = -n; m <= n; m++) {
+      //  }
+      //}
+    }
+
+     for (var ph0 = phmin; ph0 <= phmax; ph0 += phstep) {
+      if(rest.Tmtx>0) {
+         thmin = -ph0; thmax = ph0; thstep = 1;
+      }
       if (method == 4) {
 
       }
       for (var th0 = thmin; th0 <= thmax; th0 += thstep) {
         // Incident field
         d = mul(Ry(ph0), [[Math.cos(th0*pi/180 + pi)], [Math.sin(th0*pi/180 + pi)], [0]]);
+        rr *= c0 / f0;    // distance from target was in wave-lengths
         var f;
-        var rr_orig = rr;
-        if (method == 1) { // BEM
-          if (rr != NaN && rr != 0) {
-            rr *= c0 / f0; // in wave-length
+        var xx = x, xx2=x2; // save-x,x2
+        if(obj_type==4) { // soft[0] inside fluid[1]
+          x=x[1];         // take fluid surface
+          x2=x2[1];       // take fluid surface
+        }  
+        if(rest.Tmtx>0) {
+          f = computePInc(x, k, ph0, th0, j_series);
+          console.log("computePInc: ("+ph0+","+th0+"):", f);
+        } else if (method == 1) { // BEM
+          if (!Number.isNaN(rr) && rr != 0) {
             if (rr > 0) {
-              function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
-              function norm(v) { return Math.sqrt(dot(v, v)); }
+              //function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+              //function norm(v) { return Math.sqrt(dot(v, v)); }
               function G(x, y, k, rr) {
-                const r = norm(sub(x, y));
-                return new Complex(
-                  -Math.cos(k * r) * (4 * pi / 4 / pi) / (4 * pi * r),
-                  -Math.sin(k * r) * (4 * pi / 4 / pi) / (4 * pi * r)
-                );
+                const r = Math.sqrt((x[0]-y[0])**2+(x[1]-y[1])**2+(x[2]-y[2])**2);
+                return new Complex(-Math.cos(k*r)/(4*pi*r), -Math.sin(k*r)/(4*pi*r));
               }
               const xs = [-rr * d[0], -rr * d[1], -rr * d[2]];
               f = x.map(x => G(x, xs, k, rr));
@@ -11812,37 +12691,79 @@ for(var mi=0; mi< meshes.length; mi++) {
               f = buildRHS_soft_piston(x, k, f0, d, rr, 0.019);
             }
           } else {
-            f = x.map(p => new Complex(-Math.cos(k * dot3(p, d)), -Math.sin(k * dot3(p, d))));
+              f = x.map(p => new Complex(-Math.cos(k*dot3(p, d)), -Math.sin(k*dot3(p, d))));
           }
         } else if (method == 2 || solver == 6) { // MFS || ESM
-          f = x2.map(p => new Complex(-Math.cos(k * dot3(p, d)), -Math.sin(k * dot3(p, d))));
+          f = x2.map(p => new Complex(-Math.cos(k*dot3(p, d)), -Math.sin(k*dot3(p, d))));
         } else { // KRM and IPA
 
         }
+        x = xx; x2 = xx2; // restore x and x2
 
         var phi;
         if (method != 3 && method != 4) {
           if (obj_type === 1 && solver<=3) { // rhs for hard object type
-            f = convertSoftToHardRHS(f, x, nxyz, k, d, rr_orig, f0, c0);
+            f = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0);
           }
           if (solver == 1 || solver == 2) {
             phi = gaussian1Wasm(f, solver);
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
+
 if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the chosen obj_type
     const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
     phi = bem_aca_gmres_wasm1(x, x2, f, matA);
-} else if (obj_type == 2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
+} else if (obj_type==2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
     const isBEM = (x2 === x);
     const x2_out=isBEM?x:x.map((xi,j) => [2*xi[0]-x2[j][0],2*xi[1]-x2[j][1],2*xi[2]-x2[j][2]]);   
-    const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr_orig, f0, c0)
+    const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0)
     const rhs_2N = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)   
     const x_row_2N = [...x, ...x]; // 2N spatial coordinates for H-matrix clustering
     const x_col_2N = isBEM ? x_row_2N : [...x2, ...x2_out];
     const matA_fluid = makeFluidMatrixA(x, x2, x2_out, nxyz, a, k, 1.04, 1.04); // g, h);
     const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, rhs_2N, matA_fluid);
+    //const Q_2N = solve(matA_fluid, rhs_2N);
     phi = Q_2N.slice(0, x.length);
+} else if (obj_type==4) { // soft inside fluid (4): x[0]-soft bladder, x[1]-outer fluid skin
+    const N0 = x[0].length, N1 = x[1].length;
+    const isBEM1 = (x2[1] === x[1]);
+    const x2_out1 = isBEM1 ? x[1] : 
+        x[1].map((xi, j) => [2*xi[0]-x2[1][j][0], 2*xi[1]-x2[1][j][1], 2*xi[2]-x2[1][j][2]]);
+    const f_hard1 = convertSoftToHardRHS(f, x[1], nxyz[1], k, d, rr, f0, c0);
+    const f_soft0 = Array.from({ length: N0 }, () => ({ re: 0, im: 0 })); 
+    //   [0..N1-1] outer skin Phi, [N1..2N1-1] outer skin dPhi/dn, [2N1..2N1+N0-1] bladder Phi=0
+    const rhs_total = [...f, ...f_hard1, ...f_soft0];
+
+/*
+const offset = 0.15; // lub Math.PI / (10 * k) dla odsunięcia wzdłuż normalnej nxyz
+const x2_in1  = x[1].map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
+const x2_out1 = x[1].map(p => [(1 + offset) * p[0], (1 + offset) * p[1], (1 + offset) * p[2]]);
+const x2_in0  = x[0].map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
+const x2_mfs = [x2_in0, x2_in1];
+*/
+
+    const x_row = [...x[1], ...x[1], ...x[0]];
+    const x_col = [...x2[1], ...x2_out1, ...x2[0]];
+
+    const matA_sif = makeSoftInsideFluidMatrixA(x, x2, x2_out1, nxyz, a, k, 1.04, 1.04);
+
+console.log("wasm_soft_worker4: ",obj_type,"->",{
+  N0, N1,
+  isBemIn0: x2[0] === x[0],
+  isBemIn1: x2[1] === x[1],
+  fLen: f.length,
+  rhsLen: rhs_total.length,
+  expectedLen: 2 * N1 + N0,
+  sampleDiag0: matA_sif(0, 0),
+  sampleDiag1: matA_sif(N1, N1),
+  sampleDiag2: matA_sif(2 * N1, 2 * N1)
+});
+
+    //const Q_total = bem_aca_gmres_wasm1(x_row, x_col, rhs_total, matA_sif);
+    const Q_total = solve(matA_sif, rhs_total);
+    phi = Q_total.slice(0, N1);
 }
+
           } else if (solver == 4) {
             phi = ldlt1Wasm(f);       // only for symmetric matrices
           } else if (solver == 5) {
@@ -11872,9 +12793,16 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
             phi = gmres1Wasm(f);
           }
         }
+        if(rest.Tmtx>0) { // spherical harmonics scan mode
+          var tnm = computeTMatrixColumnSoft(x, phi, k, parseInt(rest.Tmtx), j_series);
+          console.log(""+rest.Tmtx+" t"+ph0+","+th0+": ",tnm);
+          T.push(tnm);
+        }
+
         postMessage("[ far field solution]");
 
-        // Far field solution
+        // -- Far field solution
+
         const a1 = 1;
         const r1 = Array.from({ length: 360 / l },
           (_, i) => mul(Ry(ph0), [[a1 * Math.cos(l * i * pi / 180 + pi)], [a1 * Math.sin(l * i * pi / 180 + pi)], [0]]));
@@ -11917,12 +12845,11 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
              //psc = greenFar(r1, x2, k, phi);
              psc = await webgpu_farField3(x2, phi, r1, k);  // full solution
           } else {
+            var xx=x;
+	    if(obj_type==4) x=x2[1];
             const Sff = r1.map(v => x.map(xj =>
-              new Complex(
-                Math.cos(-k * dot3(xj, v)) / (4 * pi),
-                Math.sin(-k * dot3(xj, v)) / (4 * pi)
-              )
-            ));
+              new Complex(Math.cos(-k * dot3(xj,v))/(4*pi), Math.sin(-k * dot3(xj,v))/(4*pi))));
+	    x=xx;
             psc = multiplyMatrixVector(Sff, phi);
           } 
         } else { // old MFS
@@ -11930,11 +12857,8 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
             let r = r1[i];
             let sumv = new Complex(0, 0);
             for (let j = 0; j < phi.length; j++) {
-              let phase = dot(x[j], r);
-              let term = phi[j].mul(new Complex(
-                Math.cos(-k * phase) / (4 * pi),
-                Math.sin(-k * phase) / (4 * pi)
-              ));
+              let ph = dot(x[j], r);
+              let term = phi[j].mul(new Complex(Math.cos(-k*ph)/(4*pi),Math.sin(-k*ph)/(4*pi)));
               sumv = sumv.add(term);
             }
             psc.push(sumv);
@@ -11942,7 +12866,7 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
         }
 
         var idx = (th0 / l + 180 / l) % (360 / l);
-        var clbs = psc[idx];
+        var clbs = psc[idx%psc.length];
         var lbs = Math.sqrt(clbs.re**2+clbs.im**2); // clbs.abs();
 
         // Return results
@@ -11951,13 +12875,14 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
         for (let i = 0; i < psc.length; i++) {
           s += l * i + ' ' + Math.sqrt(psc[i].re**2+psc[i].im**2).toFixed(6) + '\n';
         }
+       
+        postMessage(JSON.stringify(s));  // MM 31.1.2026
 
-        // MM 31.1.2026
-        postMessage(JSON.stringify(s));
+        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4) { 
 
-        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4) { // when no in scan mode
-          // Near field calculations
-if(solver==5 || solver==6 || solver==7) {
+          // -- Near field calculations (when no in scan mode)
+
+if(solver==5 || solver==6 || solver==7) { // webgpu solvers
           // use WebGPU
           var nn = rest?.nf_n || 5, // co ile stopni
             NR = rest?.nf_m || 15,
@@ -11991,7 +12916,7 @@ if(solver==5 || solver==6 || solver==7) {
             }
             s += '\n';
           }
-} else {
+} else {   // -- non webgpu solvers
           var psc1 = [];
           var nn = rest?.nf_n || 5, // every 5 deg
             NR = rest?.nf_m || 15,
@@ -12002,6 +12927,8 @@ if(solver==5 || solver==6 || solver==7) {
           s += '## # ' + NR + 'x' + (NT / nn) + ' r=' + (r0) + ':' + (r0 * NR) + ' c=[' + cx + ',' + cy + ',' + cz + ']' + ' ph=' + (ph0) + '\n';
           s += '\n';
 
+	  var xx=x;
+          if(obj_type==4) x=x[1];
           for (var j = 0; j < NR; j++) { // polar grid: NR x 360/n
             var grid1 = Array.from({ length: NT / nn }, (_, i) => mul(Ry(ph0),
               [[RR[j] * Math.cos(l * i * nn * pi / 180 + pi) + cx], [RR[j] * Math.sin(l * i * nn * pi / 180 + pi) + cy], [0 + cz]]));
@@ -12016,7 +12943,9 @@ if(solver==5 || solver==6 || solver==7) {
             }
             s += '\n';
           }
+          x=xx;
 }
+
           // surface incident pressure and normal velocity
           for (var i = 0; i < phi.length; i++) {
             s += '#' + (i + 1) +
@@ -12035,12 +12964,39 @@ if(solver==5 || solver==6 || solver==7) {
     }
 
     if (thmin != thmax || phmin != phmax) {
-      s = '# ' + ((thmax - thmin) / thstep + 1) + 'x' + ((phmax - phmin) / phstep + 1) + '\n';
-      for (var i = 0; i < LBS.length; i++) {
-        if (LBS[i] == '\n')
-          s += '\n';
-        else
-          s += LBS[i][0] + ' ' + LBS[i][1] + ' ' + LBS[i][2].toFixed(6) + '\n';
+      if(rest.Tmtx>0) {
+        var s = "# T-matrix("+ T.length + ") nMax="+nMax+"\n";
+        var di = 5, dj = 5;  
+        s += "# "+(360/dj)+"x"+(180/di)+"\n";
+        for(var i=0;i<180;i+=di) {
+          for(var j=0;j<360;j+=dj) {
+            var [ii, jj]=userToSphericalHarmonics(j*Math.PI/180, i*Math.PI/180);
+            //lbs = computeLbsFromTMatrix(T, k, Math.PI/180, i*Math.PI/180);
+            lbs = computeLbsFromTMatrix(T, k, ii, jj);
+            s += "" + j + " "+ i + " " + Math.hypot(lbs.re,lbs.im).toFixed(6)+"\n";
+          }
+          s += "\n";
+        }
+/*
+let ptr = 0;
+for (let n = 0; n <= 4; n++) {
+  const diagVals = [];
+  for (let m = -n; m <= n; m++) {
+    const val = T[ptr][ptr];
+    diagVals.push(`m=${m}: (${val.re.toFixed(4)}, ${val.im.toFixed(4)})`);
+    ptr++;
+  }
+  console.log(`Stopień n=${n}:`, diagVals.join(' | '));
+}
+*/
+      } else {
+        s = '# ' + ((thmax - thmin) / thstep + 1) + 'x' + ((phmax - phmin) / phstep + 1) + '\n';
+        for (var i = 0; i < LBS.length; i++) {
+          if (LBS[i] == '\n')
+            s += '\n';
+          else
+            s += LBS[i][0] + ' ' + LBS[i][1] + ' ' + LBS[i][2].toFixed(6) + '\n';
+        }
       }
       postMessage(JSON.stringify(s));
     }
