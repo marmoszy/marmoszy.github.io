@@ -1155,7 +1155,7 @@ const rawTable = `
 */
 
 
-function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fun=[U,N], NN=10000) {
+function TS_PDF0(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fun=[U,N], NN=10000) {
   if(!aRange) { aRange=tilt_range; }
   const pts = s.trim().split('\n').filter(l => l.trim()!==""&&!l.trim().startsWith("#"))
     .map(l => l.trim().split(/\s+/).map(Number))
@@ -1193,6 +1193,228 @@ function TS_PDF(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fu
   }
   return histograms;
 }
+
+function TS_PDF1(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [U, N], NN = 10000) {
+  if (!aRange) { aRange = tilt_range; }
+
+  // 1. Parse all three columns: theta (th), phi (ph), and l_bs
+  const rawPts = s.trim().split('\n')
+    .filter(l => l.trim() !== "" && !l.trim().startsWith("#"))
+    .map(l => l.trim().split(/\s+/).map(Number))
+    .map(([th, ph, l_bs]) => ({ th, ph, l_bs }));
+
+  // 2. Extract sorted unique theta and phi coordinates
+  const thVals = Array.from(new Set(rawPts.map(p => p.th))).sort((a, b) => a - b);
+  const phVals = Array.from(new Set(rawPts.map(p => p.ph))).sort((a, b) => a - b);
+
+  // Map data into a fast lookup structure: gridMap[th][ph] = l_bs
+  const gridMap = new Map();
+  for (const p of rawPts) {
+    if (!gridMap.has(p.th)) gridMap.set(p.th, new Map());
+    gridMap.get(p.th).set(p.ph, p.l_bs);
+  }
+
+  // 3. Handle periodic wrap-around at 360° for theta (and phi if multi-valued)
+  const thGrid = [...thVals];
+  if (thGrid[thGrid.length - 1] < 360) {
+    thGrid.push(360);
+    gridMap.set(360, new Map(gridMap.get(thGrid[0])));
+  }
+  const thStep = thGrid.length > 1 ? thGrid[1] - thGrid[0] : 1;
+
+  const phGrid = [...phVals];
+  const is2D = phGrid.length > 1;
+  if (is2D && phGrid[phGrid.length - 1] < 360) {
+    phGrid.push(360);
+    for (const th of thGrid) {
+      gridMap.get(th).set(360, gridMap.get(th).get(phGrid[0]));
+    }
+  }
+  const phStep = is2D ? phGrid[1] - phGrid[0] : 1;
+  const phMin = phGrid[0];
+  const phSpan = is2D ? (phGrid[phGrid.length - 1] - phMin) : 0;
+
+  // 4. 2D Bilinear Interpolation (falls back to 1D if only one phi exists)
+  function interpLbs(theta, phi) {
+    // Wrap angles safely into grid range
+    const thWrapped = ((theta % 360) + 360) % 360;
+    const i = Math.max(0, Math.min(Math.floor((thWrapped - thGrid[0]) / thStep), thGrid.length - 2));
+    const th0 = thGrid[i], th1 = thGrid[i + 1];
+    const u = (thWrapped - th0) / (th1 - th0);
+
+    if (!is2D) {
+      const p0 = gridMap.get(th0).get(phMin);
+      const p1 = gridMap.get(th1).get(phMin);
+      return p0 + u * (p1 - p0);
+    }
+
+    const phWrapped = phMin + (((phi - phMin) % phSpan) + phSpan) % phSpan;
+    const j = Math.max(0, Math.min(Math.floor((phWrapped - phGrid[0]) / phStep), phGrid.length - 2));
+    const ph0 = phGrid[j], ph1 = phGrid[j + 1];
+    const v = (phWrapped - ph0) / (ph1 - ph0);
+
+    const q00 = gridMap.get(th0).get(ph0);
+    const q10 = gridMap.get(th1).get(ph0);
+    const q01 = gridMap.get(th0).get(ph1);
+    const q11 = gridMap.get(th1).get(ph1);
+
+    // Bilinear interpolation formula
+    return (1 - u) * (1 - v) * q00 +
+           u * (1 - v) * q10 +
+           (1 - u) * v * q01 +
+           u * v * q11;
+  }
+
+  // 5. Generate histograms using Monte Carlo sampling
+  var histograms = [];
+  for (var fi = 0; fi < fun.length; fi++) {
+    for (var ai = 0; ai < aRange.length / fun.length; ai++) {
+      var idx = (fi * aRange.length / fun.length) + ai;
+      const thSamples = fun[fi](aMean, aRange[idx], NN).split(',').map(Number);
+
+      // Uniform distribution across the full phi range (e.g., 0 to 360°)
+      const phSamples = is2D
+        ? Array.from({ length: NN }, () => phMin + Math.random() * phSpan)
+        : new Array(NN).fill(phMin);
+
+      const binWidth = (tsMax - tsMin) / numBins;
+      const counts = new Array(numBins).fill(0);
+
+      for (let k = 0; k < NN; k++) {
+        const ts = 20 * Math.log10(interpLbs(thSamples[k], phSamples[k]));
+        const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
+        if (bin >= 0 && bin < numBins) counts[bin]++;
+      }
+
+      var histogram = counts.map((count, i) => ({
+        TS: Number((tsMin + i * binWidth).toFixed(4)),
+        PDF: Number((count / (NN * binWidth)).toFixed(4))
+      }));
+
+      histogram.name = `${fun[fi].name}(${aMean}°`;
+      histogram.name += fun[fi].name == 'U' ? `,${aRange[idx]}°)` : `;±${aRange[idx] / 2}°)`;
+      histograms.push(histogram);
+    }
+  }
+  return histograms;
+}
+
+function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [U, N], NN = 10000) {
+  if (!aRange) { aRange = tilt_range; }
+
+  // 1. Parse (theta, phi, l_bs)
+  const rawPts = s.trim().split('\n')
+    .filter(l => l.trim() !== "" && !l.trim().startsWith("#"))
+    .map(l => l.trim().split(/\s+/).map(Number))
+    .map(([th, ph, l_bs]) => ({ th, ph, l_bs }));
+
+  const thVals = Array.from(new Set(rawPts.map(p => p.th))).sort((a, b) => a - b);
+  const phVals = Array.from(new Set(rawPts.map(p => p.ph))).sort((a, b) => a - b);
+
+  const gridMap = new Map();
+  for (const p of rawPts) {
+    if (!gridMap.has(p.th)) gridMap.set(p.th, new Map());
+    gridMap.get(p.th).set(p.ph, p.l_bs);
+  }
+
+  // 2. Wrap theta grid at 360° (0..355 -> 0..360)
+  const thGrid = [...thVals];
+  if (thGrid[thGrid.length - 1] < 360) {
+    thGrid.push(360);
+    gridMap.set(360, new Map(gridMap.get(thGrid[0])));
+  }
+  const thStep = thGrid.length > 1 ? thGrid[1] - thGrid[0] : 1;
+
+  // 3. Extend phi grid to 180° (0..175 -> 0..180)
+  // At phi = 180°, (th, 180°) matches ((180 - th + 360) % 360, 0°)
+  const phGrid = [...phVals];
+  const is2D = phGrid.length > 1;
+  const phMin = phGrid[0];
+  const phStep = is2D ? phGrid[1] - phGrid[0] : 1;
+  const phMax = is2D ? phGrid[phGrid.length - 1] + phStep : phMin; // 180°
+
+  if (is2D && phGrid[phGrid.length - 1] < phMax) {
+    phGrid.push(phMax);
+    for (const th of thGrid) {
+      const mirrorTh = ((180 - th) % 360 + 360) % 360;
+      const sourceTh = gridMap.has(mirrorTh) ? mirrorTh : th;
+      gridMap.get(th).set(phMax, gridMap.get(sourceTh).get(phMin));
+    }
+  }
+
+  // 4. 2D Bilinear Interpolation with theta = 90° (Up) and phi in [0, 360)
+  function interpLbs(thetaPrime, phiPrime) {
+    let th = ((thetaPrime % 360) + 360) % 360;
+
+    if (!is2D) {
+      const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
+      const th0 = thGrid[i], th1 = thGrid[i + 1];
+      const u = (th - th0) / (th1 - th0);
+      const p0 = gridMap.get(th0).get(phMin);
+      const p1 = gridMap.get(th1).get(phMin);
+      return p0 + u * (p1 - p0);
+    }
+
+    // Fold phi' from [0, 360) into [0, 180] using vertical axis symmetry (theta = 90° is Up)
+    let ph = ((phiPrime % 360) + 360) % 360;
+    if (ph > 180) {
+      th = ((180 - th) % 360 + 360) % 360;
+      ph = ph - 180;
+    }
+
+    const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
+    const th0 = thGrid[i], th1 = thGrid[i + 1];
+    const u = (th - th0) / (th1 - th0);
+
+    const j = Math.max(0, Math.min(Math.floor((ph - phGrid[0]) / phStep), phGrid.length - 2));
+    const ph0 = phGrid[j], ph1 = phGrid[j + 1];
+    const v = (ph - ph0) / (ph1 - ph0);
+
+    const q00 = gridMap.get(th0).get(ph0);
+    const q10 = gridMap.get(th1).get(ph0);
+    const q01 = gridMap.get(th0).get(ph1);
+    const q11 = gridMap.get(th1).get(ph1);
+
+    return (1 - u) * (1 - v) * q00 +
+           u * (1 - v) * q10 +
+           (1 - u) * v * q01 +
+           u * v * q11;
+  }
+
+  // 5. Monte Carlo histogram generation
+  var histograms = [];
+  for (var fi = 0; fi < fun.length; fi++) {
+    for (var ai = 0; ai < aRange.length / fun.length; ai++) {
+      var idx = (fi * aRange.length / fun.length) + ai;
+      const thSamples = fun[fi](aMean, aRange[idx], NN).split(',').map(Number);
+
+      // Uniform swimming direction phi' over [0°, 360°)
+      const phSamples = is2D
+        ? Array.from({ length: NN }, () => Math.random() * 360)
+        : new Array(NN).fill(phMin);
+
+      const binWidth = (tsMax - tsMin) / numBins;
+      const counts = new Array(numBins).fill(0);
+
+      for (let k = 0; k < NN; k++) {
+        const ts = 20 * Math.log10(interpLbs(thSamples[k], phSamples[k]));
+        const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
+        if (bin >= 0 && bin < numBins) counts[bin]++;
+      }
+
+      var histogram = counts.map((count, i) => ({
+        TS: Number((tsMin + i * binWidth).toFixed(4)),
+        PDF: Number((count / (NN * binWidth)).toFixed(4))
+      }));
+
+      histogram.name = `${fun[fi].name}(${aMean}°`;
+      histogram.name += fun[fi].name == 'U' ? `,${aRange[idx]}°)` : `;±${aRange[idx] / 2}°)`;
+      histograms.push(histogram);
+    }
+  }
+  return histograms;
+}
+
 
 function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
   const svg = document.getElementById(svgId);
@@ -1405,7 +1627,7 @@ toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan
 
 layer.appendChild(toggleText);
 
-var toggleText2 = svg_title("&nbsp;&nbsp;&nbsp;&nbsp;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
+var toggleText2 = svg_title("&#160;&#160;&#160;&#160;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
 
 // 6a. Draw clickable dots
 svg.querySelectorAll(".dataset-dot").forEach(el => el.remove());
@@ -4203,6 +4425,9 @@ function readFile2(e) {  // local file reader
 }
 
 function writeFile(data, filename) {
+	if(filename.endsWith('.svg')) {
+		data = data.replaceAll("&nbsp;","&#160;");
+	}
 	var file = new Blob([data], {type: "plain/text;charset=utf-8"});
 	if (window.navigator.msSaveOrOpenBlob) // IE10+
 		window.navigator.msSaveOrOpenBlob(file, filename);
@@ -5377,7 +5602,7 @@ if(s3) {
   echo_plot(); // clear plot
 }
 /* --- MM 6-12-2026 --- histogram --- */
-			if(v1 && v1.length>2 && parseInt(v1[2])==1) {
+			if(v1 && v1.length>2) { // && parseInt(v1[2])==1) {
 				clear_img();
 				hist_plot(s); 
 			} else {
@@ -5945,7 +6170,7 @@ function echo_plot(x, y1, y2, y3) {
   }
   //clear_img();
 
-  const htitle = svg_title(Tmtx>0?'':"&nbsp;&nbsp;&nbsp;&nbsp;&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'>(<tspan font-style='italic'>f<tspan font-style='normal'>)");
+  const htitle = svg_title(Tmtx>0?'':"&#160;&#160;&#160;&#160;&#8466;<tspan dy='6' font-size='0.8em'>BS</tspan><tspan dy='-6' font-style='normal'>(<tspan font-style='italic'>f<tspan font-style='normal'>)");
  
   if(!x || x.length==0) return; // clear only
 
@@ -6241,7 +6466,7 @@ if(s3) {
 						+document.getElementById("ph").value + ','+document.getElementById("f0").value + ','
 						+document.getElementById("c0").value + '');
 				}
-				if(v1 && v1.length>2 && parseInt(v1[2])==1) { 
+				if(v1 && v1.length>2) { // && parseInt(v1[2])==1) { 
                                   // angular scanning data -> histogram TS_PDF
 				  hist_plot(s);
 				} else {
