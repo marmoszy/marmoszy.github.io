@@ -1155,7 +1155,7 @@ const rawTable = `
 */
 
 
-function TS_PDF0(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fun=[U,N], NN=10000) {
+function TS_PDF0(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fun=[N,U], NN=10000) {
   if(!aRange) { aRange=tilt_range; }
   const pts = s.trim().split('\n').filter(l => l.trim()!==""&&!l.trim().startsWith("#"))
     .map(l => l.trim().split(/\s+/).map(Number))
@@ -1194,7 +1194,7 @@ function TS_PDF0(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, f
   return histograms;
 }
 
-function TS_PDF1(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [U, N], NN = 10000) {
+function TS_PDF1(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [N, U], NN = 10000) {
   if (!aRange) { aRange = tilt_range; }
 
   // 1. Parse (theta, phi, l_bs)
@@ -1310,7 +1310,7 @@ function TS_PDF1(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange =
   return histograms;
 }
 
-function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [U, N], NN = 10000) {
+function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [N, U], NN = 10000) {
   if (!aRange) { aRange = tilt_range; }
 
   const lines = s.trim().split('\n').map(l => l.trim()).filter(l => l !== "");
@@ -1666,7 +1666,7 @@ toggleText.setAttribute("font-size", "14px");
 toggleText.setAttribute("fill", "#000"); //hcolor);
 toggleText.style.cursor = "pointer";
 toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
-toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan font-style='normal' font-size=0.8em dy=6>TS</tspan><tspan font-size=1em dy=-6>(TS; U(90°, 360°))"; 
+toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan font-style='normal' font-size=0.8em dy=6>TS</tspan><tspan font-size=1em dy=-6>(TS; N(90°,±90°))"; 
 
 layer.appendChild(toggleText);
 
