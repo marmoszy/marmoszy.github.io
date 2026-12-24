@@ -119,7 +119,7 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[sphere(0.01905,6)]">Medium resolution sphere</option>
   <option value="[sphere(0.01905,8)]">High resolution sphere</option>
   <option value="[sphere(0.01905,10)]">Very high resolution sphere</option>
-  <option value="[sphere(0.01905,4)];[sphere(0.01905*2,6)]"> Shell sphere</option>
+  <option value="[sphere(0.01905,4)];[sphere(0.01905*2,6),'g=1.4,h=1.4']"> Shell sphere</option>
   <option value="[sphere(0.01905,4),[-0.01905*2,0,0]],[sphere(0.01905,4),[0.01905*2,0,0]]"> Two same spheres</option>
   <option value="[sphere(0.01905,4),[-0.01905*2,0,0]];[sphere(0.01905,4),[0.01905*2,0,0]]"> Two different spheres</option>
 </optgroup>
@@ -1893,8 +1893,11 @@ var tilt_range = [180,120,60,60,120,180];  // angular ranges when calculating TS
 var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north" 
 var obj_type = 0;     // 0-soft, 1-hard, 2-fluid, 3-elastic, 4-soft-in-fluid, 5-soft-and-hard
 var Tmtx = 0;
-
 var Tmatrix ='';
+var g = 1.04;         // fluid fish body desity ratio
+var h = 1.04;         // fluid fish body sound velocity ratio
+var g2 = 1.5;         // fluid fish bones desity ratio
+var h2 = 2;           // fluid fish bones sound velocity ratio
 
 const solvers =
   ["Gauss", "BlockedLU", "ACA-GMRES", "LDLt"
@@ -6743,7 +6746,7 @@ if(s3) {
 		c0 = parseFloat(document.getElementById("c0").value);
 		ph = parseFloat(document.getElementById("ph").value);
 		rr = parseFloat(document.getElementById("r0")?.value) || 0; // point source distance
-		var rest = {
+		var rest = { // additional paramters for the worker 
 nf_r0 : nf_r0, 
 nf_m : nf_m, 
 nf_n : nf_n, 
@@ -6759,7 +6762,8 @@ f_step : parseFloat(f_step),
 obj_type : obj_type,
 Sc : Sc,
 Tmtx : Tmtx,
-cx : cx
+cx : cx,
+g : parseFloat(g), h: parseFloat(h), g2: parseFloat(g2), h2:parseFloat(h2), 
                 };
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
@@ -9035,16 +9039,19 @@ function grad_b(heap, solver, nor, d, k) {
     }
 }
 
-function gaussian0Wasm(S,solver=1) { // using gauss, heap
+function gaussian0Wasm(S, solver=1, written=true) { // using gauss, heap
   const n = S.length;
   const matOffset = 0;
   var k = matOffset;
   const off = solver==2 ? n*n : 1;
   const inc = solver==2 ? 1 : 2;
-//  assuming direct write to C/Webassembly memory (MM 22.3.2026)
-//  for(var i=0; i<n; i++) {for(var j=0; j<n; j++) { 
-//		heap[k] = S[i][j].re; heap[k+off] = S[i][j].im; k += inc; 
-//  }}
+  if(!written) {
+    for(var i=0; i<n; i++) { 
+       for(var j=0; j<n; j++) { 
+		heap[k] = S[i][j].re; heap[k+off] = S[i][j].im; k += inc; 
+       }
+    }
+  } // else // assuming directly written to C/Webassembly memory (MM 22.3.2026)
   if(solver==2) {
 	//blocked_lu(n, matOffset * 8, 32);
 	blocked_lu_soa(n, matOffset * 8, (matOffset+n*n) * 8, n);
@@ -9054,7 +9061,7 @@ function gaussian0Wasm(S,solver=1) { // using gauss, heap
   }
 }
 
-function gaussian1Wasm(f,solver=1) { // using gauss, heap
+function gaussian1Wasm(f, solver=1) { // using gauss, heap
   const n = f.length;
   const matOffset = 0;
   const outOffset = n * n * 2;
@@ -11638,7 +11645,7 @@ function solve_gmres_on_cpu(cpu_A_half, cpu_b, max_iter = 30, tol = 1e-5) {
 
         let w_norm = 0.0;
         for (let i = 0; i < M * 2; i++) w_norm += w[i] * w[i];
-        w_norm = Math.sqrt(w_norm);
+        w_norm = Math.sqrt(w_norm)
         
         H[k + 1][k] = w_norm;
         for (let i = 0; i < M * 2; i++) V[k + 1][i] = w[i] / (w_norm || 1e-15);
@@ -12910,7 +12917,11 @@ function userToSphericalHarmonics(thetaUser, phiUser, isPropagationDir = false) 
 
 async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest) {
 
-  if(rest.Sc && rest.Sc.length>0) eval(rest.Sc);   // string params (MM 12.12.2026)
+  var g = rest.g, h = rest.h, g2 = rest.g2, h2 = rest.h2; // default fluid ratios
+
+  if(rest.Sc && rest.Sc.length>0) { // string params (MM 12.12.2026)
+    eval(rest.Sc);   
+  }
 
   obj_type = rest.obj_type; // set obj_type for worker (MM 9.12.2026)
 
@@ -13198,11 +13209,9 @@ for(var mi = 0; mi < mm; mi++) {
           }
           if (solver == 1 || solver == 2) {
             if(obj_type==4) {
-              console.log("Running in soft mode. Meshes:  "+meshes.length +" ("+ rest.cx.length+")");
-              phi = solve(S, f);	
-            } else {
-              phi = gaussian1Wasm(f, solver);
+              console.log("Running in soft mode - meshes:  "+meshes.length +" ("+ rest.cx.length+")");
             }
+            phi = gaussian1Wasm(f, solver);
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
 
@@ -13220,26 +13229,25 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, rhs_2N, matA_fluid);
     //const Q_2N = solve(matA_fluid, rhs_2N);
     phi = Q_2N.slice(0, x.length);
-} else if (obj_type==4) { // soft inside fluid (4): x[0]-soft bladder, x[1]-outer fluid skin
-  console.log("Soft inside fluid");
+} else if (obj_type==4) { // soft inside fluid (type 4): x[0]-soft bladder, x[1]-outer fluid skin
+  console.log("soft inside fluid mode:"," isPair=",isPair," pair.length=",pair.length);
   if(1) {
     var vx1 = pair[0].v;
     var fx1 = pair[0].e;
     var vx2 = pair[1].v;
     var fx2 = pair[1].e;
-    var g = 1.04;
-    var h = 1.04;
+    // var d=[0, 1, 0], g = 1.04, h = 1.04; // use earlier defined
     console.log("pair: ",vx1.length,fx1.length,vx2.length,fx2.length, k, d, g, h);
-    //async function softinfluid(vx1, fx1, vx2, fx2, k, d=[0,-1,0], g=1.04, h=1.04) {
+    //async function softinfluid(vx1, fx1, vx2, fx2, k, d, g, h) {
     var [x, n, s] = geometry(vx1, fx1);
     var [x2, n2, s2] = geometry(vx2, fx2);
     var [A, b, x1_in] = softinfluid_Ab2(x2, n2, s2,  x, s,  k, d,  g, h);  // soft-in-fluid MFS
-    u = solve(A, b);
+    // u = solve(A, b);
+    gaussian0Wasm(A, 2, false); // using blockedLU solver (2) with writing to wasm memory
+    u = gaussian1Wasm(b, 2); // using blockedLU solver (2)
     phi = u.slice(0,x2.length);
     x = x1_in;
-    //var r1f = ffpoints();
-    //var G1 = Green(x1_in, r1f, k); // src u1 on x1_in!
-    //var phi = cmvmul(G1, u.slice(0,x2.length));
+    //var psc = cmvmul(Green(x1_in, ffpoints(), k), phi); // src u1 on x1_in!
   } else {
     const N0 = x[0].length, N1 = x[1].length;
     const isBEM1 = (x2[1] === x[1]);
@@ -13440,24 +13448,23 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
           s += '## # ' + NR + 'x' + (NT / nn) + ' r=' + (r0) + ':' + (r0 * NR) + ' c=[' + cx + ',' + cy + ',' + cz + ']' + ' ph=' + (ph0) + '\n';
           s += '\n';
 
-	  //var xx=x;
-          //if(obj_type==4) x=x[1];
-          for (var j = 0; j < NR; j++) { // polar grid: NR x 360/n
-            var grid1 = Array.from({ length: NT / nn }, (_, i) => mul(Ry(ph0),
-              [[RR[j] * Math.cos(l * i * nn * pi / 180 + pi) + cx], [RR[j] * Math.sin(l * i * nn * pi / 180 + pi) + cy], [0 + cz]]));
-            const Sff1 = grid1.map(v => x.map(xj => {
-              const r = dist(xj, v);
+	  // using x, phi from previous calculation phase 
+          for (var j=0; j<NR; j++) { // polar grid: NR x 360/n
+            var grid1 = Array.from({ length: NT/nn }, (_,i) => mul(Ry(ph0),
+              [[RR[j]*Math.cos(l*i*nn*pi/180+pi)+cx]
+              ,[RR[j]*Math.sin(l*i*nn*pi/180+pi)+cy]
+              ,[0+cz]]));
+            const Sff1 = grid1.map(v => x.map(xj => { const r = dist(xj, v);
               return new Complex(Math.cos(k*r)/(4*pi*r), Math.sin(k*r)/(4*pi*r));
-            }));
-            console.log("matrixMultiplyVector2(Sff1,phi): ",Sff1.length,Sff1[0].length,phi);
+              }));
+            //console.log("matrixMultiplyVector2(Sff1,phi): ",Sff1.length,Sff1[0].length,phi);
             psc1 = multiplyMatrixVector(Sff1, phi);
             s += '## ';
-            for (var i = 0; i < psc1.length; i++) {
+            for (var i=0; i<psc1.length; i++) {
               s += psc1[i].abs().toFixed(6) + ' ';
             }
             s += '\n';
           }
-          //x=xx;
 }
 
           // surface incident pressure and normal velocity
