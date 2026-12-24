@@ -176,6 +176,15 @@ Full mm-bem package contains source codes in different programming languages for
 
 </optgroup>
 
+<optgroup id="tasks" label="Batch calculations" title="sequential calculations format: {[object1_def],[...]},{[object2_def],[...]},{[object3_def],[...]},...">
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Rotating target</option>
+  <option value="[msh(YFT_752x1500_sb),[0,0,0],Sxyz(0.7:1.4:0.1)]" title="Slice defined size increse from 0.7 to 1.4 of original size">Growing swimbladder</option>
+  <option value="{[krm(0,1,5),[-0.105,0,0],Rx(-90)]},{[krm(1,1,5),[-0.166,0,0],Rx(-90)]},{[krm(2,1,20),[-0.256,0,0],Rx(-90)]},{[krm(3,1,10),[-0.156,0,0],Rx(-90)]},{[krm(5,1,15),[-0.156,0,0],Rx(-90)]},{[krm(7,1,15),[-0.11,0,0],Rx(-90)]},{[krm(9,1,15),[-0.145,0,0],Rx(-90)]},{[krm(11,1,15),[-0.135,0,0],Rx(-90)]}" title="batch calculations format: {object1_def},{object2_def},{object3_def},...">Target Set</option>
+  <option value="[sphere(0.01905,<4,5,6,7,8>)]" title="List defined set: using <par1,par2,par3,...> as different parameters" >Increasing mesh resolution</option>
+  <option value="[sphere(<U(0.01905,0.02,10)>,5)]" title="Random function defined set: using <U(mean,range,list_size> as different parameters (U - uniform, L - logarithmic, N - 3sigma truncated normal)">Random function-defined targets</option>
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(<N(-10,30,10)>).Rx(<N(0,45,10)>)]" title="Random orientation: Rz(-tilt_angle) Rx(roll_angle)" >Random orientation target</option>
+</optgroup>
+
 <optgroup label="Exact targets">
   <option value="soft_sphere(0.01905)">Exact soft sphere (theory)*</option>
   <option value="hard_sphere(0.01905)">Exact hard sphere (theory)*</option>
@@ -195,10 +204,10 @@ Full mm-bem package contains source codes in different programming languages for
 </optgroup>
 
 <optgroup label="Other canonical targets">
-  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/2)]">Prolate spheroid</option>
-  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/3)]">Ellipsoid</option>
-  <option value="[ellipsoid(0.01905,0.01905/2,0.01905/3),[0,0,0],Rz(-11)]">Ellipsoid z-axis rotated</option>
-  <option value="[sb2ellipsoids(0.01905,0.01905/2,0.01905/3,10,20)]" title="sb2ellipsoid(l, h, w, angle, n_crossections)">Double ellipsoid</option>
+  <option value="[ellipsoid(0.01905,0.01905/4,0.01905/4)]">Prolate spheroid</option>
+  <option value="[ellipsoid(0.01905,0.01905/3,0.01905/4)]">Ellipsoid</option>
+  <option value="[ellipsoid(0.01905,0.01905/3,0.01905/4),[0,0,0],Rz(-11)]">Ellipsoid z-axis rotated</option>
+  <option value="[sb2ellipsoids(0.01905,0.01905/2,0.01905/3,10,20,[1/2,1/2.5,1/2, 1/4,1/3,1/2, 1/6,1/6,0])]" title="sb2ellipsoid(l, h, w, angle, n_crossections,[9-coeffs])">Double ellipsoid</option>
   <option value="[superellipsoid(0.04,0.00075,0.0025,-22,0,4,4,25)]">Superellipsoid</option>
   <option value="[cylinder(0.06,0.01)]">Cylinder</option>
   <option value="[cylinder(0.06,0.01,0.01),[0,0,0],Rz(-22)]">Cylinder z-axis rotated</option>
@@ -216,14 +225,6 @@ Full mm-bem package contains source codes in different programming languages for
 
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Fish body generator</option>
 
-</optgroup>
-
-<optgroup id="tasks" label="Batch calculations" title="sequential calculations format: {[object1_def],[...]},{[object2_def],[...]},{[object3_def],[...]},...">
-  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,10]),[0,0,0],Rz(-30:30:5)]" title="Slice defined set: using start:end:step as param" >Rotating target</option>
-  <option value="[msh(YFT_752x1500_sb),[0,0,0],Sxyz(0.7:1.4:0.1)]" title="Slice defined size increse from 0.7 to 1.4 of original size">Growing swimbladder</option>
-  <option value="{[krm(0,1,5),[-0.105,0,0],Rx(-90)]},{[krm(1,1,5),[-0.166,0,0],Rx(-90)]},{[krm(2,1,20),[-0.256,0,0],Rx(-90)]},{[krm(3,1,10),[-0.156,0,0],Rx(-90)]},{[krm(5,1,15),[-0.156,0,0],Rx(-90)]},{[krm(7,1,15),[-0.11,0,0],Rx(-90)]},{[krm(9,1,15),[-0.145,0,0],Rx(-90)]},{[krm(11,1,15),[-0.135,0,0],Rx(-90)]}" title="batch calculations format: {object1_def},{object2_def},{object3_def},...">Target Set</option>
-  <option value="[sphere(0.01905,<4,5,6,7,8>)]" title="List defined set: using <par1,par2,par3,...> as different parameters" >Increasing mesh resolution</option>
-  <option value="[sphere(<U(0.01905,0.02,10)>,5)]" title="Random function defined set: using <U(mean,range,list_size> as different parameters (U - uniform, L - logarithmic, N - 3sigma truncated normal)">Random function-defined targets</option>
 </optgroup>
 
 <optgroup id="files" label="Opened files">
@@ -3274,6 +3275,138 @@ function update_near_field(s) {
 
 }
 
+/**
+ * Generuje (n + 1)^2 równomiernie rozmieszczonych punktów [x, y, z] na sferze o promieniu a.
+ * @param {number} n - Maksymalny stopień harmoniki sferycznej (np. 2, 6).
+ * @param {number} radius - Promień sfery (a), domyślnie 1.
+ * @param {number} iterations - Liczba iteracji wyrównujących odstępy (domyślnie 300).
+ * @param {number} lr - Współczynnik kroku symulacji (domyślnie 0.01).
+ * @returns {Array<[number, number, number]>} Tablica punktów [x, y, z] na sferze o promieniu a.
+ */
+function generateSHPoints(n, radius = 1, iterations = 300, lr = 0.01) {
+  const K = (n + 1) * (n + 1);
+  const points = [];
+  const goldenRatio = (1 + Math.sqrt(5)) / 2;
+  // 1. Inicjalizacja na sferze jednostkowej (Fibonacciego)
+  for (let i = 0; i < K; i++) {
+    const idx = i + 0.5;
+    const phi = Math.acos(1 - (2 * idx) / K);
+    const theta = (2 * Math.PI * idx) / goldenRatio;
+    points.push([
+      Math.sin(phi) * Math.cos(theta),
+      Math.cos(phi),
+      Math.sin(phi) * Math.sin(theta)
+    ]);
+  }
+  // 2. Relaksacja Thomsona na sferze jednostkowej (gwarantuje stabilność kroku lr)
+  if (K > 1) {
+    for (let iter = 0; iter < iterations; iter++) {
+      const forces = Array.from({ length: K }, () => [0, 0, 0]);
+      for (let i = 0; i < K; i++) {
+        for (let j = i + 1; j < K; j++) {
+          const dx = points[i][0] - points[j][0];
+          const dy = points[i][1] - points[j][1];
+          const dz = points[i][2] - points[j][2];
+          const distSq = dx * dx + dy * dy + dz * dz;
+          const dist = Math.sqrt(distSq);
+          const invDistCube = dist > 1e-6 ? 1 / (distSq * dist) : 0;
+          const fx = dx * invDistCube;
+          const fy = dy * invDistCube;
+          const fz = dz * invDistCube;
+          forces[i][0] += fx;
+          forces[i][1] += fy;
+          forces[i][2] += fz;
+          forces[j][0] -= fx;
+          forces[j][1] -= fy;
+          forces[j][2] -= fz;
+        }
+      }
+      for (let i = 0; i < K; i++) {
+        const nx = points[i][0] + lr * forces[i][0];
+        const ny = points[i][1] + lr * forces[i][1];
+        const nz = points[i][2] + lr * forces[i][2];
+        const len = Math.hypot(nx, ny, nz);
+        points[i][0] = nx / len;
+        points[i][1] = ny / len;
+        points[i][2] = nz / len;
+      }
+    }
+  }
+  // 3. Skalowanie wszystkich punktów do zadanego promienia a
+  if (radius !== 1) {
+    for (let i = 0; i < K; i++) {
+      points[i][0] *= radius;
+      points[i][1] *= radius;
+      points[i][2] *= radius;
+    }
+  }
+  return points;
+}
+/**
+ * Oblicza rzeczywistą harmonikę sferyczną Y_n^m(x, y, z) przy użyciu współrzędnych sferycznych (sin/cos).
+ * Konwencja układu: oś Y w górę (Y-up), bez fazy Condona-Shortleya.
+ * 
+ * @param {number} n - Stopień / pasmo harmoniki (n >= 0).
+ * @param {number} m - Rząd harmoniki (-n <= m <= n).
+ * @param {number} x - Współrzędna X na sferze jednostkowej.
+ * @param {number} y - Współrzędna Y na sferze jednostkowej (wysokość).
+ * @param {number} z - Współrzędna Z na sferze jednostkowej.
+ * @returns {number} Wartość harmoniki Y_n^m w podanym kierunku.
+ */
+function evalSH(n, m, x, y, z) {
+  // 1. Przeliczenie kartezjańskich (x, y, z) na kąty sferyczne (theta, phi)
+  const clampedY = Math.max(-1.0, Math.min(1.0, y)); // Zabezpieczenie przed błędem precyzji > 1.0
+  const theta = Math.acos(clampedY);                 // Kąt od osi Y w [0, PI]
+  const phi = Math.atan2(z, x);                      // Kąt azymutalny w [-PI, PI]
+
+  const cosTheta = Math.cos(theta); // Równe clampedY
+  const sinTheta = Math.sin(theta);
+  const absM = Math.abs(m);
+
+  // 2. Stowarzyszony wielomian Legendre'a P_n^|m|(cos(theta))
+  let pmm = 1.0;
+  if (absM > 0) {
+    let fact = 1.0;
+    for (let i = 1; i <= absM; i++) {
+      pmm *= fact * sinTheta;
+      fact += 2.0;
+    }
+  }
+
+  let pnm = pmm;
+  if (n > absM) {
+    let pmmp1 = cosTheta * (2.0 * absM + 1.0) * pmm;
+    if (n === absM + 1) {
+      pnm = pmmp1;
+    } else {
+      let pll = 0.0;
+      for (let ll = absM + 2; ll <= n; ll++) {
+        pll = ((2.0 * ll - 1.0) * cosTheta * pmmp1 - (ll + absM - 1.0) * pmm) / (ll - absM);
+        pmm = pmmp1;
+        pmmp1 = pll;
+      }
+      pnm = pll;
+    }
+  }
+
+  // 3. Stała normalizacyjna K_n^|m|
+  let factRatio = 1.0;
+  for (let i = n - absM + 1; i <= n + absM; i++) {
+    factRatio *= i;
+  }
+  const K = Math.sqrt(((2.0 * n + 1.0) / (4.0 * Math.PI)) / factRatio);
+
+  // 4. Część azymutalna z wykorzystaniem Math.cos i Math.sin
+  if (m === 0) {
+    return K * pnm;
+  } else if (m > 0) {
+    return Math.SQRT2 * K * pnm * Math.cos(m * phi);
+  } else {
+    return Math.SQRT2 * K * pnm * Math.sin(absM * phi);
+  }
+}
+
+
 // ---- update functions
 
 function update_axes() {
@@ -3333,7 +3466,7 @@ function update_wave_direction(svg,th,ph,f0,c0) { // using global r0max!
   draw_box("svg1","B1",-l/2,l/2,-l/2,l/2,-l/2,l/2,box_onoff?'black':'none');
 
   var r = (r0max * 1.5)||(c0/f0/2 * 5); //Math.sqrt(2);
-  
+
   var rr = parseFloat(document.getElementById("r0")?.value);
   var b0 = parseFloat(document.getElementById("b0")?.value);
   var point_source = false, aperture=false;
@@ -3343,6 +3476,23 @@ function update_wave_direction(svg,th,ph,f0,c0) { // using global r0max!
 	  r = Math.abs(rr) * c0/f0;
   }
   b0 *= c0/f0;
+
+if(Tmtx>0) {
+  if(Tmatrix.length==0) {
+    var n = th, m = ph;
+    //const pts = generateSHPoints(Tmtx, r);
+    const pts = [[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]];
+    const arrows = pts.map(([px, py, pz]) => {
+      const val = evalSH(n, m, px / r, py / r, pz / r);
+      return { pos: [px, py, pz], length: Math.abs(val), color: val>=0?'red':'blue'};
+    });
+    for(var i=0;i<arrows.length;i++) {
+      var el = svg_createpoint(svg, "th_xy"+i, V(P(arrows[i].pos)), arrows[i].color);
+    }
+  } else {
+    document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); 
+  }
+} else {
 
 // --- two circles for showing wave direction
 
@@ -3431,6 +3581,8 @@ function update_wave_direction(svg,th,ph,f0,c0) { // using global r0max!
   	  el=svg_createpath(svg,"th_xy_a2",[[]],"none",1,"1,0",0,"none",0.25);	// clear aperture
   	  el=svg_createpoint(svg,"th_xy",[[]],"none");	                        // clear point
   }
+
+} // end else Tmtx>0
 
 // near field circle
 /*	
@@ -6546,10 +6698,11 @@ function calculate() {  // start calculations
 		if(!insideBlockProcessing) {
 			svgCollection = [], svgCollection1 = [];
 		}
-// T-matrix clear
+// T-matrix clear, clear surface points
 const svg = document.getElementById('svg1');
 const existingImg = svg.querySelector('#t-matrix-img');
 if (existingImg) existingImg.remove();
+Tmatrix=[];
 
 		worker.onmessage = function(event) {
 			var s = event.data;
@@ -6565,6 +6718,7 @@ imgEl.addEventListener('click',
 svg.addEventListener('click', (e) => { if(imgEl.style.display === 'none') { 
   e.stopImmediatePropagation(); e.preventDefault();imgEl.style.display='';}},{capture:true});
 svg.appendChild(imgEl);
+document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); 
 
                         } else
 			if(s.startsWith('[') && s.endsWith(']')) {
