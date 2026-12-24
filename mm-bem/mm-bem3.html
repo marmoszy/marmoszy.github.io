@@ -3275,94 +3275,14 @@ function update_near_field(s) {
 
 }
 
-/**
- * Generuje (n + 1)^2 równomiernie rozmieszczonych punktów [x, y, z] na sferze o promieniu a.
- * @param {number} n - Maksymalny stopień harmoniki sferycznej (np. 2, 6).
- * @param {number} radius - Promień sfery (a), domyślnie 1.
- * @param {number} iterations - Liczba iteracji wyrównujących odstępy (domyślnie 300).
- * @param {number} lr - Współczynnik kroku symulacji (domyślnie 0.01).
- * @returns {Array<[number, number, number]>} Tablica punktów [x, y, z] na sferze o promieniu a.
- */
-function generateSHPoints(n, radius = 1, iterations = 300, lr = 0.01) {
-  const K = (n + 1) * (n + 1);
-  const points = [];
-  const goldenRatio = (1 + Math.sqrt(5)) / 2;
-  // 1. Inicjalizacja na sferze jednostkowej (Fibonacciego)
-  for (let i = 0; i < K; i++) {
-    const idx = i + 0.5;
-    const phi = Math.acos(1 - (2 * idx) / K);
-    const theta = (2 * Math.PI * idx) / goldenRatio;
-    points.push([
-      Math.sin(phi) * Math.cos(theta),
-      Math.cos(phi),
-      Math.sin(phi) * Math.sin(theta)
-    ]);
-  }
-  // 2. Relaksacja Thomsona na sferze jednostkowej (gwarantuje stabilność kroku lr)
-  if (K > 1) {
-    for (let iter = 0; iter < iterations; iter++) {
-      const forces = Array.from({ length: K }, () => [0, 0, 0]);
-      for (let i = 0; i < K; i++) {
-        for (let j = i + 1; j < K; j++) {
-          const dx = points[i][0] - points[j][0];
-          const dy = points[i][1] - points[j][1];
-          const dz = points[i][2] - points[j][2];
-          const distSq = dx * dx + dy * dy + dz * dz;
-          const dist = Math.sqrt(distSq);
-          const invDistCube = dist > 1e-6 ? 1 / (distSq * dist) : 0;
-          const fx = dx * invDistCube;
-          const fy = dy * invDistCube;
-          const fz = dz * invDistCube;
-          forces[i][0] += fx;
-          forces[i][1] += fy;
-          forces[i][2] += fz;
-          forces[j][0] -= fx;
-          forces[j][1] -= fy;
-          forces[j][2] -= fz;
-        }
-      }
-      for (let i = 0; i < K; i++) {
-        const nx = points[i][0] + lr * forces[i][0];
-        const ny = points[i][1] + lr * forces[i][1];
-        const nz = points[i][2] + lr * forces[i][2];
-        const len = Math.hypot(nx, ny, nz);
-        points[i][0] = nx / len;
-        points[i][1] = ny / len;
-        points[i][2] = nz / len;
-      }
-    }
-  }
-  // 3. Skalowanie wszystkich punktów do zadanego promienia a
-  if (radius !== 1) {
-    for (let i = 0; i < K; i++) {
-      points[i][0] *= radius;
-      points[i][1] *= radius;
-      points[i][2] *= radius;
-    }
-  }
-  return points;
-}
-/**
- * Oblicza rzeczywistą harmonikę sferyczną Y_n^m(x, y, z) przy użyciu współrzędnych sferycznych (sin/cos).
- * Konwencja układu: oś Y w górę (Y-up), bez fazy Condona-Shortleya.
- * 
- * @param {number} n - Stopień / pasmo harmoniki (n >= 0).
- * @param {number} m - Rząd harmoniki (-n <= m <= n).
- * @param {number} x - Współrzędna X na sferze jednostkowej.
- * @param {number} y - Współrzędna Y na sferze jednostkowej (wysokość).
- * @param {number} z - Współrzędna Z na sferze jednostkowej.
- * @returns {number} Wartość harmoniki Y_n^m w podanym kierunku.
- */
-function evalSH(n, m, x, y, z) {
-  // 1. Przeliczenie kartezjańskich (x, y, z) na kąty sferyczne (theta, phi)
-  const clampedY = Math.max(-1.0, Math.min(1.0, y)); // Zabezpieczenie przed błędem precyzji > 1.0
-  const theta = Math.acos(clampedY);                 // Kąt od osi Y w [0, PI]
-  const phi = Math.atan2(z, x);                      // Kąt azymutalny w [-PI, PI]
-
-  const cosTheta = Math.cos(theta); // Równe clampedY
+function evalSH(n, m, x, y, z) { // Y_n^m(x, y, z) on sphere with Y-up
+  // 1. (x, y, z) tp spherical angles (theta, phi)
+  const clampedY = Math.max(-1.0, Math.min(1.0, y)); 
+  const theta = Math.acos(clampedY);                 // angle from Y [0, PI]
+  const phi = Math.atan2(z, x);                      // azimuthal angle [-PI, PI]
+  const cosTheta = Math.cos(theta); // clampedY
   const sinTheta = Math.sin(theta);
   const absM = Math.abs(m);
-
   // 2. Stowarzyszony wielomian Legendre'a P_n^|m|(cos(theta))
   let pmm = 1.0;
   if (absM > 0) {
@@ -3372,7 +3292,6 @@ function evalSH(n, m, x, y, z) {
       fact += 2.0;
     }
   }
-
   let pnm = pmm;
   if (n > absM) {
     let pmmp1 = cosTheta * (2.0 * absM + 1.0) * pmm;
@@ -3388,14 +3307,12 @@ function evalSH(n, m, x, y, z) {
       pnm = pll;
     }
   }
-
   // 3. Stała normalizacyjna K_n^|m|
   let factRatio = 1.0;
   for (let i = n - absM + 1; i <= n + absM; i++) {
     factRatio *= i;
   }
   const K = Math.sqrt(((2.0 * n + 1.0) / (4.0 * Math.PI)) / factRatio);
-
   // 4. Część azymutalna z wykorzystaniem Math.cos i Math.sin
   if (m === 0) {
     return K * pnm;
@@ -3477,11 +3394,11 @@ function update_wave_direction(svg,th,ph,f0,c0) { // using global r0max!
   }
   b0 *= c0/f0;
 
-if(Tmtx>0) {
-  if(Tmatrix.length==0) {
+if(Tmtx>0) { // simplified visualisation of spherical harmonics as 6-axes-points
+  if(Tmatrix.length==0) { // only when calculating
     var n = th, m = ph;
     //const pts = generateSHPoints(Tmtx, r);
-    const pts = [[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]];
+    const pts = [[r,0,0], [-r,0,0], [0,r,0], [0,-r,0], [0,0,r], [0,0,-r]];
     const arrows = pts.map(([px, py, pz]) => {
       const val = evalSH(n, m, px / r, py / r, pz / r);
       return { pos: [px, py, pz], length: Math.abs(val), color: val>=0?'red':'blue'};
@@ -3490,7 +3407,7 @@ if(Tmtx>0) {
       var el = svg_createpoint(svg, "th_xy"+i, V(P(arrows[i].pos)), arrows[i].color);
     }
   } else {
-    document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); 
+    document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); // clear
   }
 } else {
 
@@ -4723,6 +4640,16 @@ function pinc(x, k, d = [0, -1, 0]) {
     return b;
 }
 
+function _pinc(x, k, d = [0, -1, 0]) {
+    const n = x.length;
+    const b = new Array(n);
+    for (let i = 0; i < n; i++) {
+        const phi = k * (x[i][0]*d[0] + x[i][1]*d[1] + x[i][2]*d[2]);
+        b[i] = { re: -Math.cos(phi), im: -Math.sin(phi)};
+    }
+    return b;
+}
+
 function ffpoints(r = 1) {
     var pts = new Array(360);
     for(var i=0; i<pts.length; i++) {
@@ -5137,7 +5064,7 @@ async function test(vx1, fx1, cx1) {
     vx2 = vx1.map(([px, py, pz]) => [2 * px, 2 * py, 2 * pz]);
     fx2 = fx;
   }
-  if(confirm("Run test on two meshes: "+
+  if(confirm("Run test on two meshes"+(fx1==fx2?"(second mesh 2 times larger)":"") +": "+
       vx.length+"->"+vx1.length+" "+vx2.length+"\n"+
       fx.length+"->"+fx1.length+" "+fx2.length)) {
 
@@ -6831,7 +6758,8 @@ mm_nn : mm_nn,
 f_step : parseFloat(f_step),
 obj_type : obj_type,
 Sc : Sc,
-Tmtx : Tmtx
+Tmtx : Tmtx,
+cx : cx
                 };
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
@@ -12972,7 +12900,10 @@ function userToSphericalHarmonics(thetaUser, phiUser, isPropagationDir = false) 
   return [thetaSph, phiSph]; // { thetaSph, phiSph, vec: [x, y, z] };
 }
 
-` + solve.toString();  
+` + solve.toString() + geometry.toString() + ffpoints.toString() + cmvmul.toString()
+  + softinfluid_Ab2.toString() + grad_Arect.toString() + grad_b.toString()
+  + Green.toString() + pinc.toString()
+;  
 
 
 /* --- end of wasm_soft_header --- */
@@ -12988,6 +12919,10 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
   }
   if(obj_type==2) { // if fluid - only ACA-GMRES implemented
 	solver = 3;
+  }
+
+  if(obj_type==4) { // if soft in fluid - only ACA-GMRES
+        solver = 3;
   }
 
   // if (method == 2 && solver == 3) solver = 2; // if MFS not use ACA+GMRES
@@ -13009,7 +12944,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
   var v, e, m, n;
   while(l < lines.length) {
     if(lines[l].trim() == '$MeshFormat') { 
-console.log("wasm_soft_worker: ",lines[l].trim(),lines[l].trim() == '$MeshFormat')
+      //console.log("wasm_soft_worker: ",lines[l].trim(),lines[l].trim()=='$MeshFormat')
       n = parseInt(lines[l+4]);
       v = lines.slice(l+5, l+5+n).map(line => line.trim().split(/\s+/).slice(1, 4).map(parseFloat));
       m = parseInt(lines[l+n+7]);
@@ -13116,7 +13051,7 @@ for(var mi = 0; mi < mm; mi++) {
               for (let j = 0; j < m; j++) {
                 const r = dist(x[i], x[j]);
                 if (r != 0) {
-                  S[i] = new Complex(Math.cos(k * r) / (4 * pi * r), Math.sin(k * r) / (4 * pi * r));
+                  S[i] = new Complex(Math.cos(k*r)/(4*pi*r), Math.sin(k*r)/(4*pi*r));
                 } else {
                   S[i] = new Complex(k / 4, k / (4 * pi));
                 }
@@ -13209,10 +13144,6 @@ for(var mi = 0; mi < mm; mi++) {
 
     if(rest.Tmtx>0) {
       phmin = 0; phmax=nMax; phstep=1;
-      //for (let n = 0; n <= nMax; n++) {
-      //  for (let m = -n; m <= n; m++) {
-      //  }
-      //}
     }
 
      for (var ph0 = phmin; ph0 <= phmax; ph0 += phstep) {
@@ -13266,7 +13197,12 @@ for(var mi = 0; mi < mm; mi++) {
             f = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0);
           }
           if (solver == 1 || solver == 2) {
-            phi = gaussian1Wasm(f, solver);
+            if(obj_type==4) {
+              console.log("Running in soft mode. Meshes:  "+meshes.length +" ("+ rest.cx.length+")");
+              phi = solve(S, f);	
+            } else {
+              phi = gaussian1Wasm(f, solver);
+            }
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
 
@@ -13285,6 +13221,26 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     //const Q_2N = solve(matA_fluid, rhs_2N);
     phi = Q_2N.slice(0, x.length);
 } else if (obj_type==4) { // soft inside fluid (4): x[0]-soft bladder, x[1]-outer fluid skin
+  console.log("Soft inside fluid");
+  if(1) {
+    var vx1 = pair[0].v;
+    var fx1 = pair[0].e;
+    var vx2 = pair[1].v;
+    var fx2 = pair[1].e;
+    var g = 1.04;
+    var h = 1.04;
+    console.log("pair: ",vx1.length,fx1.length,vx2.length,fx2.length, k, d, g, h);
+    //async function softinfluid(vx1, fx1, vx2, fx2, k, d=[0,-1,0], g=1.04, h=1.04) {
+    var [x, n, s] = geometry(vx1, fx1);
+    var [x2, n2, s2] = geometry(vx2, fx2);
+    var [A, b, x1_in] = softinfluid_Ab2(x2, n2, s2,  x, s,  k, d,  g, h);  // soft-in-fluid MFS
+    u = solve(A, b);
+    phi = u.slice(0,x2.length);
+    x2 = x1_in;
+    //var r1f = ffpoints();
+    //var G1 = Green(x1_in, r1f, k); // src u1 on x1_in!
+    //var phi = cmvmul(G1, u.slice(0,x2.length));
+  } else {
     const N0 = x[0].length, N1 = x[1].length;
     const isBEM1 = (x2[1] === x[1]);
     const x2_out1 = isBEM1 ? x[1] : 
@@ -13293,35 +13249,31 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     const f_soft0 = Array.from({ length: N0 }, () => ({ re: 0, im: 0 })); 
     //   [0..N1-1] outer skin Phi, [N1..2N1-1] outer skin dPhi/dn, [2N1..2N1+N0-1] bladder Phi=0
     const rhs_total = [...f, ...f_hard1, ...f_soft0];
-
-/*
-const offset = 0.15; // lub Math.PI / (10 * k) dla odsunięcia wzdłuż normalnej nxyz
-const x2_in1  = x[1].map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
-const x2_out1 = x[1].map(p => [(1 + offset) * p[0], (1 + offset) * p[1], (1 + offset) * p[2]]);
-const x2_in0  = x[0].map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
-const x2_mfs = [x2_in0, x2_in1];
-*/
-
+    /*
+    const offset = 0.15; // lub Math.PI / (10 * k) dla odsunięcia wzdłuż normalnej nxyz
+    const x2_in1  = x[1].map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
+    const x2_out1 = x[1].map(p => [(1+offset) * p[0], (1+offset) * p[1], (1+offset) * p[2]]);
+    const x2_in0  = x[0].map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
+    const x2_mfs = [x2_in0, x2_in1];
+    */
     const x_row = [...x[1], ...x[1], ...x[0]];
     const x_col = [...x2[1], ...x2_out1, ...x2[0]];
-
     const matA_sif = makeSoftInsideFluidMatrixA(x, x2, x2_out1, nxyz, a, k, 1.04, 1.04);
-
-console.log("wasm_soft_worker4: ",obj_type,"->",{
-  N0, N1,
-  isBemIn0: x2[0] === x[0],
-  isBemIn1: x2[1] === x[1],
-  fLen: f.length,
-  rhsLen: rhs_total.length,
-  expectedLen: 2 * N1 + N0,
-  sampleDiag0: matA_sif(0, 0),
-  sampleDiag1: matA_sif(N1, N1),
-  sampleDiag2: matA_sif(2 * N1, 2 * N1)
-});
-
+    console.log("wasm_soft_worker4: ",obj_type,"->",{
+      N0, N1,
+      isBemIn0: x2[0] === x[0],
+      isBemIn1: x2[1] === x[1],
+      fLen: f.length,
+      rhsLen: rhs_total.length,
+      expectedLen: 2 * N1 + N0,
+      sampleDiag0: matA_sif(0, 0),
+      sampleDiag1: matA_sif(N1, N1),
+      sampleDiag2: matA_sif(2 * N1, 2 * N1)
+    });
     //const Q_total = bem_aca_gmres_wasm1(x_row, x_col, rhs_total, matA_sif);
     const Q_total = solve(matA_sif, rhs_total);
     phi = Q_total.slice(0, N1);
+  }
 }
 
           } else if (solver == 4) {
@@ -13406,10 +13358,11 @@ console.log("wasm_soft_worker4: ",obj_type,"->",{
              psc = await webgpu_farField3(x2, phi, r1, k);  // full solution
           } else {
             var xx=x;
-	    if(obj_type==4) x=x2[1];
+	    if(obj_type==4) x=x2;
             const Sff = r1.map(v => x.map(xj =>
               new Complex(Math.cos(-k * dot3(xj,v))/(4*pi), Math.sin(-k * dot3(xj,v))/(4*pi))));
 	    x=xx;
+            console.log("multiplyMatrixVector(Sff,phi):",Sff.length,Sff[0].length,phi.length);
             psc = multiplyMatrixVector(Sff, phi);
           } 
         } else { // old MFS
