@@ -90,7 +90,7 @@ This is a web-based demonstration of the mm-bem code, which calculates acoustic 
 The Input parameters section gives user interface for configuring simulations. Users can specify: (1) target mesh (2) plane wave direction angles <small><i>&theta;</i><sub>0</sub></small> and <small><i>&phi;</i><sub>0</sub></small> (3) its frequency <small><i>f</i><sub>0</sub></small> and (4) sound speed <small><i>c</i><sub>0</sub></small> in water (located in Configuration section). The target mesh could be selected from dropdown menu containing cannonical examples and swimbladder models. The mesh is displayed in the Data Visualisation section on the left 3D panel (Ctrl-H for help). The results of BEM calculations are shown in the right panel as 2D polar plot of the scattering pattern. In fishery acoustics wave directions for calculating <small>TS</small> includes dorsal aspect (<small><i>&theta;</i><sub>0</sub></small>=270&deg;), ventral aspect  (<small><i>&theta;</i><sub>0</sub></small>=90&deg;) and lateral aspect  (<small><i>&theta;</i><sub>0</sub></small>=0&deg; with <small><i>&phi;</i><sub>0</sub></small>=90&deg; or 270&deg;). The angles could be also set into scanning modes enabling calculations over a full angular range. When both angles are set into scanning mode, the output represents 3D backscattering length distribution, which is visualized in 3D View, replacing original mesh. The frequency parameter could be also set into scan mode across predefined frequency range (up to 360&nbsp;kHz). In such a case the results are visualised also in the polar plot with angular values representing frequencies in kHz. See Gallery section for examples.
 
 <p style="font-size:20;margin:16;max-width:940;text-align:justify">
-The fish swimbladder models included in the demo are sourced from (1) scientific studies<sup><small><a href="https://www.researchgate.net/publication/384356288_Acoustic_Techniques_for_Tuna_Biomass_Estimation">2</a>,<a href="https://www.mdpi.com/2077-1312/12/11/2014">3</a></small></sup> (2) the <a href="https://ices-tools-dev.github.io/echoSMs/">echoSMs</a> initiative (3) the NOAA Fisheries <a href="https://www.fisheries.noaa.gov/data-tools/krm-model">KRM model</a> webpage. Users may also enter custom target meshes in one of the following formats: <a href="https://gmsh.info/">GMSH</a> MSH 2.0 with triangular elements or <a href="https://en.wikipedia.org/wiki/STL_(file_format)">STL</a> or in the <a href="https://github.com/ices-tools-dev/echoSMs/tree/main/data_store/resources">echoSMs JSON</a> data structure. Additionally, it is possible to use fish shape models from echoSMs anatomical data store after importing in Configure section. You can also generated the echoSMs json file with outline from two swimbladder crosssection images<a href="mm-outline.html" style="text-decoration:none" title="outline detection web-page">*</a>. These images could be derived from radiographs or CT scans <a href="mm-dicom3.html" style="text-decoration:none" title="dicom viewer web-page">**</a>.
+The fish swimbladder models included in the demo are sourced from (1) scientific studies<sup><small><a href="https://www.researchgate.net/publication/384356288_Acoustic_Techniques_for_Tuna_Biomass_Estimation">2</a>,<a href="https://www.mdpi.com/2077-1312/12/11/2014">3</a></small></sup> (2) the <a href="https://ices-tools-dev.github.io/echoSMs/">echoSMs</a> initiative (3) the NOAA Fisheries <a href="https://www.fisheries.noaa.gov/data-tools/krm-model">KRM model</a> webpage. Users may also enter custom target meshes in one of the following formats: <a href="https://gmsh.info/">GMSH</a> MSH 2.0 with triangular elements or <a href="https://en.wikipedia.org/wiki/STL_(file_format)">STL</a> or in the <a href="https://github.com/ices-tools-dev/echoSMs/tree/main/data_store/resources">echoSMs JSON</a> data structure. Additionally, it is possible to use fish shape models from echoSMs anatomical data store after importing in Configure section. You can also generate the echoSMs json file with outline from two swimbladder crosssection images<a href="mm-outline.html" style="text-decoration:none" title="outline detection web-page">*</a>. These images could be derived from radiographs or CT scans <a href="mm-dicom3.html" style="text-decoration:none" title="dicom viewer web-page">**</a>.
 
 <p style="font-size:20;margin:16;max-width:940;text-align:justify">
 Full mm-bem package contains source codes in different programming languages for several cases using also the other BEM algorithms. For more detailed information, please refer to the <a href="mm-bem.pdf">readme</a> and the <a href="https://github.com/marmoszy/mm-bem">github</a> repository.
@@ -122,10 +122,9 @@ Full mm-bem package contains source codes in different programming languages for
   <option value="[sphere(0.01905,4)];[sphere(0.01905*2,6)]"> Shell sphere</option>
   <option value="[sphere(0.01905,4),[-0.01905*2,0,0]],[sphere(0.01905,4),[0.01905*2,0,0]]"> Two same spheres</option>
   <option value="[sphere(0.01905,4),[-0.01905*2,0,0]];[sphere(0.01905,4),[0.01905*2,0,0]]"> Two different spheres</option>
+</optgroup>
 
-[</optgroup>
-
-<optgroup id="UPV swimmbladder_examples" label="Swimmbladder examples">
+<optgroup id="swimmbladder_examples" label="UPV swimmbladder models">
   <option value="[msh(YFT_752x1500_sb)]">Yellowfin_Tuna_752x1500_sb</option>
   <option value="[msh(YFT_1502x3000_sb)]">Yellowfin_Tuna_1502x3000_sb</option>
   <option value="[msh(Atun_B314_sb)]">Atlantic_Bluefin_Tuna_1322_2640_sb</option>
@@ -133,13 +132,13 @@ Full mm-bem package contains source codes in different programming languages for
 </optgroup>
 
 <optgroup id="echoSMs" label="echoSMs models">
-  <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3_sb</option>
+<!--  <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3_sb</option> -->
   <option value="[specimen(0,0,1,3),[0.07,0,0],Rx(-90).Ry(180)];[specimen(0,0,0,3),[0.07,0,0],Rx(-90).Ry(180)]">Gadus_morhua_A_L17.3</option>
-  <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6_sb</option>
+<!--  <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6_sb</option> -->
   <option value="[specimen(0,1,1,3),[0.06,0,0],Rx(-90).Ry(180)];[specimen(0,1,0,3),[0.06,0,0],Rx(-90).Ry(180)]">Gadus_morhua_B_L15.6</option>
-  <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3_sb</option>
+<!--  <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3_sb</option> -->
   <option value="[specimen(0,2,1,3),[0.13,0,0],Rx(-90).Ry(180)];[specimen(0,2,0,3),[0.13,0,0],Rx(-90).Ry(180)]">Gadus_morhua_C_L32.3</option>
-  <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0_sb</option>
+<!--  <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0_sb</option> -->
   <option value="[specimen(0,3,1,3),[0.15,0,0],Rx(-90).Ry(180)];[specimen(0,3,0,3),[0.15,0,0],Rx(-90).Ry(180)]">Gadus_morhua_D_L38.0</option>
 </optgroup>
 
@@ -147,21 +146,34 @@ Full mm-bem package contains source codes in different programming languages for
 
 <optgroup label="NOAA models">
   <!-- <option value="[krm(0,0,5),[-0.105,0,0]]">sardine_body</option> -->
-  <option value="[krm(0,1,5),[-0.105,0,0],Rx(-90)]">Sardine_sb</option>
+  <!-- <option value="[krm(0,1,5),[-0.105,0,0],Rx(-90)]">Sardine_sb</option> -->
   <option value="[krm(0,1,5),[-0.105,0,0],Rx(-90)];[krm(0,0,5),[-0.105,0,0],Rx(-90)]">Sardine</option>
-  <option value="[krm(1,1,5),[-0.166,0,0],Rx(-90)]">Cod_sb</option>
+  <!-- <option value="[krm(1,1,5),[-0.166,0,0],Rx(-90)]">Cod_sb</option> -->
   <option value="[krm(1,1,5),[-0.166,0,0],Rx(-90)];[krm(1,0,5),[-0.166,0,0],Rx(-90)]">Cod</option>
-  <option value="[krm(2,1,20),[-0.256,0,0],Rx(-90)]">Bocaccio_sb</option>
-  <option value="[krm(3,1,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620_sb</option>
+  <!-- <option value="[krm(2,1,20),[-0.256,0,0],Rx(-90)]">Bocaccio_sb</option> -->
+  <option value="[krm(2,1,20),[-0.256,0,0],Rx(-90)];[krm(2,0,20),[-0.256,0,0],Rx(-90)]">Bocaccio</option>
+
+  <!--<option value="[krm(3,1,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620_sb</option>-->
+  <option value="[krm(3,1,10),[-0.156,0,0],Rx(-90)];[krm(3,0,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620</option>
+
 <!-- <option value="[krm(4,1,10),[-0.156,0,0],Rx(-90)]">LargemouthBass_620_Lateral_sb</option> -->
-  <option value="[krm(5,1,15),[-0.156,0,0],Rx(-90)]">LargemouthBass_627_sb</option>
-<!--  <option value="[krm(6,1,15),[-0.156,0,0],Rx(-90)]">LargemouthBass_627_Lateral_sb</option> -->
-  <option value="[krm(7,1,15),[-0.11,0,0],Rx(-90)]">StripedBass_205_sb</option>
-<!--  <option value="[krm(8,1,15),[-0.11,0,0],Rx(-90)]">StripedBass_205_Lateral_sb</option> -->
-  <option value="[krm(9,1,15),[-0.145,0,0],Rx(-90)]">StripedBass_628_sb</option>
-<!--  <option value="[krm(10,1,15),[-0.145,0,0],Rx(-90)]">StripedBass_628_Lateral_sb</option> -->
-  <option value="[krm(11,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_sb</option>
-<!--  <option value="[krm(12,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_Lateral_sb</option> -->
+
+  <!--<option value="[krm(5,1,15),[-0.156,0,0],Rx(-90)]">LargemouthBass_627_sb</option>-->
+  <option value="[krm(5,1,15),[-0.156,0,0],Rx(-90)];[krm(5,0,15),[-0.156,0,0],Rx(-90)]">LargemouthBass_627</option>
+  <!--<option value="[krm(6,1,15),[-0.156,0,0],Rx(-90)]">LargemouthBass_627_Lateral_sb</option> -->
+
+  <!--<option value="[krm(7,1,15),[-0.11,0,0],Rx(-90)]">StripedBass_205_sb</option>-->
+  <option value="[krm(7,1,15),[-0.11,0,0],Rx(-90)];[krm(7,0,15),[-0.11,0,0],Rx(-90)]">StripedBass_205</option>
+  <!--<option value="[krm(8,1,15),[-0.11,0,0],Rx(-90)]">StripedBass_205_Lateral_sb</option> -->
+
+  <!--<option value="[krm(9,1,15),[-0.145,0,0],Rx(-90)]">StripedBass_628_sb</option>-->
+  <option value="[krm(9,1,15),[-0.145,0,0],Rx(-90)];[krm(9,0,15),[-0.145,0,0],Rx(-90)]">StripedBass_628</option>
+  <!--<option value="[krm(10,1,15),[-0.145,0,0],Rx(-90)]">StripedBass_628_Lateral_sb</option> -->
+
+  <!--<option value="[krm(11,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_sb</option>-->
+  <option value="[krm(11,1,15),[-0.135,0,0],Rx(-90)];[krm(11,0,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086</option>
+  <!--<option value="[krm(12,1,15),[-0.135,0,0],Rx(-90)]">ChannelCatfish_1086_Lateral_sb</option>-->
+
 </optgroup>
 
 <optgroup label="Exact targets">
@@ -200,9 +212,9 @@ Full mm-bem package contains source codes in different programming languages for
 
   <option value="[nsphere(0.01905,1)]" title="nurbs sphere: nsphere(radius,n_divisions)">Nurbs sphere</option>
 
-  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Outline generator</option>
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Swimbladder generator</option>
 
-  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Outline generator 2</option>
+  <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Fish body generator</option>
 
 </optgroup>
 
@@ -1089,7 +1101,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(23.12.2026)" style="text-align:center">mm-bem v3.28 (2025-2026)</p>
+<p title="(24.12.2026)" style="text-align:center">mm-bem v3.29 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -1317,11 +1329,10 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
   const dataLines = lines.filter(l => !l.startsWith("#"));
   const firstDataCols = dataLines.length > 0 ? dataLines[0].split(/\s+/).length : 0;
 
-  // TRYB 1: Plik dwukolumnowy -> szukamy "lbs=liczba" w liniach zaczynających się od '#'
+  // Mode 1: two-column data: looking for "lbs=liczba" in lines starting with '#'
   if (firstDataCols === 2) {
     const lbsValues = [];
     const lbsRegex = /\blbs\s*=\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-
     for (const line of lines) {
       if (line.startsWith("#")) {
         let match;
@@ -1333,27 +1344,23 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
         }
       }
     }
-
     const binWidth = (tsMax - tsMin) / numBins;
     const counts = new Array(numBins).fill(0);
     const total = lbsValues.length;
-
     for (const lbs of lbsValues) {
       const ts = 20 * Math.log10(lbs);
       const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
       if (bin >= 0 && bin < numBins) counts[bin]++;
     }
-
     const histogram = counts.map((count, i) => ({
       TS: Number((tsMin + i * binWidth).toFixed(4)),
       PDF: total > 0 ? Number((count / (total * binWidth)).toFixed(4)) : 0
     }));
-    histogram.name = `lbs_comments(n=${total})`;
-
+    histogram.name = "# n="+total;
     return [histogram];
   }
 
-  // TRYB 2: Standardowy plik trzykolumnowy (theta, phi, l_bs) -> Monte Carlo 1D/2D
+  // Mode 2: Three-column data: (theta, phi, l_bs) -> Monte Carlo 1D/2D
   const rawPts = dataLines
     .map(l => l.split(/\s+/).map(Number))
     .map(([th, ph, l_bs]) => ({ th, ph, l_bs }));
@@ -1366,7 +1373,6 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
     if (!gridMap.has(p.th)) gridMap.set(p.th, new Map());
     gridMap.get(p.th).set(p.ph, p.l_bs);
   }
-
   // Zawinięcie theta przy 360° (0..355 -> 0..360)
   const thGrid = [...thVals];
   if (thGrid[thGrid.length - 1] < 360) {
@@ -1374,14 +1380,12 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
     gridMap.set(360, new Map(gridMap.get(thGrid[0])));
   }
   const thStep = thGrid.length > 1 ? thGrid[1] - thGrid[0] : 1;
-
   // Rozszerzenie siatki phi do 180° (0..175 -> 0..180), gdzie theta = 90° to góra (+Y)
   const phGrid = [...phVals];
   const is2D = phGrid.length > 1;
   const phMin = phGrid[0];
   const phStep = is2D ? phGrid[1] - phGrid[0] : 1;
   const phMax = is2D ? phGrid[phGrid.length - 1] + phStep : phMin;
-
   if (is2D && phGrid[phGrid.length - 1] < phMax) {
     phGrid.push(phMax);
     for (const th of thGrid) {
@@ -1390,10 +1394,8 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
       gridMap.get(th).set(phMax, gridMap.get(sourceTh).get(phMin));
     }
   }
-
   function interpLbs(thetaPrime, phiPrime) {
     let th = ((thetaPrime % 360) + 360) % 360;
-
     if (!is2D) {
       const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
       const th0 = thGrid[i], th1 = thGrid[i + 1];
@@ -1402,26 +1404,21 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
       const p1 = gridMap.get(th1).get(phMin);
       return p0 + u * (p1 - p0);
     }
-
     let ph = ((phiPrime % 360) + 360) % 360;
     if (ph > 180) {
       th = ((180 - th) % 360 + 360) % 360;
       ph = ph - 180;
     }
-
     const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
     const th0 = thGrid[i], th1 = thGrid[i + 1];
     const u = (th - th0) / (th1 - th0);
-
     const j = Math.max(0, Math.min(Math.floor((ph - phGrid[0]) / phStep), phGrid.length - 2));
     const ph0 = phGrid[j], ph1 = phGrid[j + 1];
     const v = (ph - ph0) / (ph1 - ph0);
-
     const q00 = gridMap.get(th0).get(ph0);
     const q10 = gridMap.get(th1).get(ph0);
     const q01 = gridMap.get(th0).get(ph1);
     const q11 = gridMap.get(th1).get(ph1);
-
     return (1 - u) * (1 - v) * q00 +
            u * (1 - v) * q10 +
            (1 - u) * v * q01 +
@@ -1436,21 +1433,17 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
       const phSamples = is2D
         ? Array.from({ length: NN }, () => Math.random() * 360)
         : new Array(NN).fill(phMin);
-
       const binWidth = (tsMax - tsMin) / numBins;
       const counts = new Array(numBins).fill(0);
-
       for (let k = 0; k < NN; k++) {
         const ts = 20 * Math.log10(interpLbs(thSamples[k], phSamples[k]));
         const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
         if (bin >= 0 && bin < numBins) counts[bin]++;
       }
-
       var histogram = counts.map((count, i) => ({
         TS: Number((tsMin + i * binWidth).toFixed(4)),
         PDF: Number((count / (NN * binWidth)).toFixed(4))
       }));
-
       histogram.name = `${fun[fi].name}(${aMean}°`;
       histogram.name += fun[fi].name == 'U' ? `,${aRange[idx]}°)` : `;±${aRange[idx] / 2}°)`;
       histograms.push(histogram);
@@ -1631,7 +1624,8 @@ rect.setAttribute("fill-opacity", "0.4");
       rect.addEventListener("click", () => {alert(title.textContent);});
       subLayer.appendChild(rect);
     });
-    // 7. draw range circle
+    // 7. draw range circle when monte carlo simulated multicolumn data
+if (datasets.length > 1) {
     const span = Math.min(tilt_range[sIdx%tilt_range.length] ?? 360, 359.99);
     const cx = x1 + boxWidth / 2;
     const cy = y2 + boxHeight / 2;
@@ -1649,6 +1643,7 @@ rect.setAttribute("fill-opacity", "0.4");
       arc.setAttribute("stroke-width", 3);
       arc.setAttribute("fill", "none");
       subLayer.appendChild(arc);
+}
     layer.appendChild(subLayer);
     hlayers.push(subLayer);
   });
@@ -1666,8 +1661,7 @@ toggleText.setAttribute("font-size", "14px");
 toggleText.setAttribute("fill", "#000"); //hcolor);
 toggleText.style.cursor = "pointer";
 toggleText.style.userSelect = "none"; // Prevents text highlighting on rapid clicks
-toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan font-style='normal' font-size=0.8em dy=6>TS</tspan><tspan font-size=1em dy=-6>(TS; N(90°,±90°))"; 
-
+toggleText.innerHTML = "<tspan font-size=1em font-style='italic'>p</tspan><tspan font-style='normal' font-size=0.8em dy=6>TS</tspan><tspan font-size=1em dy=-6>(TS" + (datasets.length>1?"; N(90°,±90°)":"") + ")"; 
 layer.appendChild(toggleText);
 
 var toggleText2 = svg_title("&#160;&#160;&#160;&#160;<tspan style='font-style:normal'>TS(<tspan style='font-style:italic'>\u03B8</tspan><tspan dy=6 font-style='normal' font-size=0.8em>BS</tspan><tspan dy=-6 font-style='normal'>)</span>");
@@ -2033,6 +2027,9 @@ document.onkeydown = async function(e) {
   }
   if(e.keyCode==78 && e.ctrlKey && e.shiftKey) { // ctrl-shift N
 	  e.preventDefault(); imgclick(document.getElementById('svgimg'));
+  }
+  if(e.keyCode==79 && e.ctrlKey && e.shiftKey) { // ctrl-shift O
+	  e.preventDefault(); document.getElementById('target').showPicker();
   }
   if(e.keyCode==80 && e.ctrlKey && e.shiftKey) { // ctrl-shift P
     e.preventDefault();
@@ -3712,8 +3709,9 @@ ctrl-shift P - Print mesh and polar chart
 ctrl-shift R - point and piston distance (R0 [])
 ctrl-shift S - plane wave/point/piston Source 
 ctrl-shift V - change solVer`;
-// ctrl-shift T - change type of object: 0-soft, 1-hard
-// ctrl-shift D - calculation disable/enable: 0-enable, 1-disable
+// ctrl-shift T - change Type of object: 0-soft, 1-hard, ...
+// ctrl-shift D - calculation Disable/enable: 0-enable, 1-disable
+// ctrl-shift O - Open target select options
 
 function select0() {
     var d = document.getElementById("target").value.replaceAll('|','\n');
