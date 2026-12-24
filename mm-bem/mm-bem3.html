@@ -13236,7 +13236,7 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     var [A, b, x1_in] = softinfluid_Ab2(x2, n2, s2,  x, s,  k, d,  g, h);  // soft-in-fluid MFS
     u = solve(A, b);
     phi = u.slice(0,x2.length);
-    x2 = x1_in;
+    x = x1_in;
     //var r1f = ffpoints();
     //var G1 = Green(x1_in, r1f, k); // src u1 on x1_in!
     //var phi = cmvmul(G1, u.slice(0,x2.length));
@@ -13357,11 +13357,11 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
              //psc = greenFar(r1, x2, k, phi);
              psc = await webgpu_farField3(x2, phi, r1, k);  // full solution
           } else {
-            var xx=x;
-	    if(obj_type==4) x=x2;
+            //var xx=x;
+	    //if(obj_type==4) x=x2;
             const Sff = r1.map(v => x.map(xj =>
               new Complex(Math.cos(-k * dot3(xj,v))/(4*pi), Math.sin(-k * dot3(xj,v))/(4*pi))));
-	    x=xx;
+	    //x=xx;
             console.log("multiplyMatrixVector(Sff,phi):",Sff.length,Sff[0].length,phi.length);
             psc = multiplyMatrixVector(Sff, phi);
           } 
@@ -13440,8 +13440,8 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
           s += '## # ' + NR + 'x' + (NT / nn) + ' r=' + (r0) + ':' + (r0 * NR) + ' c=[' + cx + ',' + cy + ',' + cz + ']' + ' ph=' + (ph0) + '\n';
           s += '\n';
 
-	  var xx=x;
-          if(obj_type==4) x=x[1];
+	  //var xx=x;
+          //if(obj_type==4) x=x[1];
           for (var j = 0; j < NR; j++) { // polar grid: NR x 360/n
             var grid1 = Array.from({ length: NT / nn }, (_, i) => mul(Ry(ph0),
               [[RR[j] * Math.cos(l * i * nn * pi / 180 + pi) + cx], [RR[j] * Math.sin(l * i * nn * pi / 180 + pi) + cy], [0 + cz]]));
@@ -13449,6 +13449,7 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
               const r = dist(xj, v);
               return new Complex(Math.cos(k*r)/(4*pi*r), Math.sin(k*r)/(4*pi*r));
             }));
+            console.log("matrixMultiplyVector2(Sff1,phi): ",Sff1.length,Sff1[0].length,phi);
             psc1 = multiplyMatrixVector(Sff1, phi);
             s += '## ';
             for (var i = 0; i < psc1.length; i++) {
@@ -13456,7 +13457,7 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
             }
             s += '\n';
           }
-          x=xx;
+          //x=xx;
 }
 
           // surface incident pressure and normal velocity
