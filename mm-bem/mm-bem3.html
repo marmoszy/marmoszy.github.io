@@ -223,6 +223,8 @@ Full mm-bem package contains source codes in different programming languages for
 
   <option value="[nsphere(0.01905,1)]" title="nurbs sphere: nsphere(radius,n_divisions)">Nurbs sphere</option>
 
+  <option value="[fsphere(0.01905,1)]" title="fibonacci sphere: fsphere(radius,n_points) n-points<50?npoint*50:npoints">Fibonacci disjoint sphere</option>
+
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Swimbladder generator</option>
 
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Fish body generator</option>
@@ -1104,7 +1106,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(24.12.2026)" style="text-align:center">mm-bem v3.29 (2025-2026)</p>
+<p title="(25.12.2026)" style="text-align:center">mm-bem v3.30 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -7960,6 +7962,52 @@ function latlon_sphere(R = 1, latSteps = 18, lonSteps = 36) {
     }
   }
   return [vx, fx];
+}
+
+// createFibonacciDisjointMesh
+function fsphere(sphereRadius = 1, nPoints = 200, fillFactor = 0.7, randomRotation = false) {
+  const vx = [], fx = [];
+  if(nPoints<50) nPoints *=50;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const avgArea = (4 * Math.PI) / nPoints;
+  const maxTriRadius = Math.sqrt((4 * avgArea) / (3 * Math.sqrt(3)));
+  const triRadius = maxTriRadius * fillFactor * sphereRadius;
+  for (let i = 0; i < nPoints; i++) {
+    // 1. Znormalizowany kierunek (wektor jednostkowy na sferze R = 1)
+    const ny = 1 - (i / (nPoints - 1)) * 2;
+    const radiusAtY = Math.sqrt(1 - ny * ny);
+    const theta = goldenAngle * i;
+    const nx = Math.cos(theta) * radiusAtY;
+    const nz = Math.sin(theta) * radiusAtY;
+    // Rzeczywiste współrzędne środka trójkąta na sferze o promieniu sphereRadius
+    const cx = nx * sphereRadius;
+    const cy = ny * sphereRadius;
+    const cz = nz * sphereRadius;
+    // 2. Baza ortonormalna na płaszczyźnie stycznej (liczona z wektora jednostkowego N)
+    const ref = Math.abs(ny) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    let ux = ref[1] * nz - ref[2] * ny;
+    let uy = ref[2] * nx - ref[0] * nz;
+    let uz = ref[0] * ny - ref[1] * nx;
+    const uLen = Math.hypot(ux, uy, uz);
+    ux /= uLen; uy /= uLen; uz /= uLen;
+    const vxDir = ny * uz - nz * uy;
+    const vyDir = nz * ux - nx * uz;
+    const vzDir = nx * uy - ny * ux;
+    const rotOffset = randomRotation ? Math.random() * Math.PI * 2 : 0;
+    const baseIndex = i * 3;
+    for (let k = 0; k < 3; k++) {
+      const angle = rotOffset + (k * 2 * Math.PI) / 3;
+      const cosA = Math.cos(angle) * triRadius;
+      const sinA = Math.sin(angle) * triRadius;
+      vx.push([
+        cx + ux * cosA + vxDir * sinA,
+        cy + uy * cosA + vyDir * sinA,
+        cz + uz * cosA + vzDir * sinA
+      ]);
+    }
+    fx.push([baseIndex, baseIndex + 1, baseIndex + 2]);
+  }
+  return [ vx, fx ];
 }
 
 // ------------------------------------------------------------
