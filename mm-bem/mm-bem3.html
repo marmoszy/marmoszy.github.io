@@ -634,7 +634,7 @@ onclick='downloadSvgAsPng(document.getElementById("svg"),"mm-bem-polar.png",2);i
 onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();change3();}">
 </textarea>
 <br>
-<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='var b=event.shiftKey&&Tmatrix.length;(b2=event.shiftKey&&TmatrixCollectionString.length>0);writeFile(b2?TmatrixCollectionString:b?TmatrixToString():document.getElementById("msh").value,b?"mm-bem-Tmatrix.tsv":"mm-bem.msh");' /> 
+<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='var b1=Tmatrix.length;b2=TmatrixCollectionString.length>0;var b3=false;if(b1||b2){b3=confirm("Do you want to save calculated T-matrix?\nOtherwise the mesh will be saved.\n");} writeFile((b3&b2)?TmatrixCollectionString:(b3&b1)?TmatrixToString():document.getElementById("msh").value,b3?"mm-bem-Tmatrix.tsv":"mm-bem.msh");' /> 
 <input style="float:right" type=button title="Save surface model to echoSMs json data structure" value="Save to json" onclick='writeFile(msh2json(document.getElementById("msh").value),"mm-bem.json");' /> 
 		</td>
 	</tr>
@@ -1898,6 +1898,9 @@ var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north"
 var obj_type = 0;     // 0-soft, 1-hard, 2-fluid, 3-elastic, 4-soft-in-fluid, 5-soft-and-hard
 var Tmtx = 0;
 var Tmatrix = [];
+var Tmatrix_info = '';
+var use_tmatrix = 0;  // use tmatrix instead of BEM (when you have it)
+var tmatrix_file = 0; // mesh file - 0, tmatrix file = 1 
 var g = 1.04;         // fluid fish body desity ratio
 var h = 1.04;         // fluid fish body sound velocity ratio
 var g2 = 1.5;         // fluid fish bones desity ratio
@@ -1921,7 +1924,7 @@ function imgclick(el) {
 // --- Tmatrix functions using global Tmatrix[]
 
 function TmatrixToString() {
-  var s = "# Tmatrix: "+document.getElementById("obj").value + "\n";
+  var s = Tmatrix_info + "\n";
   for(var i=0; i<Tmatrix.length; i++) {
     for (var j=0; j<Tmatrix[i].length; j++) {
       s += Tmatrix[i][j].re + "\t" + Tmatrix[i][j].im + "\t";
@@ -1953,10 +1956,16 @@ function TmatrixShow() { // T-matrix view
   const imgEl = complexMatrixToSvgImage(Tmatrix, {
     id: 't-matrix-img', title: 'T-matrix click here to hide/show', mode: 'domain', 
     logScale: true, x: 10, y: 10}); // , width: 410, height: 410 });
-  imgEl.addEventListener('click', 
-    (e) => { e.stopImmediatePropagation(); e.currentTarget.style.display = 'none';});
-  svg.addEventListener('click', (e) => { if(imgEl.style.display === 'none') { 
-    e.stopImmediatePropagation(); e.preventDefault();imgEl.style.display='';}},{capture:true});
+  imgEl.addEventListener('click', (e) => { 
+      e.stopImmediatePropagation(); e.currentTarget.style.display = 'none'; 
+      if(!tmatrix_file) {use_tmatrix = 0;} 
+    });
+  svg.addEventListener('click', (e) => { 
+      if(imgEl.style.display === 'none') { 
+        e.stopImmediatePropagation(); e.preventDefault(); imgEl.style.display='';
+        if(!tmatrix_file) {use_tmatrix = 1;}
+      }
+    } , {capture:true} );
   svg.appendChild(imgEl);
 }
 
@@ -1965,6 +1974,23 @@ function TmatrixRemove() { // T-matrix clear, clear surface points
   const svg = document.getElementById('svg1');
   const existingImg = svg.querySelector('#t-matrix-img');
   if (existingImg) existingImg.remove();
+}
+
+function TmatrixToMesh() {
+  var vx =[], fx=[];
+  var m = Tmatrix.length;
+  var n = Tmatrix[0].length;
+  for(var i=0; i<m; i++) {
+    for (var j=0; j<n; j++) {
+      vx.push([(i-(m-1)/2)*0.001, Math.sqrt(Math.hypot(Tmatrix[i][j].re,Tmatrix[i][j].im))*0.01
+             , (j-(n-1)/2)*0.001]);
+      if(i<m-1 && j<n-1) {
+        fx.push([j+i*n, j+1+i*n, j+1+m+i*n]);
+        fx.push([j+i*n, j+1+m+i*n, j+m+i*n]);
+      }
+    }
+  }
+  return [vx, fx];
 }
 
 // --- GUI
@@ -2936,7 +2962,7 @@ function update_mesh() {
                 p.push([V(P(vx[fx[k][0]])),V(P(vx[fx[k][1]])),V(P(vx[fx[k][2]]))]);
             }
         }
-        var color = obj_type==1 ? "saddlebrown" : mshcolor; // for hard MM 9.12.2026
+        var color = tmatrix_file ? "#ff6633" : obj_type==1 ? "saddlebrown" : mshcolor;
         mctab[0] = color;
 	 var mcolor = mctab[i % mctab.length];
 	 var el = svg_createpath(svg, "MM"+i, p 
@@ -3841,6 +3867,8 @@ ctrl-shift V - change solVer`;
 // ctrl-shift O - Open target select options
 
 function select0() {
+    tmatrix_file = 0;
+    use_tmatrix = 0;
     var d = document.getElementById("target").value.replaceAll('|','\n');
     document.getElementById("obj").value=d;
 }
@@ -4514,6 +4542,7 @@ function readFile(e) {  // local file reader
 				result += String.fromCharCode(bytes[i]);
 			}
 			k++;
+                        tmatrix_file = 0; // assume not tmatrix file;
 			if(file.name.endsWith(".obj")||file.name.endsWith(".obj.gz")) {
 				document.getElementById("msh").value += obj2msh(result);
                         } else if(file.name.endsWith(".stl")||file.name.endsWith(".stl.gz")) {
@@ -4528,13 +4557,19 @@ function readFile(e) {  // local file reader
 				document.getElementById("msh").value = msh_old;
 				alert('' + (m) +' targets loaded!\nYou can select them from echoSMs section of targets above!');
 				return;
-			} else if(result[0]=='#') {                 // console.log(".tsv file");
+			} else if(result[0]=='#') { // console.log(".tsv file with starting #");
                                 if(result.startsWith("# Tmatrix")) {
+                                  TmatrixRemove();
                                   Tmatrix = TmatrixFromString(result);
 				  TmatrixShow();
                                   console.log("T-matrix: ",Tmatrix.length,Tmatrix);
-                                  document.getElementById("obj").value = obj_old;
-				  document.getElementById("msh").value = msh_old;
+                                  //document.getElementById("obj").value = obj_old;
+				  //document.getElementById("msh").value = msh_old;
+                                  var vxfx = TmatrixToMesh();
+                                  msh_str([vxfx]);
+                                  document.getElementById("msh").value += msh_flush();
+                                  tmatrix_file = 1; // for mesh color
+                                  use_tmatrix = 1;  // for using tmatrix
 				} else { // assume 5 column xyzwh file with comment line
 				  document.getElementById("msh").value +=
 				    outline2msh(result);
@@ -6066,7 +6101,7 @@ async function change1() {
 	txt2Content.push(document.getElementById("txt2").value);
 	svgCollection.push(document.getElementById("svg").outerHTML);
 	svgCollection1.push(document.getElementById("svg1").outerHTML);
-        if(Tmtx>0) TmatrixCollectionString += TmatrixToString();
+        if(Tmatrix.length>0) TmatrixCollectionString += TmatrixToString();
     } // end of blocks
     if(blocks.length>1) {
 	console.log("Finishing: txtContent = "+txtContent.length);
@@ -6088,7 +6123,7 @@ async function change1() {
 
 var svgCollection = [];     // MM 2-12-2026
 var svgCollection1 = [];
-var TMatrixCollectionString = ''; // MM 26-12-2026 
+var TmatrixCollectionString = ''; // MM 26-12-2026 
 var insideBlockProcessing = 0;
 
 function animatedSvg(svgCollection, frameDurationSec = 1, pauseSec = 5) {
@@ -6600,7 +6635,7 @@ function complexMatrixToSvgImage(T, options = {}) {
   svgImg.setAttribute('width', width);
   svgImg.setAttribute('height', height);
   svgImg.setAttribute('image-rendering', 'pixelated');
-  svgImg.setAttribute('onclick', 'pixelated');
+  //svgImg.setAttribute('onclick', 'pixelated');
   const titleEl = document.createElementNS(svgNS, 'title');
   titleEl.textContent = options.title.length>0 ? options.title :'T-Matrix (click to hide/show)';
   svgImg.appendChild(titleEl);
@@ -6697,9 +6732,12 @@ function calculate() {  // start calculations
 		worker.onmessage = function(event) {
 			var s = event.data;
                         if(s.startsWith('[[') && s.endsWith(']]') ) { // T-matrix
-TmatrixRemove()
+                          TmatrixRemove()
                           Tmatrix = JSON.parse(s.slice(2,-2));
-TmatrixShow();
+                          Tmatrix_info = "# Tmatrix: " + document.getElementById("obj").value 
+                                       + " f0=" + document.getElementById("f0").value;
+                          TmatrixShow();
+                          use_tmatrix = 1;
                         } else
 			if(s.startsWith('[') && s.endsWith(']')) {
       				if(s=="[]") {
@@ -6728,7 +6766,9 @@ if(s3) {
 } else {
   echo_plot(); // clear
 }
-				s = '# mm-'+(m==4?'ipa':m==3?'krm':m==2?'mfs':'bem')+((m==4||m==3)?'':sol==1?'-gauss':sol==2?'-blockedLU':sol==3?'-aca-gmres':sol==4?'-ldlt':sol==5?'-webgpu-gmres':sol==6?'-webgpu-lsq-ldlh':sol==7?'-webgpu-lsq-gmres':sol==8?'-nn_model':'')+': '+ t.toFixed(3) + 's ' + s0.join('\n');
+				s = '# mm-'+(m==4?'ipa':m==3?'krm':m==2?'mfs':'bem');
+                                s += use_tmatrix?'-tmatrix':((m==4||m==3)?'':sol==1?'-gauss':sol==2?'-blockedLU':sol==3?'-aca-gmres':sol==4?'-ldlt':sol==5?'-webgpu-gmres':sol==6?'-webgpu-lsq-ldlh':sol==7?'-webgpu-lsq-gmres':sol==8?'-nn_model':'');
+                                s += ': '+ t.toFixed(3) + 's ' + s0.join('\n');
 				document.getElementById("msh").value += elem_data(s1,t,nStep);
 				nStep += 1;
 				document.getElementById("txt").value = s;
@@ -6813,7 +6853,8 @@ obj_type : obj_type,
 Sc : Sc,
 Tmtx : Tmtx,
 cx : cx,
-g : parseFloat(g), h: parseFloat(h), g2: parseFloat(g2), h2:parseFloat(h2), 
+g : parseFloat(g), h: parseFloat(h), g2: parseFloat(g2), h2:parseFloat(h2),
+use_tmatrix: use_tmatrix, Tmatrix: Tmatrix, 
                 };
 		var m = parseInt(document.getElementById("method").value);
 		var solver = parseInt(document.getElementById("solver")?.value);
@@ -6834,6 +6875,9 @@ g : parseFloat(g), h: parseFloat(h), g2: parseFloat(g2), h2:parseFloat(h2),
                 if(solver==4 && fx.length>22250 && navigator.gpu) solver=5;
                 if(method==2 && fx.length>10000 && navigator.gpu) solver=6;
                 if((solver==5 || solver==6 || solver==7) && !navigator.gpu) solver=3;
+                if((Tmtx>0 || f0<0 || rest.band>0 ) && tmatrix_file) {
+			document.getElementById("txt").value="Selected scan mode not for T-matrix file!"
+                } else 
 		if(fx.length<=((solver==5 || solver==6||solver==7)?256000:solver==4?22250:solver==3?12250:10000)) {
 			worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,rr,m,solver,rest]));
 		} else {
@@ -13127,12 +13171,139 @@ function userToSphericalHarmonics(thetaUser, phiUser, isPropagationDir = false) 
   const phiSph = Math.atan2(y, x);
   return [thetaSph, phiSph]; // { thetaSph, phiSph, vec: [x, y, z] };
 }
+function yupCartesianToSphericalHarmonics(x, y, z) {
+  const r = Math.hypot(x, y, z);
+  if (r === 0) return { r: 0, theta: 0, phi: 0 };
+  // In Z-up spherical harmonics, theta is the polar angle from the vertical axis (your Y-axis)
+  const cosTheta = Math.max(-1.0, Math.min(1.0, y / r));
+  const theta = Math.acos(cosTheta);
+  // Azimuthal angle phi in the horizontal plane (XZ in Y-up).
+  // Standard right-handed rotation from Z-up to Y-up maps: X_sh = x, Y_sh = -z, Z_sh = y
+  // (If your userToSphericalHarmonics uses +z instead of -z, change -z to z below)
+  let phi = Math.atan2(-z, x);
+  if (phi < 0) phi += 2 * Math.PI;
+  return { r, theta, phi };
+}
+
+/**
+ * Oblicza wektor współczynników fali rozproszonej f = T * a
+ * dla fali padającej z kierunku (thetaInc, phiInc).
+ */
+function computeScatteredCoeffs(T, thetaInc, phiInc) {
+  const numModes = T.length;
+  const nMax = Math.round(Math.sqrt(numModes) - 1);
+  if ((nMax + 1) * (nMax + 1) !== numModes || T[0].length !== numModes) {
+    throw new Error("T-matrix size error T: " + numModes + "x" + T[0]?.length);
+  }
+  const cosTheta = Math.max(-1.0, Math.min(1.0, Math.cos(thetaInc)));
+  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
+  fillAssocLegendreTable(pTable, nMax, cosTheta);
+  const cosMPhi = new Float64Array(nMax + 1);
+  const sinMPhi = new Float64Array(nMax + 1);
+  for (let m = 0; m <= nMax; m++) {
+    cosMPhi[m] = Math.cos(m * phiInc);
+    sinMPhi[m] = Math.sin(m * phiInc);
+  }
+  const aRe = new Float64Array(numModes);
+  const aIm = new Float64Array(numModes);
+  const iPowRe = [1.0, 0.0, -1.0, 0.0];
+  const iPowIm = [0.0, 1.0, 0.0, -1.0];
+  let ptr = 0;
+  for (let n = 0; n <= nMax; n++) {
+    const inRe = iPowRe[n % 4];
+    const inIm = iPowIm[n % 4];
+    for (let m = -n; m <= n; m++) {
+      const absM = Math.abs(m);
+      let factRatio = 1.0;
+      for (let i = n - absM + 1; i <= n + absM; i++) {
+        factRatio /= i;
+      }
+      const norm = Math.sqrt((2 * n + 1) * factRatio);
+      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
+      const pnm = pTable[(n * (n + 1)) / 2 + absM];
+      const base = norm * csPhase * pnm;
+      const yRe = base * cosMPhi[absM];
+      const yIm = m >= 0 ? base * sinMPhi[absM] : -base * sinMPhi[absM];
+      // a_nm = i^n * Y_tilde_nm*(thetaInc, phiInc)
+      aRe[ptr] = inRe * yRe + inIm * yIm;
+      aIm[ptr] = inIm * yRe - inRe * yIm;
+      ptr++;
+    }
+  }
+  // Mnożenie macierzy przez wektor: f = T * a
+  const fRe = new Float64Array(numModes);
+  const fIm = new Float64Array(numModes);
+  for (let col = 0; col < numModes; col++) {
+    const tCol = T[col];
+    const acRe = aRe[col];
+    const acIm = aIm[col];
+    for (let row = 0; row < numModes; row++) {
+      const tVal = tCol[row];
+      fRe[row] += tVal.re * acRe - tVal.im * acIm;
+      fIm[row] += tVal.re * acIm + tVal.im * acRe;
+    }
+  }
+  return { fRe, fIm, nMax };
+}
+
+/**
+ * Oblicza zespoloną amplitudę rozpraszania F(thetaSca, phiSca)
+ * w dowolnym kierunku odbioru na podstawie wektora f.
+ * 
+ * Jeśli potrzebujesz ciśnienia w odległości r od obiektu:
+ * p_sca(r, theta, phi) = F(theta, phi) * (exp(i * k * r) / r)
+ */
+function evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca) {
+  const { fRe, fIm, nMax } = fCoeffs;
+  const cosTheta = Math.max(-1.0, Math.min(1.0, Math.cos(thetaSca)));
+  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
+  fillAssocLegendreTable(pTable, nMax, cosTheta);
+  const cosMPhi = new Float64Array(nMax + 1);
+  const sinMPhi = new Float64Array(nMax + 1);
+  for (let m = 0; m <= nMax; m++) {
+    cosMPhi[m] = Math.cos(m * phiSca);
+    sinMPhi[m] = Math.sin(m * phiSca);
+  }
+  // Tabela dla (-i)^(n+1):
+  // n=0 -> -i, n=1 -> -1, n=2 -> i, n=3 -> 1
+  const negIPowNextRe = [0.0, -1.0, 0.0, 1.0];
+  const negIPowNextIm = [-1.0, 0.0, 1.0, 0.0];
+  let fScaRe = 0.0;
+  let fScaIm = 0.0;
+  let ptr = 0;
+  for (let n = 0; n <= nMax; n++) {
+    const outPrefRe = negIPowNextRe[n % 4];
+    const outPrefIm = negIPowNextIm[n % 4];
+    for (let m = -n; m <= n; m++) {
+      const absM = Math.abs(m);
+      let factRatio = 1.0;
+      for (let i = n - absM + 1; i <= n + absM; i++) {
+        factRatio /= i;
+      }
+      const norm = Math.sqrt((2 * n + 1) * factRatio);
+      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
+      const pnm = pTable[(n * (n + 1)) / 2 + absM];
+      const base = norm * csPhase * pnm;
+      // Y_tilde_nm(thetaSca, phiSca)
+      const yRe = base * cosMPhi[absM];
+      const yIm = m >= 0 ? base * sinMPhi[absM] : -base * sinMPhi[absM];
+      // b_nm = (-i)^(n+1) * Y_tilde_nm(thetaSca, phiSca)
+      const bRe = outPrefRe * yRe - outPrefIm * yIm;
+      const bIm = outPrefRe * yIm + outPrefIm * yRe;
+      // Suma: b_nm * f_nm
+      fScaRe += bRe * fRe[ptr] - bIm * fIm[ptr];
+      fScaIm += bRe * fIm[ptr] + bIm * fRe[ptr];
+      ptr++;
+    }
+  }
+  return new Complex(fScaRe / k, fScaIm / k);
+}
+
 
 ` + solve.toString() + geometry.toString() + ffpoints.toString() + cmvmul.toString()
   + softinfluid_Ab2.toString() + grad_Arect.toString() + grad_b.toString()
   + Green.toString() + pinc.toString()
 ;  
-
 
 /* --- end of wasm_soft_header --- */
 
@@ -13163,7 +13334,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 
   var fmin, fmax, fstep;
   var nMax = parseInt(rest.Tmtx);
-  var T = [];                        // T-matrix if nMax>0 
+  var T = [];                             // T-matrix if nMax>0 
   var band = parseFloat(rest.band);
   if (band > 0) {
     fmin = f0 - band / 2; fstep = rest.f_step; fmax = f0 + band / 2 + fstep/2; 
@@ -13171,6 +13342,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
     if (f0 < 0) { fmin = -f0; fmax = 360e3; fstep = -f0; }
     else { fmin = f0; fmax = f0; fstep = f0; }
   }
+
   var LBS2 = [];
 
 // ---- meshes parser ----
@@ -13266,6 +13438,10 @@ for(var mi = 0; mi < mm; mi++) {
     }
 
     var S;
+
+   if(rest.use_tmatrix) {
+    console.log("Using T-matrix (1)");
+   } else {
     if (solver != 3) {
       if (solver != 4 && solver != 5 && solver!=6 && solver!=7 && solver!=8) {
         S = new Array(m);
@@ -13360,7 +13536,8 @@ for(var mi = 0; mi < mm; mi++) {
         }
       } // method
     } // solver
-
+   } // end using T-matrix
+   
     // wave direction scanning setup
     var thmin, thmax, thstep, phmin, phmax, phstep;
 
@@ -13396,11 +13573,17 @@ for(var mi = 0; mi < mm; mi++) {
         if(obj_type==4) { // soft[0] inside fluid[1]
           x=x[1];         // take fluid surface
           x2=x2[1];       // take fluid surface
-        }  
+        }
+
+       if(rest.use_tmatrix) {
+          console.log("Using Tmatrix: (2)",rest.Tmatrix.length);
+       } else { 
+ 
         if(rest.Tmtx>0) {
           f = computePInc(x, k, ph0, th0, j_series);
           //console.log("computePInc: ("+ph0+","+th0+"):", f);
-        } else if (method == 1) { // BEM
+        } else 
+        if (method == 1) { // BEM
           if (!Number.isNaN(rr) && rr != 0) {
             if (rr > 0) {
               //function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
@@ -13542,15 +13725,27 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
           T.push(tnm);
         }
 
+       } // else of using Tmatrix
+
         postMessage("[ far field solution]");
 
         // -- Far field solution
 
         const a1 = 1;
         const r1 = Array.from({ length: 360 / l },
-          (_, i) => mul(Ry(ph0), [[a1 * Math.cos(l * i * pi / 180 + pi)], [a1 * Math.sin(l * i * pi / 180 + pi)], [0]]));
+          (_,i) => mul(Ry(ph0),[[a1*Math.cos(l*i*pi/180+pi)],[a1*Math.sin(l*i*pi/180+pi)],[0]]));
         var psc = [];
 
+        if(rest.use_tmatrix) {
+            var [thetaInc, phiInc]=userToSphericalHarmonics(th0*pi/180+pi, ph0*pi/180);
+            console.log("Using Tmatrix: (", th0,ph0,")->(",thetaInc*180/pi, phiInc*180/pi,")")
+            const fCoeffs = computeScatteredCoeffs(rest.Tmatrix, thetaInc, phiInc);
+            for (let th2 = 0; th2 < 360; th2+=l) {
+              const [thetaSca, phiSca] = userToSphericalHarmonics(th2*pi/180+pi, ph0*pi/180);
+              const F = evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca);
+              psc.push(F);
+            }
+        } else 
         if (method == 3 || method == 4) { // KRM || IPA
           const R_eq = equivalentRadiusFromMesh(v, e); // Precompute equivalent radius and Minnaert frequency
           const fM = minnaertFrequency(R_eq); // you can tweak P0, gamma if needed
@@ -13622,9 +13817,9 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
        
         postMessage(JSON.stringify(s));  // MM 31.1.2026
 
-        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4) { 
+        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4 && !rest.use_tmatrix) { 
 
-          // -- Near field calculations (when no in scan mode)
+          // -- Near field calculations (when no in scan mode and tmatrix mode)
 
 if(solver==5 || solver==6 || solver==7) { // webgpu solvers
           // use WebGPU
@@ -13707,7 +13902,7 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
       LBS.push(["\n"]); // append empty line as the block separator
     }
 
-    if (thmin != thmax || phmin != phmax) {
+    if (thmin != thmax || phmin != phmax ) {
       if(rest.Tmtx>0) {
         var s = "# T-matrix("+ T.length + ") nMax="+nMax+"\n";
         var di = 5, dj = 5;  
