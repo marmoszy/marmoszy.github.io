@@ -634,7 +634,7 @@ onclick='downloadSvgAsPng(document.getElementById("svg"),"mm-bem-polar.png",2);i
 onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();change3();}">
 </textarea>
 <br>
-<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='writeFile(document.getElementById("msh").value,"mm-bem.msh");' /> 
+<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='var b=event.shiftKey&&Tmatrix.length;(b2=event.shiftKey&&TmatrixCollectionString.length>0);writeFile(b2?TmatrixCollectionString:b?TmatrixToString():document.getElementById("msh").value,b?"mm-bem-Tmatrix.tsv":"mm-bem.msh");' /> 
 <input style="float:right" type=button title="Save surface model to echoSMs json data structure" value="Save to json" onclick='writeFile(msh2json(document.getElementById("msh").value),"mm-bem.json");' /> 
 		</td>
 	</tr>
@@ -1897,7 +1897,7 @@ var tilt_range = [180,120,60,60,120,180];  // angular ranges when calculating TS
 var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north" 
 var obj_type = 0;     // 0-soft, 1-hard, 2-fluid, 3-elastic, 4-soft-in-fluid, 5-soft-and-hard
 var Tmtx = 0;
-var Tmatrix ='';
+var Tmatrix = [];
 var g = 1.04;         // fluid fish body desity ratio
 var h = 1.04;         // fluid fish body sound velocity ratio
 var g2 = 1.5;         // fluid fish bones desity ratio
@@ -1917,6 +1917,57 @@ function imgclick(el) {
         img_onoff = (img_onoff+1)%3; el.style.opacity=img_onoff?255:0; update();
     }
 }
+
+// --- Tmatrix functions using global Tmatrix[]
+
+function TmatrixToString() {
+  var s = "# Tmatrix: "+document.getElementById("obj").value + "\n";
+  for(var i=0; i<Tmatrix.length; i++) {
+    for (var j=0; j<Tmatrix[i].length; j++) {
+      s += Tmatrix[i][j].re + "\t" + Tmatrix[i][j].im + "\t";
+    }
+    s += "\n";
+  }
+  return s;
+}
+
+function TmatrixFromString(s) {
+  var T=[];
+  ss = s.split("\n");
+  for(var i=0;i<ss.length;i++) {
+    ss[i]=ss[i].trim();
+    if(ss[i].startsWith("#")|| ss[i].length<=2) continue;
+    t=[];
+    sss=ss[i].split(/\s+/);
+    for(var j=0; j<sss.length; j+=2) {
+      t.push({re: parseFloat(sss[j]), im:parseFloat(sss[j+1])})
+    }
+    T.push(t);
+  }
+  return T;
+}
+
+function TmatrixShow() { // T-matrix view
+  document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); // remove dots
+  var svg = document.getElementById("svg1");
+  const imgEl = complexMatrixToSvgImage(Tmatrix, {
+    id: 't-matrix-img', title: 'T-matrix click here to hide/show', mode: 'domain', 
+    logScale: true, x: 10, y: 10}); // , width: 410, height: 410 });
+  imgEl.addEventListener('click', 
+    (e) => { e.stopImmediatePropagation(); e.currentTarget.style.display = 'none';});
+  svg.addEventListener('click', (e) => { if(imgEl.style.display === 'none') { 
+    e.stopImmediatePropagation(); e.preventDefault();imgEl.style.display='';}},{capture:true});
+  svg.appendChild(imgEl);
+}
+
+function TmatrixRemove() { // T-matrix clear, clear surface points
+  // Tmatrix=[];
+  const svg = document.getElementById('svg1');
+  const existingImg = svg.querySelector('#t-matrix-img');
+  if (existingImg) existingImg.remove();
+}
+
+// --- GUI
 
 function zoomin()  {zoom*=2; xoff-=wh/4*zoom; yoff-=wh/4*zoom;}
 
@@ -4477,8 +4528,17 @@ function readFile(e) {  // local file reader
 				document.getElementById("msh").value = msh_old;
 				alert('' + (m) +' targets loaded!\nYou can select them from echoSMs section of targets above!');
 				return;
-			} else if(result[0]=='#') {                 // console.log("tsv file");
-				document.getElementById("msh").value += outline2msh(result); // assume 5 column xyzwh file with comment line
+			} else if(result[0]=='#') {                 // console.log(".tsv file");
+                                if(result.startsWith("# Tmatrix")) {
+                                  Tmatrix = TmatrixFromString(result);
+				  TmatrixShow();
+                                  console.log("T-matrix: ",Tmatrix.length,Tmatrix);
+                                  document.getElementById("obj").value = obj_old;
+				  document.getElementById("msh").value = msh_old;
+				} else { // assume 5 column xyzwh file with comment line
+				  document.getElementById("msh").value +=
+				    outline2msh(result);
+                                }
 			} else { // .msh
 				var ss=result.split('\n');
 				if(parseInt(ss[1].split(' ')[1])!=0) { // console.log("binary msh!");
@@ -4547,7 +4607,7 @@ function readFile2(e) {  // local file reader
 	}
 }
 
-function writeFile(data, filename) {
+function writeFile(data, filename, event) {
 	if(filename.endsWith('.svg')) {
 		data = data.replaceAll("&nbsp;","&#160;");
 	}
@@ -5878,7 +5938,7 @@ async function change1() {
 
     txtContent = [], mshContent = [], txt2Content =[];
     //if(blocks.length>1) alert(blocks);
-    svgCollection = [], svgCollection1 = [];
+    svgCollection = [], svgCollection1 = [], TmatrixCollectionString = '';
     if(blocks.length>1) insideBlockProcessing = 1;
     for(var bi=0; bi<blocks.length; bi++) { 
         obj = blocks[bi];
@@ -6006,6 +6066,7 @@ async function change1() {
 	txt2Content.push(document.getElementById("txt2").value);
 	svgCollection.push(document.getElementById("svg").outerHTML);
 	svgCollection1.push(document.getElementById("svg1").outerHTML);
+        if(Tmtx>0) TmatrixCollectionString += TmatrixToString();
     } // end of blocks
     if(blocks.length>1) {
 	console.log("Finishing: txtContent = "+txtContent.length);
@@ -6025,8 +6086,9 @@ async function change1() {
     document.getElementById("plots").innerHTML = "Data visualisation";
 }
 
-var svgCollection = [];   // MM 2-12-2026
-var svgCollection1 = []; 
+var svgCollection = [];     // MM 2-12-2026
+var svgCollection1 = [];
+var TMatrixCollectionString = ''; // MM 26-12-2026 
 var insideBlockProcessing = 0;
 
 function animatedSvg(svgCollection, frameDurationSec = 1, pauseSec = 5) {
@@ -6613,7 +6675,7 @@ function calculate() {  // start calculations
 				document.getElementById("txt").value += s.slice(1,-1)+'\n';
 			} else {
 				var t = Date.now()/1000 - start;
-				s = '# mm-bem-javascript: '+ t.toFixed(3) + 's\n' + JSON.parse(s);
+				s = '# mm-bem-javascript: '+ t.toFixed(3)+'s\n'+JSON.parse(s);
 				document.getElementById("txt").value = s;
 				plot();
 			}
@@ -6632,28 +6694,12 @@ function calculate() {  // start calculations
 		if(!insideBlockProcessing) {
 			svgCollection = [], svgCollection1 = [];
 		}
-// T-matrix clear, clear surface points
-const svg = document.getElementById('svg1');
-const existingImg = svg.querySelector('#t-matrix-img');
-if (existingImg) existingImg.remove();
-Tmatrix=[];
-
 		worker.onmessage = function(event) {
 			var s = event.data;
                         if(s.startsWith('[[') && s.endsWith(']]') ) { // T-matrix
+TmatrixRemove()
                           Tmatrix = JSON.parse(s.slice(2,-2));
-
-// T-matrix view
-const imgEl = complexMatrixToSvgImage(Tmatrix, {
-  id: 't-matrix-img', title: 'T-matrix click here to hide/show', mode: 'domain', logScale: true,
-  x: 10, y: 10}); // , width: 410, height: 410 });
-imgEl.addEventListener('click', 
-  (e) => { e.stopImmediatePropagation(); e.currentTarget.style.display = 'none';});
-svg.addEventListener('click', (e) => { if(imgEl.style.display === 'none') { 
-  e.stopImmediatePropagation(); e.preventDefault();imgEl.style.display='';}},{capture:true});
-svg.appendChild(imgEl);
-document.querySelectorAll('svg [id^="th_xy"]').forEach(el => el.remove()); 
-
+TmatrixShow();
                         } else
 			if(s.startsWith('[') && s.endsWith(']')) {
       				if(s=="[]") {
@@ -7224,7 +7270,132 @@ function svg_title4(s) {
 
 var generated_mesh='';
 
-function msh_from3cols(m,n,x,x2,y,c) {
+function msh_from3cols(m, n, x, x2, y, c) {
+    c = c || 2;
+    const pi = Math.PI;
+    const total = m * n;
+
+    // 1. Przeliczenie wszystkich punktów do 3D i scalenie pokrywających się węzłów (bieguny, szwy)
+    const uniqueNodes = [];
+    const nodeMap = new Map();
+    const pts = new Array(total);
+    const nodeIds = new Array(total);
+
+    for (let k = 0; k < total; k++) {
+        // Normalizacja kątów: sprowadzamy elewację do [-90, 90] i azymut do [0, 360)
+        let el = ((x[k] % 360) + 360) % 360;
+        let az = ((x2[k] % 360) + 360) % 360;
+        if (el > 90 && el <= 270) {
+            el = 180 - el;
+            az = (az + 180) % 360;
+        } else if (el > 270) {
+            el = el - 360;
+        }
+
+        const radEl = el * pi / 180;
+        const radAz = az * pi / 180;
+
+        const px = y[k] * Math.cos(radEl) * Math.cos(radAz);
+        const py = y[k] * Math.sin(radEl);
+        const pz = y[k] * Math.cos(radEl) * Math.sin(radAz);
+
+        pts[k] = { el, az, px, py, pz };
+
+        const key = `${px.toFixed(5)}_${py.toFixed(5)}_${pz.toFixed(5)}`;
+        if (!nodeMap.has(key)) {
+            const id = uniqueNodes.length + 1;
+            nodeMap.set(key, id);
+            uniqueNodes.push(`${id} ${px.toFixed(6)} ${py.toFixed(6)} ${pz.toFixed(6)}`);
+        }
+        nodeIds[k] = nodeMap.get(key);
+    }
+
+    // 2. Sortowanie unikalnych pierścieni szerokości (elewacji) i długości (azymutu)
+    // Dzięki temu układ pętli i, j oraz zakresy (0..360 vs 0..180) przestają mieć znaczenie
+    const elLevels = [...new Set(pts.map(p => Number(p.el.toFixed(4))))].sort((a, b) => a - b);
+    
+    // Przypisanie każdego punktu do odpowiedniego równoleżnika i posortowanie po azymucie
+    const rings = elLevels.map(elVal => {
+        const ringPts = [];
+        for (let k = 0; k < total; k++) {
+            if (Math.abs(pts[k].el - elVal) < 1e-3) {
+                ringPts.push({ az: pts[k].az, id: nodeIds[k] });
+            }
+        }
+        // Sortujemy po azymucie 0..360 i usuwamy duplikaty węzłów w tym samym równoleżniku
+        ringPts.sort((a, b) => a.az - b.az);
+        const uniqueRing = [];
+        for (const item of ringPts) {
+            if (uniqueRing.length === 0 || uniqueRing[uniqueRing.length - 1].id !== item.id) {
+                uniqueRing.push(item);
+            }
+        }
+        // Jeśli pierwszy i ostatni punkt pierścienia to ten sam węzeł (0° i 360°), usuwamy duplikat z końca
+        if (uniqueRing.length > 1 && uniqueRing[0].id === uniqueRing[uniqueRing.length - 1].id) {
+            uniqueRing.pop();
+        }
+        return uniqueRing;
+    });
+
+    // 3. Łączenie sąsiednich równoleżników w zamkniętą, szczelną bryłę
+    const elements = [];
+    let k2 = 0;
+
+    for (let r = 0; r < rings.length - 1; r++) {
+        const curr = rings[r];
+        const next = rings[r + 1];
+
+        // Przypadek A: Dolny pierścień to pojedynczy punkt (biegun południowy)
+        if (curr.length === 1 && next.length > 1) {
+            const pPole = curr[0].id;
+            for (let j = 0; j < next.length; j++) {
+                const n1 = next[j].id;
+                const n2 = next[(j + 1) % next.length].id;
+                if (pPole !== n1 && n1 !== n2 && pPole !== n2) {
+                    k2++;
+                    elements.push(`${k2} 2 2 0 ${c} ${pPole} ${n2} ${n1}`);
+                }
+            }
+        }
+        // Przypadek B: Górny pierścień to pojedynczy punkt (biegun północny)
+        else if (next.length === 1 && curr.length > 1) {
+            const pPole = next[0].id;
+            for (let j = 0; j < curr.length; j++) {
+                const n1 = curr[j].id;
+                const n2 = curr[(j + 1) % curr.length].id;
+                if (pPole !== n1 && n1 !== n2 && pPole !== n2) {
+                    k2++;
+                    elements.push(`${k2} 2 2 0 ${c} ${n1} ${n2} ${pPole}`);
+                }
+            }
+        }
+        // Przypadek C: Dwa pełne równoleżniki (pas między nimi)
+        else if (curr.length > 1 && next.length > 1) {
+            const len = Math.max(curr.length, next.length);
+            for (let j = 0; j < len; j++) {
+                const n1 = curr[j % curr.length].id;
+                const n2 = curr[(j + 1) % curr.length].id;
+                const n3 = next[j % next.length].id;
+                const n4 = next[(j + 1) % next.length].id;
+
+                if (n1 !== n2 && n2 !== n3 && n1 !== n3) {
+                    k2++;
+                    elements.push(`${k2} 2 2 0 ${c} ${n1} ${n2} ${n3}`);
+                }
+                if (n2 !== n4 && n4 !== n3 && n2 !== n3) {
+                    k2++;
+                    elements.push(`${k2} 2 2 0 ${c} ${n2} ${n4} ${n3}`);
+                }
+            }
+        }
+    }
+
+    return `$MeshFormat\n2.2 0 8\n$EndMeshFormat\n` +
+           `$Nodes\n${uniqueNodes.length}\n${uniqueNodes.join('\n')}\n$EndNodes\n` +
+           `$Elements\n${k2}\n${elements.join('\n')}\n$EndElements\n`;
+}
+
+function msh_from3cols0(m,n,x,x2,y,c) {
         c = c || 2; 
 	var k=0, k2 = 0; 
 	var s='$MeshFormat\n2.2 0 8\n$EndMeshFormat\n$Nodes\n'+(m*n)+'\n';
