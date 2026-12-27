@@ -225,11 +225,21 @@ Full mm-bem package contains source codes in different programming languages for
 
   <option value="[fsphere(0.01905,1)]" title="fibonacci sphere: fsphere(radius,n_points) n-points<50?npoint*50:npoints">Fibonacci disjoint sphere</option>
 
-  <option value="[tmatrix(Tmatrix_example)]" title="You can obtain T-matrix by selecting T-scan on mesh object and using 'Save to msh' button">T-matrix of low resolution sphere</option>
-
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Swimbladder generator</option>
 
   <option value="[osphere([0.01905,0.01905/3,0.01905/7],14,[20,20,10,10],[0,0,0,0],0.5,0.5)]; [osphere([0.01905*4,0.01905/2,0.01905],24),[0,0,0]]" title="outline sphere: osphere([el_a,el_b,el_c],n_crosssections,[y_angles],[z-angles],w_power,h_power)">Fish body generator</option>
+
+</optgroup>
+
+<optgroup id="T-matrices" label="T-matrix examples">
+
+  <option value="[tmatrix(tm_softsphere(0.01905,6))]" title="T-matrix of soft sphere with n modes">T-matrix of exact soft sphere</option>
+
+  <option value="[tmatrix(tm_hardsphere(0.01905,6))]" title="T-matrix of hard sphere with n modes ">T-matrix of exact hard sphere</option>
+
+  <option value="[tmatrix(tm_fluidsphere(0.01905,6,1.04,1.04))]" title="T-matrix of fluid sphere with n modes, g,h - fluid ratios">T-matrix of exact fluid sphere</option>
+
+  <option value="[tmatrix(Tmatrix_example)]" title="You can obtain T-matrix by selecting T-scan on mesh object and then using 'Save to msh' button">T-matrix of low resolution sphere</option>
 
 </optgroup>
 
@@ -4513,22 +4523,125 @@ function sb2ellipsoids(l, h, w, a=10, n=24, p=[1/2,1/2.5,1/2, 1/4,1/3,1/2, 1/6,1
 [sb2ellipsoids(0.04,0.01,0.01,10,20)]
 */
 
-/* --- file management ---- */
+// T-matrix functions
 
-files = {};
-function file(s) {return files[s];}
-files2 = {};
-function file2(s) {return files2[s];}
-
-function tmatrix(result) {
+function tmatrix(s) {
   TmatrixRemove();
-  Tmatrix = TmatrixFromString(result);
+  Tmatrix = (typeof s == 'string')? TmatrixFromString(s) : s;
   TmatrixShow();
   console.log("T-matrix: ",Tmatrix.length,Tmatrix);
   tmatrix_file = 1; // for mesh color
   use_tmatrix = 1;  // for using tmatrix
   return TmatrixToMesh();                        
 }
+
+function tm_softsphere(a=0.01905, n=6, f0 = undefined, c0 = undefined) {
+  if(f0==undefined) f0 = parseFloat(document.getElementById("f0").value);
+  if(c0==undefined) c0 = parseFloat(document.getElementById("c0").value);
+  const k = (2.0 * Math.PI * f0) / c0;
+  const x = k * a;
+  const numModes = (n + 1) * (n + 1);
+  const j = j_series(Math.max(1, n), x), y = y_series(Math.max(1, n), x);
+  const diagT = new Array(n + 1);
+  for (let l = 0; l <= n; l++) {
+    const jl = j[l], yl = y[l];
+    const denom = jl * jl + yl * yl;
+    // T_l = -j_l / (j_l + i * y_l) = (-j_l^2 + i * j_l * y_l) / (j_l^2 + y_l^2)
+    diagT[l] = { re: -(jl * jl) / denom, im: (jl * yl) / denom };
+  }
+  const T = new Array(numModes);
+  let colIdx = 0;
+  for (let l = 0; l <= n; l++) {
+    for (let m = -l; m <= l; m++) {
+      const col = new Array(numModes);
+      for (let r = 0; r < numModes; r++) {
+        col[r] = (r === colIdx) ? { re: diagT[l].re, im: diagT[l].im } : { re: 0.0, im: 0.0 };
+      }
+      T[colIdx] = col;
+      colIdx++;
+    }
+  }
+  return T;
+}
+
+function tm_hardsphere(a=0.01905, n=6, f0 = undefined, c0 = undefined) {
+  if(f0==undefined) f0 = parseFloat(document.getElementById("f0").value);
+  if(c0==undefined) c0 = parseFloat(document.getElementById("c0").value);
+  const k = (2.0 * Math.PI * f0) / c0;
+  const x = k * a;
+  const numModes = (n + 1) * (n + 1);
+  const j = j_series(Math.max(1, n), x), y = y_series(Math.max(1, n), x);
+  // T_l = -j_l'(x) / (j_l'(x) + i * y_l'(x))
+  const diagT = new Array(n + 1);
+  for (let l = 0; l <= n; l++) {
+    const djl = (l === 0) ? -j[1] : j[l - 1] - ((l + 1) / x) * j[l];
+    const dyl = (l === 0) ? -y[1] : y[l - 1] - ((l + 1) / x) * y[l];
+    const denom = djl * djl + dyl * dyl;
+    diagT[l] = { re: -(djl * djl) / denom, im: (djl * dyl) / denom };
+  }
+  const T = new Array(numModes);
+  let colIdx = 0;
+  for (let l = 0; l <= n; l++) {
+    for (let m = -l; m <= l; m++) {
+      const col = new Array(numModes);
+      for (let r = 0; r < numModes; r++) {
+        col[r] = (r === colIdx) ? { re: diagT[l].re, im: diagT[l].im } : { re: 0.0, im: 0.0 };
+      }
+      T[colIdx] = col;
+      colIdx++;
+    }
+  }
+  return T;
+}
+
+function tm_fluidsphere(a=0.01905, n=6, g0=undefined, h0=undefined, f0=undefined, c0=undefined) {
+  if(f0==undefined) f0 = parseFloat(document.getElementById("f0").value); // using forms
+  if(c0==undefined) c0 = parseFloat(document.getElementById("c0").value);
+  if(g0==undefined) g0 = g; // using globals
+  if(h0==undefined) h0 = h;
+  const k1 = (2.0 * Math.PI * f0) / c0;
+  const x1 = k1 * a, x2 = x1 / h;
+  const gh = g * h;
+  const numModes = (n + 1) * (n + 1);
+  const maxOrder = Math.max(1, n);
+  const j1 = j_series(maxOrder, x1);
+  const y1 = y_series(maxOrder, x1);
+  const j2 = j_series(maxOrder, x2);
+  const diagT = new Array(n + 1);
+  for (let l = 0; l <= n; l++) {
+    const j1_l = j1[l];
+    const y1_l = y1[l];
+    const j2_l = j2[l];
+    const dj1_l = (l === 0) ? -j1[1] : j1[l - 1] - ((l + 1) / x1) * j1_l;
+    const dy1_l = (l === 0) ? -y1[1] : y1[l - 1] - ((l + 1) / x1) * y1_l;
+    const dj2_l = (l === 0) ? -j2[1] : j2[l - 1] - ((l + 1) / x2) * j2_l;
+    const A = gh * dj1_l * j2_l - j1_l * dj2_l;
+    const B = gh * dy1_l * j2_l - y1_l * dj2_l;
+    const denom = A * A + B * B;
+    diagT[l] = (denom > 0.0) ? { re:-(A*A)/denom, im:(A*B)/denom } : {re:0.0, im:0.0};
+  }
+  const T = new Array(numModes);
+  let colIdx = 0;
+  for (let l = 0; l <= n; l++) {
+    for (let m = -l; m <= l; m++) {
+      const col = new Array(numModes);
+      for (let r = 0; r < numModes; r++) {
+        col[r] = (r === colIdx) ? { re: diagT[l].re, im: diagT[l].im } : { re: 0.0, im: 0.0 };
+      }
+      T[colIdx] = col;
+      colIdx++;
+    }
+  }
+  return T;
+}
+
+
+/* --- file management ---- */
+
+files = {};
+function file(s) {return files[s];}
+files2 = {};
+function file2(s) {return files2[s];}
 
 function readFile(e) {  // local file reader
 	let k = 0;
@@ -13077,30 +13190,18 @@ function computeDPIncDn0(points, normals, k, n, m, j_series) {
   });
 }
 
-function computeDPIncDn(points, normals, k, n, m, j_series) {
+function computeDPIncDn(pts, normals, k, n, m, j_series) {
   const eps = 1e-7;
-  const ptsPlus = points.map((pt, i) => [
-    pt[0] + eps * normals[i][0],
-    pt[1] + eps * normals[i][1],
-    pt[2] + eps * normals[i][2]
-  ]);
-  const ptsMinus = points.map((pt, i) => [
-    pt[0] - eps * normals[i][0],
-    pt[1] - eps * normals[i][1],
-    pt[2] - eps * normals[i][2]
-  ]);
-
+  const ptsPlus = pts.map((pt, i) => [
+    pt[0] + eps * normals[i][0], pt[1] + eps * normals[i][1], pt[2] + eps * normals[i][2] ]);
+  const ptsMinus = pts.map((pt, i) => [
+    pt[0] - eps * normals[i][0],pt[1] - eps * normals[i][1], pt[2] - eps * normals[i][2] ]);
   const pPlus = computePInc(ptsPlus, k, n, m, j_series);
   const pMinus = computePInc(ptsMinus, k, n, m, j_series);
   const inv2Eps = 0.5 / eps;
-
   return pPlus.map((valP, i) => new Complex(
-    (valP.re - pMinus[i].re) * inv2Eps,
-    (valP.im - pMinus[i].im) * inv2Eps
-  ));
+    (valP.re - pMinus[i].re) * inv2Eps, (valP.im - pMinus[i].im) * inv2Eps));
 }
-
-
 
 function computeTMatrixColumnHard(centroids, normals, pBem, k, nMax, j_series) {
   const numModes = (nMax + 1) * (nMax + 1);
