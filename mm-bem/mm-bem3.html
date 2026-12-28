@@ -4550,6 +4550,54 @@ function tm_nodedata() {
          makeSection("im(T_nm)",  v => v.im);
 }
 
+function reshapeToSquareMatrix(flatData) {
+  const size = Math.sqrt(flatData.length);
+  if (!Number.isInteger(size)) {
+    throw new Error("Data length ("+ flatData.length+ ") is not a perfect square.");
+  }
+  const matrix = [];
+  for (let row = 0; row < size; row++) {
+    const start = row * size;
+    matrix.push(flatData.slice(start, start + size));
+  }
+  return matrix;
+}
+
+function parseNodeData(fileContent, targetTag) {
+  const escapedTag = targetTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const headerRegex = new RegExp(
+    `\\$NodeData\\s+\\d+\\s+${escapedTag}\\s+\\d+\\s+[\\d.eE+-]+\\s+\\d+\\s+\\d+\\s+\\d+\\s+(\\d+)\\s+`,
+    'm'
+  );
+  const match = headerRegex.exec(fileContent);
+  if (!match) {
+    throw new Error(`Section for ${targetTag} not found.`);
+  }
+  const count = parseInt(match[1], 10);
+  const dataSubstring = fileContent.slice(match.index + match[0].length);
+  const lines = dataSubstring.split(/\r?\n/);
+  const result = [];
+  for (let i = 0; i < count && i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || line === '$EndNodeData') break;
+    const parts = line.split(/\s+/);
+    result.push({
+      node: parseInt(parts[0], 10),
+      value: parseFloat(parts[1])
+    });
+  }
+  return result;
+}
+
+function parseComplexMatrix(fileContent, reTag = '"re(T_nm)"', imTag = '"im(T_nm)"') {
+  const reData = parseNodeData(fileContent, reTag);
+  const imData = parseNodeData(fileContent, imTag);
+  const imMap = new Map(imData.map(item => [item.node, item.value]));
+  const flatComplex = reData.map(({ node, value }) => ({re:value, im:imMap.get(node)??0}));
+  return reshapeToSquareMatrix(flatComplex);
+}
+
+
 function tm_softsphere(a=0.01905, n=6, f0 = undefined, c0 = undefined) {
   if(f0==undefined) f0 = parseFloat(document.getElementById("f0").value);
   if(c0==undefined) c0 = parseFloat(document.getElementById("c0").value);
@@ -4716,7 +4764,16 @@ function readFile(e) {  // local file reader
 				if(parseInt(ss[1].split(' ')[1])!=0) { // console.log("binary msh!");
 					document.getElementById("msh").value += mshb2msh(buffer,bytes,parseInt(ss[5]));
 				} else { 								// ascii msh
-					document.getElementById("msh").value += result;
+					if(result.includes("T_nm")) {
+					  //alert("File contains T-matrix mesh representation!");
+					  var vxfx = tmatrix(parseComplexMatrix(result));
+                                  	  msh_str([vxfx]);
+                                          document.getElementById("msh").value += msh_flush();
+                                          document.getElementById("msh").value += tm_nodedata();
+					  //document.getElementById("msh").value += result;
+					} else {
+					  document.getElementById("msh").value += result;
+					}
 				}
 			}
 			var vname = document.getElementById("obj").value.trim();
