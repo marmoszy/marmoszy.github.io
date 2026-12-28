@@ -650,7 +650,7 @@ onclick='downloadSvgAsPng(document.getElementById("svg"),"mm-bem-polar.png",2);i
 onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();change3();}">
 </textarea>
 <br>
-<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='var b1=Tmatrix.length;b2=TmatrixCollectionString.length>0;var b3=false;if(b1||b2){b3=confirm("Do you want to save calculated T-matrix?\nOtherwise the mesh will be saved.\n");} writeFile((b3&b2)?TmatrixCollectionString:(b3&b1)?TmatrixToString():(document.getElementById("msh").value+(tmatrix_file?tm_nodedata():"")),b3?"mm-bem-Tmatrix.tsv":"mm-bem.msh");' /> 
+<input type=button title="Save surface model to GMSH msh v2.2 ASCII file"value="Save to msh" onclick='var b0=event.shiftKey;var b1=Tmatrix.length;b2=TmatrixCollectionString.length>0;var b3=false;if(b1||b2){b3=b0||confirm("Do you want to save calculated T-matrix?\nOtherwise the mesh will be saved.\n");} writeFile((b3&b2)?TmatrixCollectionString:(b3&b1)?TmatrixToString():(document.getElementById("msh").value+(tmatrix_file?tm_nodedata():"")),b3?"mm-bem-Tmatrix.tsv":"mm-bem.msh");' /> 
 <input style="float:right" type=button title="Save surface model to echoSMs json data structure" value="Save to json" onclick='writeFile(msh2json(document.getElementById("msh").value),"mm-bem.json");' /> 
 		</td>
 	</tr>
@@ -1998,7 +1998,7 @@ function TmatrixToMesh() {
   var n = Tmatrix[0].length;
   for(var i=0; i<m; i++) {
     for (var j=0; j<n; j++) {
-      vx.push([(i-(m-1)/2)*0.001, Math.hypot(Tmatrix[i][j].re,Tmatrix[i][j].im) * 0.01
+      vx.push([(i-(m-1)/2)*0.001, Math.sqrt(Math.hypot(Tmatrix[i][j].re,Tmatrix[i][j].im)) * 0.01
              , (j-(n-1)/2)*0.001]);
       if(i<m-1 && j<n-1) {
         fx.push([j+i*n, j+1+i*n, j+1+m+i*n]);
@@ -4754,7 +4754,7 @@ function readFile(e) {  // local file reader
                                   var vxfx = tmatrix(result);
                                   msh_str([vxfx]);
                                   document.getElementById("msh").value += msh_flush();
-                                  document.getElementById("msh").value += tm_nodedata();
+                                  //document.getElementById("msh").value += tm_nodedata();
  				} else { // assume 5 column xyzwh file with comment line
 				  document.getElementById("msh").value +=
 				    outline2msh(result);
@@ -4769,7 +4769,7 @@ function readFile(e) {  // local file reader
 					  var vxfx = tmatrix(parseComplexMatrix(result));
                                   	  msh_str([vxfx]);
                                           document.getElementById("msh").value += msh_flush();
-                                          document.getElementById("msh").value += tm_nodedata();
+                                          //document.getElementById("msh").value += tm_nodedata();
 					  //document.getElementById("msh").value += result;
 					} else {
 					  document.getElementById("msh").value += result;
