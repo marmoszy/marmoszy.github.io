@@ -1122,7 +1122,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(25.12.2026)" style="text-align:center">mm-bem v3.30 (2025-2026)</p>
+<p title="(28.12.2026)" style="text-align:center">mm-bem v3.31 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -2703,20 +2703,22 @@ function exact_ss2scat(k, a, r, th, d) {
   return sum; // p_scat(r, th) for plane wave incidence
 }
 
-
 function fluid_shell(aa, ff0, cc0, th00, ph00) { 
-  return soft_sphere(aa, ff0, cc0, th00, ph00, 4);
+  return exact_sphere(aa, ff0, cc0, th00, ph00, 4);
 }
 function elastic_sphere(aa, ff0, cc0, th00, ph00) { 
-  return soft_sphere(aa, ff0, cc0, th00, ph00, 3);
+  return exact_sphere(aa, ff0, cc0, th00, ph00, 3);
 }
 function fluid_sphere(aa, ff0, cc0, th00, ph00) { 
-  return soft_sphere(aa, ff0, cc0, th00, ph00, 2);
+  return exact_sphere(aa, ff0, cc0, th00, ph00, 2);
 }
 function hard_sphere(aa, ff0, cc0, th00, ph00) {
-  return soft_sphere(aa, ff0, cc0, th00, ph00, 1);
+  return exact_sphere(aa, ff0, cc0, th00, ph00, 1);
 }
-function soft_sphere(aa, ff0, cc0, th00, ph00, obj_type=0) { 
+function soft_sphere(aa, ff0, cc0, th00, ph00) {
+  return exact_sphere(aa, ff0, cc0, th00, ph00, 0);
+}
+function exact_sphere(aa, ff0, cc0, th00, ph00, obj_type=0) { 
 // using document parameters, for 360 angles, returning two-column string
 	var a = aa||0.01905; 
 	var f0 = ff0||parseFloat(document.getElementById('f0').value); //38e3; 
@@ -13055,6 +13057,19 @@ function computePInc(points, k, n, m, j_series) {
   });
 }
 
+function computeDPIncDn(pts, normals, k, n, m, j_series) {
+  const eps = 1e-6 / Math.max(k, 1e-3);
+  const ptsPlus = pts.map((pt, i) => [
+    pt[0] + eps * normals[i][0], pt[1] + eps * normals[i][1], pt[2] + eps * normals[i][2] ]);
+  const ptsMinus = pts.map((pt, i) => [
+    pt[0] - eps * normals[i][0],pt[1] - eps * normals[i][1], pt[2] - eps * normals[i][2] ]);
+  const pPlus = computePInc(ptsPlus, k, n, m, j_series);
+  const pMinus = computePInc(ptsMinus, k, n, m, j_series);
+  const inv2Eps = 0.5 / eps;
+  return pPlus.map((valP, i) => new Complex(
+    (valP.re - pMinus[i].re) * inv2Eps, (valP.im - pMinus[i].im) * inv2Eps));
+}
+
 /**
  * 2. Oblicza pojedynczą kolumnę macierzy T (dla ustalonego pobudzenia n', m')
  * na podstawie rozwiązania BEM (pochodnej normalnej q = dp_tot/dn) na trójkątach.
@@ -13067,7 +13082,7 @@ function computePInc(points, k, n, m, j_series) {
  * @param {Function} j_series - Funkcja zwracająca [j_0(kr), ..., j_nMax(kr)]
  * @returns {number[]} Kolumna macierzy T o długości (nMax + 1)^2 w formacie [{re, im}, ...]
  */
-function computeTMatrixColumnSoft(centroids, qBem, k, nMax, j_series) {
+function computeTMatrixColumn(centroids, qBem, k, nMax, j_series) {
   const numModes = (nMax + 1) * (nMax + 1);
   const tRe = new Float64Array(numModes);
   const tIm = new Float64Array(numModes);
@@ -13127,199 +13142,6 @@ function computeTMatrixColumnSoft(centroids, qBem, k, nMax, j_series) {
   }
   return result;
 }
-
-function computeDPIncDn0(points, normals, k, n, m, j_series) {
-  if (Math.abs(m) > n) {
-    throw new Error('Spherical harmonics not correct order m = ' + m + ' for n = ' + n);
-  }
-  const absM = Math.abs(m);
-  let factRatio = 1.0;
-  for (let i = n - absM + 1; i <= n + absM; i++) {
-    factRatio /= i;
-  }
-  // Identyczna normalizacja jak w Twoim computePInc (bez 1/sqrt(4*PI))
-  const norm = Math.sqrt((2 * n + 1) * factRatio);
-  const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
-  const factor = norm * csPhase;
-  return points.map((pt, idx) => {
-    const x = pt[0], y = pt[1], z = pt[2];
-    const nx = normals[idx][0], ny = normals[idx][1], nz = normals[idx][2];
-    const r = Math.sqrt(x * x + y * y + z * z);
-    if (r === 0) {
-      // Tylko mod n=1 ma niezerowy gradient w r=0 (j_1'(0) = 1/3)
-      if (n !== 1) return new Complex(0.0, 0.0);
-      const c = (k / 3.0) * Math.sqrt(3.0);
-      if (m === 0) return new Complex(c * nz, 0.0);
-      const s = c / Math.sqrt(2.0);
-      return m === 1
-        ? new Complex(-s * nx, -s * ny)
-        : new Complex(s * nx, -s * ny);
-    }
-    const rho = Math.sqrt(x * x + y * y); // r * sin(theta)
-    const cosTheta = Math.max(-1.0, Math.min(1.0, z / r));
-    const sinTheta = rho / r;
-    const phi = Math.atan2(y, x);
-    const cosPhi = rho > 0 ? x / rho : 1.0;
-    const sinPhi = rho > 0 ? y / rho : 0.0;
-    // Rzuty wektora normalnego na bazę sferyczną
-    const n_r = (nx * x + ny * y + nz * z) / r;
-    const n_theta = (nx * cosTheta * cosPhi) + (ny * cosTheta * sinPhi) - (nz * sinTheta);
-    const n_phi = (-nx * sinPhi) + (ny * cosPhi);
-    // 1. Wartość j_n(kr) oraz pochodna j_n'(kr)
-    const kr = k * r;
-    const jVals = j_series(n + 1, kr); // n+1 potrzebne dla j_0'(kr) = -j_1(kr)
-    const jn = jVals[n];
-    const djn = n === 0 ? -jVals[1] : jVals[n - 1] - ((n + 1) / kr) * jn;
-    // 2. Wielomian Legendre'a P_n^|m| i jego pochodna po theta
-    const pnm = evalAssocLegendre(n, absM, cosTheta);
-    let dPnm_dTheta = 0.0;
-    if (n > 0) {
-      const pnmPrev = (n - 1 >= absM) ? evalAssocLegendre(n - 1, absM, cosTheta) : 0.0;
-      if (sinTheta > 1e-12) {
-        dPnm_dTheta = (n * cosTheta * pnm - (n + absM) * pnmPrev) / sinTheta;
-      } else if (absM === 1) {
-        const sign = cosTheta >= 0 ? 1.0 : ((n % 2 === 1) ? 1.0 : -1.0);
-        dPnm_dTheta = -0.5 * n * (n + 1) * sign;
-      }
-    }
-    // 3. Składowe gradientu wzdłuż wektora normalnego n
-    const gradRTheta = factor * (
-      n_r * k * djn * pnm +
-      (n_theta / r) * jn * dPnm_dTheta
-    );
-    let gradPhi = 0.0;
-    if (absM > 0 && rho > 1e-14) {
-      gradPhi = factor * (n_phi / rho) * jn * pnm;
-    }
-    // 4. Część rzeczywista i urojona z czynnikiem exp(i * m * phi)
-    // d/dphi [exp(i * m * phi)] = i * m * exp(i * m * phi)
-    const angle = m * phi;
-    const cosA = Math.cos(angle);
-    const sinA = Math.sin(angle);
-    // (gradRTheta + i * m * gradPhi) * (cosA + i * sinA)
-    const re = gradRTheta * cosA - (m * gradPhi) * sinA;
-    const im = gradRTheta * sinA + (m * gradPhi) * cosA;
-    return new Complex(re, im);
-  });
-}
-
-function computeDPIncDn(pts, normals, k, n, m, j_series) {
-  const eps = 1e-6 / Math.max(k, 1e-3);
-  const ptsPlus = pts.map((pt, i) => [
-    pt[0] + eps * normals[i][0], pt[1] + eps * normals[i][1], pt[2] + eps * normals[i][2] ]);
-  const ptsMinus = pts.map((pt, i) => [
-    pt[0] - eps * normals[i][0],pt[1] - eps * normals[i][1], pt[2] - eps * normals[i][2] ]);
-  const pPlus = computePInc(ptsPlus, k, n, m, j_series);
-  const pMinus = computePInc(ptsMinus, k, n, m, j_series);
-  const inv2Eps = 0.5 / eps;
-  return pPlus.map((valP, i) => new Complex(
-    (valP.re - pMinus[i].re) * inv2Eps, (valP.im - pMinus[i].im) * inv2Eps));
-}
-
-function computeTMatrixColumnHard(centroids, normals, pBem, k, nMax, j_series) {
-  const numModes = (nMax + 1) * (nMax + 1);
-  const tRe = new Float64Array(numModes);
-  const tIm = new Float64Array(numModes);
-  // 1. Prekalkulacja współczynników normalizacyjnych (bez zmian)
-  const modeList = new Array(numModes);
-  let ptr = 0;
-  for (let n = 0; n <= nMax; n++) {
-    for (let m = -n; m <= n; m++) {
-      const absM = Math.abs(m);
-      let factRatio = 1.0;
-      for (let i = n - absM + 1; i <= n + absM; i++) {
-        factRatio /= i;
-      }
-      const norm = Math.sqrt((2 * n + 1) * factRatio);
-      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
-      modeList[ptr++] = { n, m, absM, factor: norm * csPhase };
-    }
-  }
-  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
-  const djVals = new Float64Array(nMax + 1);
-  for (let t = 0; t < centroids.length; t++) {
-    const [x, y, z] = centroids[t];
-    const [nx, ny, nz] = normals[t]; // Zewnętrzny wektor normalny powierzchni
-    const pRe = pBem[t].re;          // Ciśnienie na powierzchni * pole trójkąta
-    const pIm = pBem[t].im;
-    const rSq = x * x + y * y + z * z;
-    const r = Math.sqrt(rSq);
-    if (r === 0) continue;
-    const rho = Math.sqrt(x * x + y * y); // r * sin(theta)
-    const cosTheta = Math.max(-1.0, Math.min(1.0, z / r));
-    const sinTheta = rho / r;
-    const phi = Math.atan2(y, x);
-    const cosPhi = rho > 0 ? x / rho : 1.0;
-    const sinPhi = rho > 0 ? y / rho : 0.0;
-    // Rzuty wektora normalnego n = (nx, ny, nz) na bazę sferyczną (r_hat, theta_hat, phi_hat)
-    const n_r = (nx * x + ny * y + nz * z) / r;
-    const n_theta = (nx * cosTheta * cosPhi) + (ny * cosTheta * sinPhi) - (nz * sinTheta);
-    const n_phi = (-nx * sinPhi) + (ny * cosPhi);
-    // 2. Wartości j_n(kr) oraz pochodne j_n'(kr)
-    const kr = k * r;
-    const jVals = j_series(nMax, kr);
-    djVals[0] = -jVals[1];
-    for (let n = 1; n <= nMax; n++) {
-      djVals[n] = jVals[n - 1] - ((n + 1) / kr) * jVals[n];
-    }
-    // Wypełnienie tabeli P_n^m(cosTheta)
-    fillAssocLegendreTable(pTable, nMax, cosTheta);
-    const cosMPhi = new Float64Array(nMax + 1);
-    const sinMPhi = new Float64Array(nMax + 1);
-    for (let m = 0; m <= nMax; m++) {
-      cosMPhi[m] = Math.cos(m * phi);
-      sinMPhi[m] = Math.sin(m * phi);
-    }
-    for (let idx = 0; idx < numModes; idx++) {
-      const { n, m, absM, factor } = modeList[idx];
-      const pnm = pTable[(n * (n + 1)) / 2 + absM];
-      // 3. Obliczenie pochodnej kątowej dP_n^m / dTheta
-      let dPnm_dTheta = 0.0;
-      if (n > 0) {
-        const pnmPrev = (n - 1 >= absM) ? pTable[((n - 1) * n) / 2 + absM] : 0.0;
-        if (sinTheta > 1e-12) {
-          dPnm_dTheta = (n * cosTheta * pnm - (n + absM) * pnmPrev) / sinTheta;
-        } else {
-          // Na biegunach (theta = 0 lub pi) niezerowe dP/dTheta istnieje tylko dla |m| = 1
-          if (absM === 1) {
-            const sign = cosTheta >= 0 ? 1.0 : ((n % 2 === 1) ? 1.0 : -1.0);
-            dPnm_dTheta = -0.5 * n * (n + 1) * sign;
-          }
-        }
-      }
-      // Składowe gradientu wzdłuż n:
-      // Część promieniowa i po theta (obie są rzeczywiste przed mnożeniem przez exp(-i*m*phi))
-      const gradRadialAndTheta = factor * (
-        n_r * k * djVals[n] * pnm +
-        (n_theta / r) * jVals[n] * dPnm_dTheta
-      );
-      // Część azymutalna (po phi): d/dphi [exp(-i*m*phi)] = -i * m * exp(-i*m*phi)
-      // Uwaga: jeśli |m| > 0, czynnik P_n^|m| / sin(theta) jest skończony nawet na biegunach
-      let gradPhiFactor = 0.0;
-      if (absM > 0 && rho > 1e-14) {
-        gradPhiFactor = factor * (n_phi / rho) * jVals[n] * pnm; // gdzie rho = r * sin(theta)
-      }
-      // exp(-i * m * phi) = cos(|m|phi) - i * sign(m) * sin(|m|phi)
-      const cPhi = cosMPhi[absM];
-      const sPhi = m >= 0 ? -sinMPhi[absM] : sinMPhi[absM];
-      // Pełna pochodna normalna d/dn [ j_n(kr) * Y_n^m*(theta, phi) ]
-      // Składnik phi wnosi mnożnik (-i * m): (-i * m) * (cPhi + i * sPhi) = m * sPhi - i * m * cPhi
-      const dPsiConjRe = gradRadialAndTheta * cPhi + gradPhiFactor * (m * sPhi);
-      const dPsiConjIm = gradRadialAndTheta * sPhi - gradPhiFactor * (m * cPhi);
-      tRe[idx] += pRe * dPsiConjRe - pIm * dPsiConjIm;
-      tIm[idx] += pRe * dPsiConjIm + pIm * dPsiConjRe;
-    }
-  }
-  // Prefaktor -i * k / (4 * PI)
-  // Uwaga: sprawdź znak prefaktora względem konwencji Greena w swoim solverze BEM!
-  const prefactor = k / (4.0 * Math.PI);
-  const result = new Array(numModes);
-  for (let idx = 0; idx < numModes; idx++) {
-    result[idx] = new Complex(prefactor * tIm[idx], -prefactor * tRe[idx]);
-  }
-  return result;
-}
-
 
 /**
  * Wypełnia tablicę pTable wszystkimi stowarzyszonymi wielomianami Legendre'a
@@ -13907,14 +13729,17 @@ for(var mi = 0; mi < mm; mi++) {
           console.log("Using Tmatrix: (2)",rest.Tmatrix.length);
        } else { 
  
-        if(rest.Tmtx>0) {
-          if(obj_type==1) { // hard
-            f = computeDPIncDn(x, nxyz, k, ph0, th0, j_series); // n - ph0, m - th0
-          } else 
-          {
-            f = computePInc(x, k, ph0, th0, j_series);   // n - ph0, m - th0
+        if(rest.Tmtx>0) {   // T-matrix mode with ph0 = n and  th0 = m
+          // console.log("T-matrix mode: ("+ph0+","+th0+"):", f);
+          if(obj_type==2) { // fluid
+            const f_soft = computePInc(x, k, ph0, th0, j_series);          // N
+            const f_hard = computeDPIncDn(x, nxyz, k, ph0, th0, j_series); // N
+            f = [...f_soft, ...f_hard];                                    // 2N 
+          } else if(obj_type==1) { // hard
+            f = computeDPIncDn(x, nxyz, k, ph0, th0, j_series); 
+          } else { // soft
+            f = computePInc(x, k, ph0, th0, j_series);
           }
-          //console.log("computePInc: ("+ph0+","+th0+"):", f);
         } else 
         if (method == 1) { // BEM
           if (!Number.isNaN(rr) && rr != 0) {
@@ -13960,8 +13785,13 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
 } else if (obj_type==2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
     const isBEM = (x2 === x);
     const x2_out=isBEM?x:x.map((xi,j) => [2*xi[0]-x2[j][0],2*xi[1]-x2[j][1],2*xi[2]-x2[j][2]]);   
-    const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0)
-    const rhs_2N = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)   
+    var rhs_2N;
+    if(rest.Tmtx>0) {
+      rhs_2N = f; // already prepared 2N
+    } else {
+      const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0)
+      rhs_2N = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)
+    }   
     const x_row_2N = [...x, ...x]; // 2N spatial coordinates for H-matrix clustering
     const x_col_2N = isBEM ? x_row_2N : [...x2, ...x2_out];
     const matA_fluid = makeFluidMatrixA(x, x2, x2_out, nxyz, a, k, g, h);
@@ -14052,16 +13882,10 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
             phi = gmres1Wasm(f);
           }
         }
-        if(rest.Tmtx>0) { // spherical harmonics scan mode
-          var tnm;
-          //if(obj_type==1) { // hard
-          //  tnm = computeTMatrixColumnHard(x, nxyz, phi, k, parseInt(rest.Tmtx), j_series)
-          //} else 
-          {
-            tnm = computeTMatrixColumnSoft(x, phi, k, parseInt(rest.Tmtx), j_series);
-          }
-          //console.log(""+rest.Tmtx+" t"+ph0+","+th0+": ",tnm);
+        if(rest.Tmtx>0) { // T-matrix spherical harmonics scan mode
+          var tnm = computeTMatrixColumn(x, phi, k, parseInt(rest.Tmtx), j_series);
           T.push(tnm);
+          //console.log("T-moatrix mode ("+rest.Tmtx+") n="+ph0+" m="+th0+": ",tnm);
         }
 
        } // else of using Tmatrix
