@@ -194,6 +194,7 @@ Full mm-bem package contains source codes in different programming languages for
 </optgroup>
 
 <optgroup label="Various spheres">
+  <option value="[sphere(0.01905,4),'type=2,g=0.0012,h=0.23']" title="the air as a fluid (type=2) with contrast ratios g and h">Air-filled sphere</option>
   <option value="[sphere(0.01905*2,8),'type=2,g=1.4,h=1.4']" title="artifical fluid (type=2) sphere with defined contrast ratios g and h">Fluid sphere</option>
   <option value="[sphere(0.01905,5)];[sphere(0.01905*2,8),'type=4,g=1.4,h=1.4']" title="soft sphere inside artifical fluid (type=4) sphere with defined contrast ratios g and h">Soft sphere inside fluid sphere</option>
   <option value="[sphere(0.005),[-0.01,0,0]],|[sphere(0.005),[0.01,0,0]]">Two horizontal spheres</option>
@@ -1187,6 +1188,176 @@ const rawTable = `
 `;
 */
 
+function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [N, U], NN = 10000) {
+  if (!aRange) { aRange = tilt_range; }
+
+  const lines = s.trim().split('\n').map(l => l.trim()).filter(l => l !== "");
+  const dataLines = lines.filter(l => !l.startsWith("#"));
+  const firstDataCols = dataLines.length > 0 ? dataLines[0].split(/\s+/).length : 0;
+
+  // Mode 1: Two-column data: looking for "lbs=liczba" in lines starting with '#'
+  if (firstDataCols === 2) {
+    const lbsValues = [];
+    const lbsRegex = /\blbs\s*=\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+    for (const line of lines) {
+      if (line.startsWith("#")) {
+        let match;
+        while ((match = lbsRegex.exec(line)) !== null) {
+          const val = Number(match[1]);
+          if (!Number.isNaN(val) && val > 0) {
+            lbsValues.push(val);
+          }
+        }
+      }
+    }
+    const binWidth = (tsMax - tsMin) / numBins;
+    const counts = new Array(numBins).fill(0);
+    const total = lbsValues.length;
+    for (const lbs of lbsValues) {
+      const ts = 20 * Math.log10(lbs);
+      const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
+      if (bin >= 0 && bin < numBins) counts[bin]++;
+    }
+    const histogram = counts.map((count, i) => ({
+      TS: Number((tsMin + i * binWidth).toFixed(4)),
+      PDF: total > 0 ? Number((count / (total * binWidth)).toFixed(4)) : 0
+    }));
+    histogram.name = "# n=" + total;
+    return [histogram];
+  }
+
+  // Split 3-column input into separate blocks whenever a '#' header follows data
+  const blocks = [];
+  let currentBlock = [];
+  for (const line of lines) {
+    if (line.startsWith("#")) {
+      if (currentBlock.length > 0) {
+        blocks.push(currentBlock);
+        currentBlock = [];
+      }
+    } else {
+      currentBlock.push(line);
+    }
+  }
+  if (currentBlock.length > 0) blocks.push(currentBlock);
+
+  // Build an interpolator function for each block
+  function createBlockInterpolator(blockLines) {
+    const rawPts = blockLines
+      .map(l => l.split(/\s+/).map(Number))
+      .map(([th, ph, l_bs]) => ({ th, ph, l_bs }));
+
+    const thVals = Array.from(new Set(rawPts.map(p => p.th))).sort((a, b) => a - b);
+    const phVals = Array.from(new Set(rawPts.map(p => p.ph))).sort((a, b) => a - b);
+
+    const gridMap = new Map();
+    for (const p of rawPts) {
+      if (!gridMap.has(p.th)) gridMap.set(p.th, new Map());
+      gridMap.get(p.th).set(p.ph, p.l_bs);
+    }
+
+    // Wrap theta at 360° (0..355 -> 0..360)
+    const thGrid = [...thVals];
+    if (thGrid[thGrid.length - 1] < 360) {
+      thGrid.push(360);
+      gridMap.set(360, new Map(gridMap.get(thGrid[0])));
+    }
+    const thStep = thGrid.length > 1 ? thGrid[1] - thGrid[0] : 1;
+
+    // Extend phi grid to 180° (0..175 -> 0..180)
+    const phGrid = [...phVals];
+    const is2D = phGrid.length > 1;
+    const phMin = phGrid[0];
+    const phStep = is2D ? phGrid[1] - phGrid[0] : 1;
+    const phMax = is2D ? phGrid[phGrid.length - 1] + phStep : phMin;
+
+    if (is2D && phGrid[phGrid.length - 1] < phMax) {
+      phGrid.push(phMax);
+      for (const th of thGrid) {
+        const mirrorTh = ((180 - th) % 360 + 360) % 360;
+        const sourceTh = gridMap.has(mirrorTh) ? mirrorTh : th;
+        gridMap.get(th).set(phMax, gridMap.get(sourceTh).get(phMin));
+      }
+    }
+
+    function interpLbs(thetaPrime, phiPrime) {
+      let th = ((thetaPrime % 360) + 360) % 360;
+      if (!is2D) {
+        const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
+        const th0 = thGrid[i], th1 = thGrid[i + 1];
+        const u = (th - th0) / (th1 - th0);
+        const p0 = gridMap.get(th0).get(phMin);
+        const p1 = gridMap.get(th1).get(phMin);
+        return p0 + u * (p1 - p0);
+      }
+
+      let ph = ((phiPrime % 360) + 360) % 360;
+      if (ph > 180) {
+        th = ((180 - th) % 360 + 360) % 360;
+        ph = ph - 180;
+      }
+
+      const i = Math.max(0, Math.min(Math.floor((th - thGrid[0]) / thStep), thGrid.length - 2));
+      const th0 = thGrid[i], th1 = thGrid[i + 1];
+      const u = (th - th0) / (th1 - th0);
+
+      const j = Math.max(0, Math.min(Math.floor((ph - phGrid[0]) / phStep), phGrid.length - 2));
+      const ph0 = phGrid[j], ph1 = phGrid[j + 1];
+      const v = (ph - ph0) / (ph1 - ph0);
+
+      const q00 = gridMap.get(th0).get(ph0);
+      const q10 = gridMap.get(th1).get(ph0);
+      const q01 = gridMap.get(th0).get(ph1);
+      const q11 = gridMap.get(th1).get(ph1);
+
+      return (1 - u) * (1 - v) * q00 +
+             u * (1 - v) * q10 +
+             (1 - u) * v * q01 +
+             u * v * q11;
+    }
+
+    return { interpLbs, is2D, phMin };
+  }
+
+  const blockModels = blocks.map(createBlockInterpolator);
+  const numBlocks = blockModels.length;
+  const binWidth = (tsMax - tsMin) / numBins;
+  const histograms = [];
+
+  for (let fi = 0; fi < fun.length; fi++) {
+    for (let ai = 0; ai < aRange.length / fun.length; ai++) {
+      const idx = (fi * aRange.length / fun.length) + ai;
+      const counts = new Array(numBins).fill(0);
+
+      // Pool Monte Carlo samples across all blocks
+      for (let b = 0; b < numBlocks; b++) {
+        const { interpLbs, is2D, phMin } = blockModels[b];
+        const thSamples = fun[fi](aMean, aRange[idx], NN).split(',').map(Number);
+        const phSamples = is2D
+          ? Array.from({ length: NN }, () => Math.random() * 360)
+          : new Array(NN).fill(phMin);
+
+        for (let k = 0; k < NN; k++) {
+          const ts = 20 * Math.log10(interpLbs(thSamples[k], phSamples[k]));
+          const bin = Math.floor((ts - (tsMin - 0.5 * binWidth)) / binWidth);
+          if (bin >= 0 && bin < numBins) counts[bin]++;
+        }
+      }
+
+      const totalSamples = NN * numBlocks;
+      const histogram = counts.map((count, i) => ({
+        TS: Number((tsMin + i * binWidth).toFixed(4)),
+        PDF: totalSamples > 0 ? Number((count / (totalSamples * binWidth)).toFixed(4)) : 0
+      }));
+
+      histogram.name = `${fun[fi].name}(${aMean}°`;
+      histogram.name += fun[fi].name == 'U' ? `,${aRange[idx]}°)` : `;±${aRange[idx] / 2}°)`;
+      histograms.push(histogram);
+    }
+  }
+
+  return histograms;
+}
 
 function TS_PDF0(s, tsMin=-60,tsMax=-20,numBins=40, aMean=90,aRange=undefined, fun=[N,U], NN=10000) {
   if(!aRange) { aRange=tilt_range; }
@@ -1343,7 +1514,7 @@ function TS_PDF1(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange =
   return histograms;
 }
 
-function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [N, U], NN = 10000) {
+function TS_PDF2(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = undefined, fun = [N, U], NN = 10000) {
   if (!aRange) { aRange = tilt_range; }
 
   const lines = s.trim().split('\n').map(l => l.trim()).filter(l => l !== "");
@@ -1473,7 +1644,7 @@ function TS_PDF(s, tsMin = -60, tsMax = -20, numBins = 40, aMean = 90, aRange = 
   return histograms;
 }
 
-function drawHistogramSVG(input, svgId = "svg", tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
+function drawHistogramSVG(input, svgId = "svg", color=undefined, tsMin=-60, tsMax=-20, histLayerId = "H_1", x1 = 20, x2 = 420, y1 = 420, y2 = 20) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
 
@@ -1613,6 +1784,7 @@ if (matches.length > 1) {
   });
 
 var hcolor = isAveraged ? "#2bba96" : "#2b7bba";
+if(color!=undefined) hcolor=color;
 
 var hidx = 0;
 // var ping_angle = 270; // !! --- note for svg arc coding - it is North --- !!
@@ -5222,27 +5394,22 @@ function softinfluid_Ab2(x1, n1, s1,  x2, s2,  k, d = [0, -1, 0],  g = 1.04, h =
     const M = x2.length;
     const total = 2 * N + M;
     const k2 = k / h;
-    const _g = -1 / g;            // -rho1 / rho2
-    const offset = 0.15; // Math.PI/10/k;  // 0.15;
+    const _g = -1 / g;                    // _g = - rho1 / rho2
+    const offset = 0.15;                  // MFS offset 
     const x1_in  = x1.map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]); 
     const x1_out = x1.map(p => [(1+offset) * p[0], (1+offset) * p[1], (1+offset) * p[2]]);
-    const x2_in  = x2.map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
-    // 1. Ośrodek zewnętrzny (k1) na granicy x1 (źródła w x1_in)
-    const G1_11  = Green(x1_in, x1, k);
+    const x2_in  = x2.map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);    
+    const G1_11  = Green(x1_in, x1, k);   // 1. outer (k1) on x1 (sources x1_in)
     const dG1_11 = grad_Arect(G1_11, x1_in, x1, n1, k);
-    // 2. Ośrodek powłoki (k2) na granicy x1 (źródła w x1_out oraz x2_in)
-    const G2_11  = Green(x1_out, x1, k2);
+    const G2_11  = Green(x1_out, x1, k2); // 2. inner (k2) on x1 (sources x1_out and x2_in)
     const G2_12  = Green(x2_in,  x1, k2);
     const dG2_11 = grad_Arect(G2_11, x1_out, x1, n1, k2);
-    const dG2_12 = grad_Arect(G2_12, x2_in,  x1, n1, k2);
-    // 3. Ośrodek powłoki (k2) na wewnętrznej kuli miękkiej x2 (źródła w x1_out oraz x2_in)
-    const G2_21 = Green(x1_out, x2, k2);
-    const G2_22 = Green(x2_in,  x2, k2);
-    // 4. Wektory prawej strony (fala padająca na x1)
-    const b  = pinc(x1, k, d);
+    const dG2_12 = grad_Arect(G2_12, x2_in,  x1, n1, k2);    
+    const G2_21  = Green(x1_out, x2, k2); // 3. inner (k2) on soft x2 (sources x1_out and x2_in)
+    const G2_22  = Green(x2_in,  x2, k2);
+    const b  = pinc(x1, k, d);            // 4. RHS (p_inc on x1)
     const db = grad_b(b, n1, d, k);
-    // 5. Składanie układu (2N + M) x (2N + M)
-    const A   = new Array(total);
+    const A   = new Array(total);         // 5. Assembling (2N + M) x (2N + M)
     const rhs = new Array(total);
     for (let i = 0; i < N; i++) {
         rhs[i]     = { re: b[i].re,  im: b[i].im };
@@ -6307,8 +6474,9 @@ async function change1() {
        document.getElementById("txt2").value = txt2Content.join('\n');
        plot();
        //if(confirm("Add histogram plot?")) {
+debugger;
          clear_img();
-         hist_plot(document.getElementById("txt").value)
+         hist_plot(document.getElementById("txt").value, true, '#cc0055'); //true:nochange in txt2
        //}
     }
     document.getElementById("obj").value = objString;
@@ -6707,7 +6875,7 @@ layer.appendChild(toggleText);
   if(y3) drawSeries(y3, "#9467bd"); // 
 }
 
-function hist_plot(s) {
+function hist_plot(s, append = false, color=undefined) {
   if(!s) {
     var el=document.getElementById("txt2");
     if(el) {
@@ -6719,7 +6887,7 @@ function hist_plot(s) {
     return; 
   }
   hists = TS_PDF(s); // global
-  var s1 = "# mm-bem-TS_PDF:\n# p_TS(TS) ";
+  var s1 = "# mm-bem-TS_PDF:\n# p_TS(TS) "+(!append?"":"averaged ");
   for(var i=0; i<hists.length; i++) {
     s1 += ' '+hists[i].name;
   }
@@ -6731,8 +6899,12 @@ function hist_plot(s) {
     }
     s1 += "\n";
   }
-  document.getElementById("txt2").value = s1;
-  drawHistogramSVG(s1, "svg");
+  if(!append) { 
+    document.getElementById("txt2").value = s1;
+  } else {
+    document.getElementById("txt2").value += "\n\n"+s1;
+  }
+  drawHistogramSVG(s1, "svg" ,color);
 }
 
 function clear_img() {
@@ -10631,9 +10803,13 @@ function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
 function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.04) {
     const N = x.length;
     const k2 = k1 / h;
-    const invG = 1.0 / g;
-    const isBemIn  = (x2_in === x), isBemOut = (x2_out === x);
+    const scaleInt = g < 1.0; // Solve for Q2_scaled = Q2 / g when g < 1 (prevents 1/g blowup & handles g = 0)
+    const topRightFactor = scaleInt ? -g : -1.0;
+    const botRightFactor = scaleInt ? -1.0 : (-1.0 / g);
+
+    const isBemIn = (x2_in === x), isBemOut = (x2_out === x);
     const self_im1 = k1 * INV_4PI, self_im2 = k2 * INV_4PI;
+
     function evalKernel(xi, xj, ni, k, isGrad) {
         const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
         const r2 = dx * dx + dy * dy + dz * dz;
@@ -10646,12 +10822,14 @@ function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.
         const c_im = (k * rdotn) / r;
         return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
     }
+
     return function matA(row, col) {
         const isVelRow = row >= N;
         const isIntCol = col >= N;
         const i = isVelRow ? row - N : row;
         const j = isIntCol ? col - N : col;
-        if (!isIntCol) {         // 1. Left half: exterior fluid (k1, rho1)
+
+        if (!isIntCol) { // 1. Left half: exterior fluid (k1, rho1)
             if (isBemIn && i === j) {
                 const area = areas[i];
                 return !isVelRow
@@ -10660,14 +10838,16 @@ function makeFluidMatrixA(x, x2_in, x2_out, normals, areas, k1, g = 1.04, h = 1.
             }
             return evalKernel(x[i], x2_in[j], normals[i], k1, isVelRow);
         }
-        if(isBemOut && i===j) {// 2. Right half: interior fluid (k2,rho2), moved to LHS negated
+
+        // 2. Right half: interior fluid (k2, rho2)
+        const factor = isVelRow ? botRightFactor : topRightFactor;
+        if (isBemOut && i === j) {
             const area = areas[i];
             return !isVelRow
-                ? { re: -TRI_SELF_CONST/Math.sqrt(area), im: -self_im2 }
-                : { re: -0.5*invG/area, im: 0 };
+                ? { re: -TRI_SELF_CONST / Math.sqrt(area) * (-topRightFactor), im: -self_im2 * (-topRightFactor) }
+                : { re: 0.5 / area * botRightFactor, im: 0 };
         }
         const val = evalKernel(x[i], x2_out[j], normals[i], k2, isVelRow);
-        const factor = isVelRow ? -invG : -1.0;
         return { re: val.re * factor, im: val.im * factor };
     };
 }
@@ -13506,6 +13686,66 @@ function evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca) {
   return new Complex(fScaRe / k, fScaIm / k);
 }
 
+function makeSoftInFluidMFS_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
+    const N = x1.length;
+    const M = x2.length;
+    const k2 = k / h;
+    // 1. MFS auxiliary source positions (same geometry as softinfluid_Ab2)
+    const offset = 0.15;
+    const x1_in  = x1.map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
+    const x1_out = x1.map(p => [(1 + offset) * p[0], (1 + offset) * p[1], (1 + offset) * p[2]]);
+    const x2_in  = x2.map(p => [(1 - offset) * p[0], (1 - offset) * p[1], (1 - offset) * p[2]]);
+    // 2. Scaling to keep all blocks O(1) for GMRES & ACA (handles g < 1 safely)
+    const scaleInt = g < 1.0;
+    const gTop = scaleInt ? -g : -1.0;
+    const gBot = scaleInt ? -1.0 : (-1.0 / g);
+    // 3. RHS vector f3 of length (2N + M)
+    const b  = pinc(x1, k, d);
+    const db = grad_b(b, n1, d, k);
+    const zerosM = new Array(M).fill({ re: 0, im: 0 });
+    const f3 = [...b, ...db, ...zerosM];
+    // 4. Spatial coordinates for H-matrix clustering in bem_aca_gmres_wasm1
+    const x_row_3N = [...x1, ...x1, ...x2];
+    const x_col_3N = [...x1_in, ...x1_out, ...x2_in];
+    function evalKernel(xi, xj, ni, wn, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv = INV_4PI / r;
+        const gre = Math.cos(wn * r) * inv, gim = Math.sin(wn * r) * inv;
+        if (!isGrad) return { re: gre, im: gim };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const cre = -rdotn / r2, cim = (wn * rdotn) / r;
+        return { re: gre * cre - gim * cim, im: gre * cim + gim * cre };
+    }
+    // 5. On-the-fly matrix entry callback (row, col) -> { re, im }
+    function matA(row, col) {
+        // Row blocks: 0 = outer p [0..N-1], 1 = outer v [N..2N-1], 2 = inner soft [2N..2N+M-1]
+        // Col blocks: 0 = x1_in [0..N-1],  1 = x1_out [N..2N-1], 2 = x2_in [2N..2N+M-1]
+        const rBlk = row < N ? 0 : (row < 2 * N ? 1 : 2);
+        const cBlk = col < N ? 0 : (col < 2 * N ? 1 : 2);
+        const i = rBlk === 0 ? row : (rBlk === 1 ? row - N : row - 2 * N);
+        const j = cBlk === 0 ? col : (cBlk === 1 ? col - N : col - 2 * N);
+        if (rBlk === 0) { // Outer pressure continuity on x1
+            if (cBlk === 0) return evalKernel(x1[i], x1_in[j], null, k, false);
+            const src = cBlk === 1 ? x1_out[j] : x2_in[j];
+            const v = evalKernel(x1[i], src, null, k2, false);
+            return { re: v.re * gTop, im: v.im * gTop };
+        }
+        if (rBlk === 1) { // Outer normal velocity continuity on x1
+            if (cBlk === 0) return evalKernel(x1[i], x1_in[j], n1[i], k, true);
+            const src = cBlk === 1 ? x1_out[j] : x2_in[j];
+            const v = evalKernel(x1[i], src, n1[i], k2, true);
+            return { re: v.re * gBot, im: v.im * gBot };
+        }
+        // rBlk === 2: Inner soft boundary condition on x2
+        if (cBlk === 0) return { re: 0, im: 0 };
+        const src = cBlk === 1 ? x1_out[j] : x2_in[j];
+        return evalKernel(x2[i], src, null, k2, false);
+    }
+    return [matA, f3, x1_in, x_row_3N, x_col_3N];
+}
+
 
 ` + solve.toString() + geometry.toString() + ffpoints.toString() + cmvmul.toString()
   + softinfluid_Ab2.toString() + grad_Arect.toString() + grad_b.toString()
@@ -13842,18 +14082,32 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
 } else if (obj_type==2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
     const isBEM = (x2 === x);
     const x2_out=isBEM?x:x.map((xi,j) => [2*xi[0]-x2[j][0],2*xi[1]-x2[j][1],2*xi[2]-x2[j][2]]);   
-    var rhs_2N;
+    var f2;
     if(rest.Tmtx>0) {
-      rhs_2N = f; // already prepared 2N
+      f2 = f; // already prepared 2N
     } else {
       const f_hard = convertSoftToHardRHS(f, x, nxyz, k, d, rr, f0, c0)
-      rhs_2N = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)
+      f2 = [...f, ...f_hard]; // topN = -p_inc (soft), bottomN = -dp_inc/dn (hard)
     }   
     const x_row_2N = [...x, ...x]; // 2N spatial coordinates for H-matrix clustering
     const x_col_2N = isBEM ? x_row_2N : [...x2, ...x2_out];
-    const matA_fluid = makeFluidMatrixA(x, x2, x2_out, nxyz, a, k, g, h);
-    const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, rhs_2N, matA_fluid);
-    //const Q_2N = solve(matA_fluid, rhs_2N);
+    const matA_fluid = makeFluidMatrixA(x, x2, x2_out, nxyz, a, k, g, h);    
+    const N = x.length;
+    const sqrtA = a.map(area => Math.sqrt(area));
+    const f2_scaled = f2.map((val, idx) => { // scale bottom N rows of RHS by sqrt(area)
+      if (idx < N) return val;
+      const s = sqrtA[idx - N];
+      return { re: val.re * s, im: val.im * s };
+    });
+    const matA_balanced = (row, col) => { // scale bottom N rows also scale by sqrt(area)
+      const v = matA_fluid(row, col);
+      if (row < N) return v;
+      const s = sqrtA[row - N];
+      return { re: v.re * s, im: v.im * s };
+    };
+    const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, f2_scaled, matA_balanced);
+    //const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, f2, matA_fluid);
+    //const Q_2N = solve(matA_fluid, f2);
     phi = Q_2N.slice(0, x.length);
 } else if (obj_type==4) { // soft inside fluid (type 4): x[0]-soft bladder, x[1]-outer fluid skin
   console.log("soft inside fluid mode:"," isPair=",isPair," pair.length=",pair.length);
@@ -13875,6 +14129,104 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     x = x1_in;
     //var psc = cmvmul(Green(x1_in, ffpoints(), k), phi); // src u1 on x1_in!
   } else {
+
+    const [x0, n0, s0] = geometry(pair[0].v, pair[0].e); // inner soft bladder (M)
+    const [x1, n1, s1] = geometry(pair[1].v, pair[1].e); // outer fluid skin (N)
+    const M = x0.length;
+    const N = x1.length;
+    const k1 = k;
+    const k2 = k / h;
+
+    // 1. Scaling: cancel 1/g when g < 1, and row-scale velocity rows by sqrt(area)
+    const scaleInt = g < 1.0;
+    const gTop = scaleInt ? -g : -1.0;
+    const gBot = scaleInt ? -1.0 : (-1.0 / g);
+    const sqrtS0 = s0.map(a => Math.sqrt(a));
+    const sqrtS1 = s1.map(a => Math.sqrt(a));
+
+    // 2. RHS: [0 (M inner soft), -p_inc (N outer soft), -dp_inc/dn * sqrt(s1) (N outer hard)]
+    // Note: uses convertSoftToHardRHS just like obj_type == 2 so signs match 100%!
+    const f0_rhs  = new Array(M).fill({ re: 0, im: 0 });
+    const f1_soft = pinc(x1, k1, d);
+    const f1_hard = convertSoftToHardRHS(f1_soft, x1, n1, k1, d, rr, f0, c0)
+        .map((v, i) => ({ re: v.re * sqrtS1[i], im: v.im * sqrtS1[i] }));
+    const f3 = [...f0_rhs, ...f1_soft, ...f1_hard];
+
+    // 3. Unknown ordering: [q0 (M inner soft), q1 (N outer ext), q2 (N outer int)]
+    const x_3N = [...x0, ...x1, ...x1];
+
+    function evalKernel(xi, xj, ni, wn, isGrad) {
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const inv = INV_4PI / r;
+        const g_re = Math.cos(wn * r) * inv, g_im = Math.sin(wn * r) * inv;
+        if (!isGrad) return { re: g_re, im: g_im };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const c_re = -rdotn / r2, c_im = (wn * rdotn) / r;
+        return { re: g_re * c_re - g_im * c_im, im: g_re * c_im + g_im * c_re };
+    }
+
+    const matA_3N = (row, col) => {
+        const rBlk = row < M ? 0 : (row < M + N ? 1 : 2);
+        const cBlk = col < M ? 0 : (col < M + N ? 1 : 2);
+        const i = rBlk === 0 ? row : (rBlk === 1 ? row - M : row - M - N);
+        const j = cBlk === 0 ? col : (cBlk === 1 ? col - M : col - M - N);
+
+        if (rBlk === 0) { // Row 0: Inner soft bladder (p2 = 0 on x0)
+            if (cBlk === 1) return { re: 0, im: 0 };
+            if (cBlk === 0 && i === j) return { re: TRI_SELF_CONST / sqrtS0[i], im: k2 * INV_4PI };
+            const src = cBlk === 0 ? x0[j] : x1[j];
+            return evalKernel(x0[i], src, null, k2, false);
+        }
+
+        if (rBlk === 1) { // Row 1: Outer pressure continuity on x1
+            if (cBlk === 1) {
+                if (i === j) return { re: TRI_SELF_CONST / sqrtS1[i], im: k1 * INV_4PI };
+                return evalKernel(x1[i], x1[j], null, k1, false);
+            }
+            if (cBlk === 2 && i === j) {
+                return { re: TRI_SELF_CONST / sqrtS1[i] * gTop, im: k2 * INV_4PI * gTop };
+            }
+            const src = cBlk === 0 ? x0[j] : x1[j];
+            const v = evalKernel(x1[i], src, null, k2, false);
+            return { re: v.re * gTop, im: v.im * gTop };
+        }
+
+        // Row 2: Outer velocity continuity on x1 (row-scaled by sqrtS1[i])
+        const w = sqrtS1[i];
+        if (cBlk === 1) {
+            if (i === j) return { re: -0.5 / sqrtS1[i], im: 0 };
+            const v = evalKernel(x1[i], x1[j], n1[i], k1, true);
+            return { re: v.re * w, im: v.im * w };
+        }
+        if (cBlk === 2 && i === j) {
+            return { re: 0.5 / sqrtS1[i] * gBot, im: 0 };
+        }
+        const src = cBlk === 0 ? x0[j] : x1[j];
+        const v = evalKernel(x1[i], src, n1[i], k2, true);
+        const f = w * gBot;
+        return { re: v.re * f, im: v.im * f };
+    };
+
+    const Q_3N = bem_aca_gmres_wasm1(x_3N, x_3N, f3, matA_3N);
+    phi = Q_3N.slice(M, M + N);
+    x = x1;
+
+/*
+    var vx1 = pair[0].v;
+    var fx1 = pair[0].e;
+    var vx2 = pair[1].v;
+    var fx2 = pair[1].e;
+    var [x_in, n_in, s_in] = geometry(vx1, fx1);     // inner soft bladder (M)
+    var [x_out, n_out, s_out] = geometry(vx2, fx2);  // outer fluid skin (N)
+    const [matA_mfs, f3, x1_in, x_row_3N, x_col_3N] = makeSoftInFluidMFS_ACA(
+        x_out, n_out, s_out, x_in, s_in, k, d, g, h
+    );
+    const u = bem_aca_gmres_wasm1(x_row_3N, x_col_3N, f3, matA_mfs);
+    phi = u.slice(0, x_out.length);
+    x = x1_in;
+---------
     const N0 = x[0].length, N1 = x[1].length;
     const isBEM1 = (x2[1] === x[1]);
     const x2_out1 = isBEM1 ? x[1] : 
@@ -13883,30 +14235,13 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     const f_soft0 = Array.from({ length: N0 }, () => ({ re: 0, im: 0 })); 
     //   [0..N1-1] outer skin Phi, [N1..2N1-1] outer skin dPhi/dn, [2N1..2N1+N0-1] bladder Phi=0
     const rhs_total = [...f, ...f_hard1, ...f_soft0];
-    /*
-    const offset = 0.15; // lub Math.PI / (10 * k) dla odsunięcia wzdłuż normalnej nxyz
-    const x2_in1  = x[1].map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
-    const x2_out1 = x[1].map(p => [(1+offset) * p[0], (1+offset) * p[1], (1+offset) * p[2]]);
-    const x2_in0  = x[0].map(p => [(1-offset) * p[0], (1-offset) * p[1], (1-offset) * p[2]]);
-    const x2_mfs = [x2_in0, x2_in1];
-    */
     const x_row = [...x[1], ...x[1], ...x[0]];
     const x_col = [...x2[1], ...x2_out1, ...x2[0]];
-    const matA_sif = makeSoftInsideFluidMatrixA(x, x2, x2_out1, nxyz, a, k, 1.04, 1.04);
-    console.log("wasm_soft_worker4: ",obj_type,"->",{
-      N0, N1,
-      isBemIn0: x2[0] === x[0],
-      isBemIn1: x2[1] === x[1],
-      fLen: f.length,
-      rhsLen: rhs_total.length,
-      expectedLen: 2 * N1 + N0,
-      sampleDiag0: matA_sif(0, 0),
-      sampleDiag1: matA_sif(N1, N1),
-      sampleDiag2: matA_sif(2 * N1, 2 * N1)
-    });
+    const matA_sif = makeSoftInsideFluidMatrixA(x, x2, x2_out1, nxyz, a, k, g, h);
     //const Q_total = bem_aca_gmres_wasm1(x_row, x_col, rhs_total, matA_sif);
     const Q_total = solve(matA_sif, rhs_total);
     phi = Q_total.slice(0, N1);
+*/
   }
 }
 
@@ -14008,7 +14343,7 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
             const Sff = r1.map(v => x.map(xj =>
               new Complex(Math.cos(-k * dot3(xj,v))/(4*pi), Math.sin(-k * dot3(xj,v))/(4*pi))));
 	    //x=xx;
-            console.log("multiplyMatrixVector(Sff,phi):",Sff.length,Sff[0].length,phi.length);
+            //console.log("multiplyMatrixVector(Sff,phi):",Sff.length,Sff[0].length,phi.length);
             psc = multiplyMatrixVector(Sff, phi);
           } 
         } else { // old MFS
