@@ -997,7 +997,7 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 </select>
 &nbsp;ctrl-shift M, ctrl-shift K, ctrl-shift I
 <br><br>
-<span id="hsolver" hidden1>
+<!--<span id="hsolver" hidden1>-->
 <label for="solver" style="margin-left:0px">Solver: </label> 
 <select id="solver" onchange="select()" style="background-color:#ffe6e6">
   <option value="1">Gauss</option>
@@ -2042,7 +2042,7 @@ document.getElementById("echoSMs_url").value=echoSMs_url;
 
 <script>
 // globals
-var pi = Math.PI;
+const pi = Math.PI;
 
 var a = 0.4, b = -0.2, c = 0.0;     // y-up (3D view angles)
 // var a = 1.3, b = 0.7, c = -1.4;  // z-up (3D view angles)
@@ -2071,7 +2071,7 @@ var nf_r1 = nf_r0, nf_r2 = nf_r0*nf_m; // params of annular ring r0:r1:r2
 var krm_ang = 45;  // krm off-axis angle
 var ipa_iter = 5;
 var band = 0;         // band calculation if band nq 0
-var exp = 0;
+//var exp = 0;
 var red_lvl = 1.1;
 var mesh_pair = 1;
 var pdf_size = 192;   // size in mm of pdf when printing two charts (ctrl-shift P)
@@ -2983,6 +2983,16 @@ function resample(values, newLength) {
   }
   return result;
 }
+
+// ---- common functions
+const sin = Math.sin;
+const cos = Math.cos;
+const tan = Math.tan;
+const atan2 = Math.atan2;
+const log10 = Math.log10;
+const log = Math.log10;
+const ln = Math.log;
+//const exp = Math.exp;
 
 // ---- matrix functions
 
@@ -6335,9 +6345,13 @@ async function change1() {
     txtContent = [], mshContent = [], txt2Content =[];
     //if(blocks.length>1) alert(blocks);
     svgCollection = [], svgCollection1 = [], TmatrixCollectionString = '';
-    if(blocks.length>1) insideBlockProcessing = 1;
+    if(blocks.length>1) { 
+      insideBlockProcessing = 1;
+    }
+    var use_tmatrix_save = use_tmatrix;
     for(var bi=0; bi<blocks.length; bi++) { 
         obj = blocks[bi];
+        use_tmatrix = use_tmatrix_save;
         document.getElementById("obj").value = obj;
         document.getElementById("plots").innerHTML = "Data visualisation ("+bi+")";
 	if(obj[0]=='[') {
@@ -6476,7 +6490,7 @@ async function change1() {
        //if(confirm("Add histogram plot?")) {
 debugger;
          clear_img();
-         hist_plot(document.getElementById("txt").value, true, '#cc0055'); //true:nochange in txt2
+         hist_plot(document.getElementById("txt").value, false, '#cc0055'); //true:nochange in txt2
        //}
     }
     document.getElementById("obj").value = objString;
@@ -7100,7 +7114,7 @@ function calculate() {  // start calculations
                         if(s.startsWith('[[') && s.endsWith(']]') ) { // T-matrix
                           TmatrixRemove()
                           Tmatrix = JSON.parse(s.slice(2,-2));
-                          Tmatrix_info = "# Tmatrix: " + document.getElementById("obj").value 
+                          Tmatrix_info = "# Tmatrix: " + document.getElementById("obj").value.replaceAll('\n','').replaceAll(' ', '') 
                                        + " f0=" + document.getElementById("f0").value;
                           TmatrixShow();
                           use_tmatrix = 1;
@@ -7217,7 +7231,7 @@ mm_nn : mm_nn,
 f_step : parseFloat(f_step),
 obj_type : obj_type,
 Sc : Sc,
-Tmtx : Tmtx,
+Tmtx : parseInt(Tmtx),
 cx : cx,
 g : parseFloat(g), h: parseFloat(h), g2: parseFloat(g2), h2:parseFloat(h2),
 use_tmatrix: use_tmatrix, Tmatrix: Tmatrix, 
@@ -13426,6 +13440,7 @@ function fillAssocLegendreTable(pTable, nMax, x) {
  * @returns {number} Wartość Target Strength w dB
  */
 function computeLbsFromTMatrix(T, k, thetaInc, phiInc) {
+console.log("computeLbsFromTMatrix: ",T);
   const numModes = T.length;
   const nMax = Math.round(Math.sqrt(numModes) - 1);
 
@@ -14277,8 +14292,8 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
         if(rest.Tmtx>0) { // T-matrix spherical harmonics scan mode
           var tnm = computeTMatrixColumn(x, phi, k, parseInt(rest.Tmtx), j_series);
           T.push(tnm);
-          //console.log("T-moatrix mode ("+rest.Tmtx+") n="+ph0+" m="+th0+": ",tnm);
-        }
+          if(T.length==0) console.log("T-matrix mode ("+rest.Tmtx+") n="+ph0+" m="+th0+": ",tnm);
+        } 
 
        } // else of using Tmatrix
 
@@ -14727,10 +14742,10 @@ for(var i = 0; i < ss.length; i++) {
 	}
 }
 
-if(exp==1) {
-	var el=document.getElementById("hsolver");
-	if(el) el.removeAttribute("hidden");
-}
+//if(exp==1) {
+//	var el=document.getElementById("hsolver");
+//	if(el) el.removeAttribute("hidden");
+//}
 
 change();
 main();
