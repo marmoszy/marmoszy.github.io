@@ -1786,7 +1786,7 @@ if (matches.length > 1) {
 var hcolor = isAveraged ? "#2bba96" : "#2b7bba";
 if(color!=undefined) hcolor=color;
 
-var hidx = 0;
+var hidx = 2;
 // var ping_angle = 270; // !! --- note for svg arc coding - it is North --- !!
 // var tilt_range =[360, 180, 120, 60];  // moved to global section
 const hlayers = [];
@@ -6490,7 +6490,7 @@ async function change1() {
        //if(confirm("Add histogram plot?")) {
 debugger;
          clear_img();
-         hist_plot(document.getElementById("txt").value, false, '#cc0055'); //true:nochange in txt2
+         hist_plot(document.getElementById("txt").value, true, '#cc0055'); //true:nochange in txt2
        //}
     }
     document.getElementById("obj").value = objString;
