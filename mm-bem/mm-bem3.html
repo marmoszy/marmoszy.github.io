@@ -1123,7 +1123,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(28.12.2026)" style="text-align:center">mm-bem v3.31 (2025-2026)</p>
+<p title="(30.12.2026)" style="text-align:center">mm-bem v3.32 (2025-2026)</p>
 
 		</td>
 	</tr>
@@ -2486,6 +2486,25 @@ function draw_box(svg,id,xmin,xmax,ymin,ymax,zmin,zmax,color,w) {
 ] , color||'gray', w||0.5, "2,4");
 }
 
+function draw_floor(svg,id,color,w) {
+  var xmin=-1, xmax=1, zmin=-1, zmax=1;
+
+  var p1=V(P(2*xmin,0,2*zmin)), p2=V(P(2*xmin,0,2*zmax));
+  var p3=V(P(2*xmax,0,2*zmin)), p4=V(P(2*xmax,0,2*zmax));
+  
+  var pp=[];
+  var n = 21;
+  for(var i=0;i<n;i++) {
+    pp.push([V(P(xmin+i/(n-1)*(xmax-xmin),0,zmin))
+            ,V(P(xmin+i/(n-1)*(xmax-xmin),0,zmax))]);
+    pp.push([V(P(xmin,0,zmin+i/(n-1)*(zmax-zmin)))
+            ,V(P(xmax,0,zmin+i/(n-1)*(zmax-zmin)))]);
+  }
+
+  var el = document.getElementById(svg);
+  svg_createpath(el,id,pp, color||'gray', w||0.2, "1,0");
+}
+
 
 const cmath = { // Complex math functions 
   cplx: (re, im) => ({ re, im }),
@@ -3191,6 +3210,7 @@ function update_mesh() {
 
   // ---- mesh box
     draw_box("svg1","M1",xmin,xmax,ymin,ymax,zmin,zmax,(mesh_onoff&2)?'darkblue':'none');
+    draw_floor("svg1","F1",(mesh_onoff&2)?'gray':'none');
 	
   // ---- mesh projection (2D polar)
 	var th = parseFloat(document.getElementById("th").value);
