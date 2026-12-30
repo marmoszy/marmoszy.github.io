@@ -547,6 +547,47 @@ function changeOrientation(e, v) {
 			<marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto" fill="black"> <polygon points="0 0, 10 3.5, 0 7"/>
 			</marker>
 		</defs>
+  <defs>
+    <!-- Gradient promieniowy udający punktowe źródło światła -->
+    <radialGradient id="light3D" cx="35%" cy="35%" r="65%" fx="30%" fy="30%">
+      <stop offset="0%" stop-color="#ffffff" />   <!-- Najjaśniejszy punkt (odblask) -->
+      <stop offset="40%" stop-color="#999999" />  <!-- Środek bryły -->
+      <stop offset="100%" stop-color="#333333" /> <!-- Cień na krawędziach -->
+    </radialGradient>
+  </defs>
+  <radialGradient id="blue3D" cx="35%" cy="35%" r="65%" fx="30%" fy="30%">
+    <stop offset="0%" stop-color="#f0f9ff" />   <!-- Mocny biało-błękitny odblask -->
+    <stop offset="45%" stop-color="#7dd3fc" />  <!-- Jasny błękit (sky blue) -->
+    <stop offset="85%" stop-color="#0284c7" />  <!-- Głębszy niebieski w cieniu -->
+    <stop offset="100%" stop-color="#0369a1" /> <!-- Ciemniejsza krawędź -->
+  </radialGradient>
+<linearGradient id="iceBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+  <stop offset="0%" stop-color="#ffffff" />
+  <stop offset="40%" stop-color="#e0f2fe" />
+  <stop offset="100%" stop-color="#bae6fd" />
+</linearGradient>
+<linearGradient id="blueMetallic" x1="0%" y1="0%" x2="100%" y2="100%">
+  <stop offset="0%" stop-color="#93c5fd" />
+  <stop offset="30%" stop-color="#eff6ff" />  <!-- Pas odbicia światła -->
+  <stop offset="65%" stop-color="#60a5fa" />
+  <stop offset="100%" stop-color="#2563eb" />
+</linearGradient>
+<radialGradient id="blueGlass" cx="40%" cy="40%" r="60%">
+  <stop offset="0%" stop-color="#e0f7fa" stop-opacity="0.9" />
+  <stop offset="60%" stop-color="#4dd0e1" stop-opacity="0.75" />
+  <stop offset="100%" stop-color="#0097a7" stop-opacity="0.85" />
+</radialGradient>
+<linearGradient id="softOcean" x1="0%" y1="0%" x2="100%" y2="100%">
+  <stop offset="0%" stop-color="#cffafe" />
+  <stop offset="50%" stop-color="#a5f3fc" />
+  <stop offset="100%" stop-color="#38bdf8" />
+</linearGradient>
+<radialGradient id="parulaGlass" cx="40%" cy="40%" r="60%" fx="35%" fy="35%">
+  <stop offset="0%" stop-color="#37b89d" stop-opacity="0.80" />   <!-- Jasny turkus Parula (blask) -->
+  <stop offset="50%" stop-color="#1f96d0" stop-opacity="0.70" />  <!-- Środkowy błękit Parula -->
+  <stop offset="85%" stop-color="#2b55c7" stop-opacity="0.80" />  <!-- Głęboki niebieski Parula -->
+  <stop offset="100%" stop-color="#352a86" stop-opacity="0.90" /> <!-- Ciemny granat-fiolet (dno skali Parula) -->
+</radialGradient>
 		<g id="gt" transform="translate(0,20)" >
 		</g>
 		<text x="10" y="408" id="legend" onclick="mesh_onoff=(mesh_onoff+1)%3;update();" style="fill1:#ff6633;stroke:none"></text>
@@ -2486,7 +2527,7 @@ function draw_box(svg,id,xmin,xmax,ymin,ymax,zmin,zmax,color,w) {
 ] , color||'gray', w||0.5, "2,4");
 }
 
-function draw_floor(svg,id,color,w) {
+function draw_floor(svg,id,color,w) { // draw 1m flat grid in xz plane
   var xmin=-1, xmax=1, zmin=-1, zmax=1;
 
   var p1=V(P(2*xmin,0,2*zmin)), p2=V(P(2*xmin,0,2*zmax));
@@ -3172,6 +3213,7 @@ function update_mesh() {
     for(i=0; i<8; i++) { // clear all meshes
        svg_createpath(svg, "MM"+i, [[]], "none", 0, "1,0", 0, 'none');
     }
+/*
     for(i=0; i<cx.length-1; i++) { // cx - global tab indices for different materials
         var p = [];
         for(var k=cx[i]; k<cx[i+1]; k++) {
@@ -3184,11 +3226,36 @@ function update_mesh() {
         var color = tmatrix_file ? "#ff6633" : obj_type==1 ? "saddlebrown" : mshcolor;
         mctab[0] = color;
 	 var mcolor = mctab[i % mctab.length];
-	 var el = svg_createpath(svg, "MM"+i, p 
-            ,mesh_onoff ? mcolor : "none" 
-            ,(img_onoff&1) ? 2:mesh_onoff ? 0.5 : 0
-            ,"1,0", 0, 'none');
+	 var el = svg_createpath(svg, "MM"+i, p ,mesh_onoff ? mcolor : "none" 
+            ,(img_onoff&1) ? 2:mesh_onoff ? 0.5 : 0 ,"1,0", 1, "#888888", 1); // 0, 'none');
     }
+*/
+    function isClockwise(p0, p1, p2) { // triangle direction check
+      var x0 = p0[0], y0 = p0[1], x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1];    
+      return ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0)) < 0;
+    }
+    for(var i=0; i<cx.length-1; i++) { // cx - global tab indices for different materials
+      var p = [];
+      for(var k = cx[i]; k < cx[i+1]; k++) {
+        var v0 = V(P(vx[fx[k][0]])), v1 = V(P(vx[fx[k][1]])), v2 = V(P(vx[fx[k][2]]));
+        if(fx[k].length == 4) {
+            var v3 = V(P(vx[fx[k][3]]));
+            if (isClockwise(v0,v1,v2)) p.push([v0,v3,v2,v1]); else p.push([v0,v1,v2,v3]);
+        } else {
+            if (isClockwise(v0, v1, v2)) p.push([v0,v2,v1]); else  p.push([v0,v1,v2]);
+        }
+      }
+      var color = tmatrix_file ? "#ff6633" : obj_type == 1 ? "saddlebrown" : mshcolor;
+      mctab[0] = color;
+      var filltab = ['url(#light3D)','url(#blue3D)','url(#blueMetallic)'
+        ,'url(#blueGlass)','url(#softOcean)','url(#parulaGlass)'];
+      var fillidx = 5;
+      var mcolor = mctab[i % mctab.length];
+      var el = svg_createpath(svg, "MM" + i, p, mesh_onoff ? mcolor : "none", 
+        (img_onoff & 1) ? 2 : mesh_onoff ? 0.5 : 0, "1,0", 1, filltab[fillidx], 0.25); // "#000088", 0.25);
+    }
+
+
     var obj = document.getElementById("obj").value;
     var soft = obj.match("soft_sphere");
     var hard = obj.match("hard_sphere");
@@ -7960,6 +8027,7 @@ function svg_createpath(svg,id,p,color,w,dd,zz,ffcolor,opacity) {
   	el.setAttribute("stroke-dasharray", dd||"2,2"); 
 	el.setAttribute('fill', ffcolor||"none");
 	el.setAttribute("fill-opacity",opacity||1);
+	el.setAttribute("fill-rule",'nonzero');
 	s = '';
 	for(var i=0;i<p.length;i++) {
 		for(var j=0;j<p[i].length;j++) {
