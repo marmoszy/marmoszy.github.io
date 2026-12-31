@@ -14031,7 +14031,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 	solver = 3;
   }
 
-  if(obj_type==4) { // if soft in fluid - only ACA-GMRES
+  if(obj_type==4 || obj_type==5) { // if soft in fluid - only ACA-GMRES
         solver = 3;
   }
 
