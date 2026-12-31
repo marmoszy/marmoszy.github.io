@@ -3228,7 +3228,7 @@ function update_mesh() {
         mctab[0] = color;
 	 var mcolor = mctab[i % mctab.length];
 	 var el = svg_createpath(svg, "MM"+i, p ,mesh_onoff ? mcolor : "none" 
-            ,(img_onoff&1) ? 2:mesh_onoff ? 0.5 : 0 ,"1,0", 1, "#888888", 1); // 0, 'none');
+            ,(img_onoff&1) ? 2:mesh_onoff ? 0.5 : 0 ,"1,0", 0, "#888888", 1); // 0, 'none');
     }
 */
     function isClockwise(p0, p1, p2) { // triangle direction check
@@ -3253,7 +3253,7 @@ function update_mesh() {
       var fillidx = 5;
       var mcolor = mctab[i % mctab.length];
       var el = svg_createpath(svg, "MM" + i, p, mesh_onoff ? mcolor : "none", 
-        (img_onoff & 1) ? 2 : mesh_onoff ? 0.5 : 0, "1,0", 1, filltab[fillidx], 0.25); // "#000088", 0.25);
+        (img_onoff & 1) ? 2 : mesh_onoff ? 0.5 : 0, "1,0", 0, filltab[fillidx], 0.25); // "#000088", 0.25);
     }
 
 
