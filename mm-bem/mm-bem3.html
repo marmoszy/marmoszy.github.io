@@ -2127,7 +2127,7 @@ var ping_angle = 270; // incident wave angle for TS_PDF calulations - "north"
 var obj_type = 0;     // 0-soft, 1-hard, 2-fluid, 3-elastic, 4-soft-in-fluid, 5-soft-and-hard
 var Tmtx = 0;
 var Tmatrix = [];
-var Tmatrix_info = '';
+var Tmatrix_info = "# Tmatrix";
 var use_tmatrix = 0;  // use tmatrix instead of BEM (when you have it)
 var tmatrix_file = 0; // mesh file - 0, tmatrix file = 1 
 var g = 1.04;         // fluid fish body desity ratio
@@ -2153,7 +2153,7 @@ function imgclick(el) {
 // --- Tmatrix functions using global Tmatrix[]
 
 function TmatrixToString() {
-  var s = Tmatrix_info + "\n";
+  var s = ((Tmatrix_info && Tmatrix_info.length>0)? Tmatrix_info : "# Tmatrix") + "\n";
   for(var i=0; i<Tmatrix.length; i++) {
     for (var j=0; j<Tmatrix[i].length; j++) {
       s += (Tmatrix[i][j].re).toFixed(5) + "\t" + (Tmatrix[i][j].im).toFixed(5) + "\t";
@@ -7201,8 +7201,10 @@ function calculate() {  // start calculations
                         if(s.startsWith('[[') && s.endsWith(']]') ) { // T-matrix
                           TmatrixRemove()
                           Tmatrix = JSON.parse(s.slice(2,-2));
-                          Tmatrix_info = "# Tmatrix: " + document.getElementById("obj").value.replaceAll('\n','').replaceAll(' ', '') 
-                                       + " f0=" + document.getElementById("f0").value;
+                          Tmatrix_info = "# Tmatrix N="+Tmatrix.length + " " 
++ document.getElementById("obj").value.replaceAll('\n','').replaceAll(' ', '') 
++ " f0=" + document.getElementById("f0").value 
++ " c0=" + document.getElementById("c0").value;
                           TmatrixShow();
                           use_tmatrix = 1;
                         } else
