@@ -1022,6 +1022,7 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
   <option value="4">elastic</option>
 -->
   <option value="5">soft inside fluid</option>
+  <option value="6">soft and hard</option>
 <!--
   <option value="6">hard inside fluid</option>
   <option value="7">soft and hard inside fluid</option>
@@ -4154,9 +4155,16 @@ ctrl-shift V - change solVer`;
 // ctrl-shift O - Open target select options
 
 function select0() {
-    tmatrix_file = 0;
-    use_tmatrix = 0;
     var d = document.getElementById("target").value.replaceAll('|','\n');
+    var f0 = document.getElementById("f0").value;
+    if(!Tmatrix_info.includes(d) || !Tmatrix_info.includes("f0="+f0) || use_tmatrix==0) {
+      tmatrix_file = 0;
+      use_tmatrix = 0;
+    } else {
+      alert("Calculated T-matrix will be used for angular scanning!\n"+Tmatrix_info);
+      document.getElementById("Tmtx").value = 0; // do not T-scan in GUI
+      Tmtx = 0; // do not T-scan
+    }
     document.getElementById("obj").value=d;
 }
 
@@ -10872,7 +10880,7 @@ function acagmres1Wasm(vx, fx, rhs, k) {
 const INV_4PI = 1.0 / (4.0 * Math.PI);
 const TRI_SELF_CONST = 0.363038677;
 
-function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
+function makeMatrixA0(centroids, x2, normals, areas, k, obj_type) {
     const isBEM = (x2 === centroids);
     const self_im = k * INV_4PI;
     return function matA(i, j) {
@@ -10898,6 +10906,53 @@ function makeMatrixA(centroids, x2, normals, areas, k, obj_type) {
             const c_re = -rdotn / r2;
             const c_im = (k * rdotn) / r;
             return {re: g_re * c_re - g_im * c_im,im: g_re * c_im + g_im * c_re};
+        }
+    };
+}
+
+function makeMatrixA(centroids, x2, normals, areas, k, obj_type, n0 = 0) {
+    const isBEM = (x2 === centroids);
+    const self_im = k * INV_4PI;
+
+    return function matA(i, j) {
+        // Dla obj_type === 5: i < n0 to wiersze obiektu soft (0), i >= n0 to wiersze obiektu hard (1).
+        // Dla post-processingu (isBEM === false), wektor q ma strukturę [q0; q1], więc liczymy G_k1(x_i, x_j).
+        const isHardRow = (obj_type === 5) ? (isBEM && i >= n0) : (obj_type !== 0);
+
+        if (isBEM && i === j) {
+            const area = areas[i];
+            if (!isHardRow) {
+                // Diagonala G_k1 (soft): 1/(2*sqrt(pi*A)) + i*k/(4*pi)
+                return { re: TRI_SELF_CONST / Math.sqrt(area), im: self_im };
+            } else {
+                // Diagonala -0.5 * A^(-1) + dG_k1/dn (hard, nieskalowane)
+                return { re: -0.5 / area, im: 0 };
+            }
+        }
+
+        const xi = centroids[i], xj = x2[j];
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-24) return { re: 0, im: 0 };
+
+        const r = Math.sqrt(r2);
+        const inv_denom = INV_4PI / r;
+        const g_re = Math.cos(k * r) * inv_denom;
+        const g_im = Math.sin(k * r) * inv_denom;
+
+        if (!isHardRow) {
+            // Bloki G_k1^{00} oraz G_k1^{01} (oraz ewaluacja pola rozproszonego p_scat)
+            return { re: g_re, im: g_im };
+        } else {
+            // Bloki dG_k1^{10}/dn_1 oraz dG_k1^{11}/dn_1
+            const ni = normals[i];
+            const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+            const c_re = -rdotn / r2;
+            const c_im = (k * rdotn) / r;
+            return {
+                re: g_re * c_re - g_im * c_im,
+                im: g_re * c_im + g_im * c_re
+            };
         }
     };
 }
@@ -14041,12 +14096,13 @@ for(var mi = 0; mi < mm; mi++) {
   x2 = x; // for LDLt & BEM
   //var {x, x2} = generateMfsPoints(v, e, 0);
 */
-  var isPair = (obj_type == 4);
+  var isPair = (obj_type == 4 || obj_type == 5);
   if(isPair && meshes.length==mi+1) { // add artificial two times larger mesh
     var { v, e } = meshes[mi];
     var v2 = [];
     for(var i=0; i<v.length; i++) {
-       v2.push([2*v[i][0], 2*v[i][1], 2*v[i][2]]);
+       if(obj_type==4) v2.push([2*v[i][0], 2*v[i][1], 2*v[i][2]]);
+       if(obj_type==5) v2.push([v[i][0], v[i][1], v[i][2]-0.05]);
     }
     meshes.push({v:v2,e}); 
   }
@@ -14216,7 +14272,7 @@ for(var mi = 0; mi < mm; mi++) {
       }
       for (var th0 = thmin; th0 <= thmax; th0 += thstep) {
         // Incident field
-        d = mul(Ry(ph0), [[Math.cos(th0*pi/180 + pi)], [Math.sin(th0*pi/180 + pi)], [0]]);
+        d = mul(Ry(ph0), [[Math.cos(th0*pi/180)], [Math.sin(th0*pi/180)], [0]]);
         rr *= c0 / f0;    // distance from target was in wave-lengths
         var f;
         var xx = x, xx2=x2; // save-x,x2
@@ -14228,7 +14284,6 @@ for(var mi = 0; mi < mm; mi++) {
        if(rest.use_tmatrix) {
           console.log("Using Tmatrix: (2)",rest.Tmatrix.length);
        } else { 
- 
         if(rest.Tmtx>0) {   // T-matrix mode with ph0 = n and  th0 = m
           // console.log("T-matrix mode: ("+ph0+","+th0+"):", f);
           if(obj_type==2) { // fluid
@@ -14279,9 +14334,40 @@ for(var mi = 0; mi < mm; mi++) {
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
 
-if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the chosen obj_type
-    const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
-    phi = bem_aca_gmres_wasm1(x, x2, f, matA);
+if (obj_type < 2 || obj_type==5) { // for soft (0) or hard (1) — f is already prepared
+console.log("Object type: ",obj_type);
+    if(obj_type==5) {
+  //[sphere(0.01905,4)];[sphere(0.01905,4),[0.01905*2.5,0,0],'type=5,solver=3']
+  //[sphere(0.01905,4),[-0.01905*2,0,0]];[sphere(0.01905,4),[0.01905*2,0,0],'type=5,solver=3']
+      var vx1 = pair[0].v;
+      var fx1 = pair[0].e;
+      var vx2 = pair[1].v;
+      var fx2 = pair[1].e;
+      var [x1, n1, s1] = geometry(vx1, fx1);     // Object 0: Soft (N0 elements)
+      var [x2, n2, s2] = geometry(vx2, fx2);  // Object 1: Hard (N1 elements)
+      const n0 = x1.length;
+      const centroids = x1.concat(x2);
+      const normals   = n1.concat(n2);
+      const areas     = s1.concat(s2); // [Soft (0..n0-1), Hard (n0..N-1)]
+      const matA = makeMatrixA(centroids, centroids, normals, areas, k, obj_type, n0);
+      function _pinc(x, k, d) {
+        const n = x.length, b = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const phi = k * (x[i][0]*d[0] + x[i][1]*d[1] + x[i][2]*d[2]);
+          b[i] = { re: -Math.cos(phi), im: -Math.sin(phi)};
+        }
+        return b;
+      }
+      const b = _pinc(centroids, k, d);
+      const f_soft = b.slice(0, n0);
+      const f_hard = grad_b(b.slice(n0), n2, d, k);
+      f = [...f_soft,...f_hard];
+      phi = bem_aca_gmres_wasm1(centroids, centroids, f, matA);
+      x = centroids;
+    } else {
+      const matA = makeMatrixA(x, x2, nxyz, a, k, obj_type);
+      phi = bem_aca_gmres_wasm1(x, x2, f, matA);
+    }
 } else if (obj_type==2) { // fluid (2) — f entering here is the soft RHS (-p_inc)
     const isBEM = (x2 === x);
     const x2_out=isBEM?x:x.map((xi,j) => [2*xi[0]-x2[j][0],2*xi[1]-x2[j][1],2*xi[2]-x2[j][2]]);   
@@ -14491,21 +14577,20 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
 
         const a1 = 1;
         const r1 = Array.from({ length: 360 / l },
-          (_,i) => mul(Ry(ph0),[[a1*Math.cos(l*i*pi/180+pi)],[a1*Math.sin(l*i*pi/180+pi)],[0]]));
+          (_,i) => mul(Ry(ph0),[[a1*Math.cos(l*i*pi/180)],[a1*Math.sin(l*i*pi/180)],[0]]));
         var psc = [];
         var fCoeffs;  // used for T-matrix calculations
         if(rest.use_tmatrix) {
             phi=[]; // no surface data!!!
-            var [thetaInc, phiInc]=userToSphericalHarmonics(th0*pi/180+pi, ph0*pi/180);
+            var [thetaInc, phiInc]=userToSphericalHarmonics(th0*pi/180+pi*0, ph0*pi/180);
             console.log("Using Tmatrix: (", th0,ph0,")->(",thetaInc*180/pi, phiInc*180/pi,")")
             fCoeffs = computeScatteredCoeffs(rest.Tmatrix, thetaInc, phiInc);
             for (let th2 = 0; th2 < 360; th2+=l) {
-              const [thetaSca, phiSca] = userToSphericalHarmonics(th2*pi/180+pi, ph0*pi/180);
+              const [thetaSca, phiSca] = userToSphericalHarmonics(th2*pi/180+pi*0, ph0*pi/180);
               const F = evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca);
               psc.push(F);
             }
-        } else 
-        if (method == 3 || method == 4) { // KRM || IPA
+        } else if (method == 3 || method == 4) { // KRM || IPA
           const R_eq = equivalentRadiusFromMesh(v, e); // Precompute equivalent radius and Minnaert frequency
           const fM = minnaertFrequency(R_eq); // you can tweak P0, gamma if needed
           krm_ang = rest.krm_ang || 45;
@@ -14580,9 +14665,6 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
 
           // -- Near field calculations (when no in scan mode)
 
-  {//if(rest.use_tmatrix) { // -- when in tmatrix mode
-  //} else {    // -- when not in tmatrix mode
-
   const nn = rest?.nf_n || 5, 
   NR = rest?.nf_m || 15, 
   NT = 360, 
@@ -14598,7 +14680,7 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
 
   for (let j = 0; j < NR; j++) {
     const grid1 = Array.from({ length: points_per_ring }, (_, i) => {
-      const angle = l * i * nn * pi / 180 + pi;
+      const angle = l * i * nn * pi / 180;
       const px = RR[j] * Math.cos(angle) + cx;
       const py = RR[j] * Math.sin(angle) + cy;
       const rotated = mul(Ry(ph0), [[px], [py], [cz]]);
@@ -14606,28 +14688,18 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
     });
     let psc1;
     if (isTmatrix) {
-/*    // version for cx,cy,cz=0,0,0
-      const r = RR[j]; // Constant radius when cx = cy = cz = 0
-      psc1 = Array.from({ length: points_per_ring }, (_, i) => {
-        const angle = l * i * nn * pi / 180 + pi;
-        const [thetaSca, phiSca] = userToSphericalHarmonics(angle, ph0 * pi / 180);
-        const { re, im } = computeNearFieldPressure( 
-          fCoeffs.fRe, fCoeffs.fIm, fCoeffs.nMax, k, r, thetaSca, phiSca);
-        return new Complex(re, im);
-      });
-*/
       // Helper: Converts 3D point [gx, gy, gz] (referenced to 0,0,0) into the exact
       // [thUser, phUser] radians expected by userToSphericalHarmonics(thUser, phUser)
-      function pointToUserAngles(gx, gy, gz, ph0Deg) {
+      function pointToUser(gx, gy, gz, ph0Deg) {
         const r = Math.hypot(gx, gy, gz);
         const ph0Rad = ph0Deg * Math.PI / 180;
         if (r === 0) return [0, ph0Rad];
-        const rXZ = Math.hypot(gx, gz);
-        return [Math.atan2(gy, rXZ), ph0Rad];
+        const cosP = Math.cos(ph0Rad), sinP = Math.sin(ph0Rad);
+        const sXZ = gx * cosP - gz * sinP, rXZ = Math.hypot(gx, gz);
+        return [r, Math.atan2(gy, rXZ), (sXZ < 0) ? (ph0Rad + Math.PI) : ph0Rad];
       }
       psc1 = grid1.map(([gx, gy, gz]) => {
-        const r = Math.hypot(gx, gy, gz);
-        const [thUser, phUser] = pointToUserAngles(gx, gy, gz, ph0);
+        const [r, thUser, phUser] = pointToUser(gx, gy, gz, ph0);
         const [thetaSca, phiSca] = userToSphericalHarmonics(thUser, phUser);
         const { re, im } = computeNearFieldPressure( 
           fCoeffs.fRe, fCoeffs.fIm, fCoeffs.nMax, k, r, thetaSca, phiSca);
@@ -14639,6 +14711,11 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
         ? await webgpu_farField2(gpuCtx, phi, grid1, k)
         : await webgpu_farField3(x2, phi, grid1, k);
     } else {
+/*
+console.log("Inside Sff1 -> first xj:", x[0], "last xj:", x[x.length - 1]);
+console.log("Inside Sff1 -> |phi[0]|:", Math.hypot(phi[0].re, phi[0].im),
+            "|phi[last]|:", Math.hypot(phi[phi.length - 1].re, phi[phi.length - 1].im));
+*/
       const Sff1 = grid1.map(v => x.map(xj => {
         const r = dist(xj, v);
         return new Complex(Math.cos(k * r) / (4 * pi * r), Math.sin(k * r) / (4 * pi * r));
@@ -14663,8 +14740,7 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
               ' ' + (phi[i].im).toFixed(6) + '\n';
           }
         }
-  } // end of if_not_in_t_matrix - else 
-
+ 
         postMessage(JSON.stringify(s));
         LBS.push([(th0 + 180) % 360, ph0, lbs]);
         LBS2.push([f0, th0, ph0, clbs.re, clbs.im, lbs]);
