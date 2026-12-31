@@ -13789,6 +13789,104 @@ function evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca) {
   return new Complex(fScaRe / k, fScaIm / k);
 }
 
+/**
+ * Computes complex scattered pressure at (r, theta, phi) in the near field.
+ * Requires r > r_max (radius of the smallest sphere enclosing the scatterer).
+ */
+function computeNearFieldPressure(fRe, fIm, nMax, k, r, theta, phi) {
+  const kr = k * r;
+  // 1. Compute spherical Hankel functions of the first kind: h_n^(1)(kr) = j_n(kr) + i*y_n(kr)
+  const jn = new Float64Array(nMax + 1);
+  const yn = new Float64Array(nMax + 1);
+  computeSphericalBesselAndNeumann(nMax, kr, jn, yn);
+  // 2. Evaluate angular terms matching your exact Y_tilde_nm convention
+  const cosTheta = Math.max(-1.0, Math.min(1.0, Math.cos(theta)));
+  const pTable = new Float64Array(((nMax + 1) * (nMax + 2)) / 2);
+  fillAssocLegendreTable(pTable, nMax, cosTheta); // Uses your existing helper
+  const cosMPhi = new Float64Array(nMax + 1);
+  const sinMPhi = new Float64Array(nMax + 1);
+  for (let m = 0; m <= nMax; m++) {
+    cosMPhi[m] = Math.cos(m * phi);
+    sinMPhi[m] = Math.sin(m * phi);
+  }
+  // 3. Sum over all modes: p_scat = sum( f_nm * h_n^(1)(kr) * Y_tilde_nm(theta, phi) )
+  let pScatRe = 0.0;
+  let pScatIm = 0.0;
+  let ptr = 0;
+  for (let n = 0; n <= nMax; n++) {
+    const hRe = jn[n];
+    const hIm = yn[n];
+    for (let m = -n; m <= n; m++) {
+      const absM = Math.abs(m);
+      let factRatio = 1.0;
+      for (let i = n - absM + 1; i <= n + absM; i++) {
+        factRatio /= i;
+      }
+      const norm = Math.sqrt((2 * n + 1) * factRatio);
+      const csPhase = (m >= 0 && absM % 2 === 1) ? -1.0 : 1.0;
+      const pnm = pTable[(n * (n + 1)) / 2 + absM];
+      const base = norm * csPhase * pnm;
+      // Note: Do NOT conjugate Y_tilde here (unlike in a_nm)
+      const yRe = base * cosMPhi[absM];
+      const yIm = m >= 0 ? base * sinMPhi[absM] : -base * sinMPhi[absM];
+      // Multiply h_n^(1)(kr) * Y_tilde_nm
+      const hyRe = hRe * yRe - hIm * yIm;
+      const hyIm = hRe * yIm + hIm * yRe;
+      // Multiply by f_nm and accumulate
+      const fnRe = fRe[ptr];
+      const fnIm = fIm[ptr];
+      pScatRe += fnRe * hyRe - fnIm * hyIm;
+      pScatIm += fnRe * hyIm + fnIm * hyRe;
+
+      ptr++;
+    }
+  }
+  return { re: pScatRe, im: pScatIm };
+}
+
+function computeSphericalBesselAndNeumann(nMax, x, jn, yn) {
+  if (x === 0) throw new Error("kr cannot be 0 for outgoing Hankel functions.");
+  // 1. Upward recurrence for y_n(x) is always stable
+  yn[0] = -Math.cos(x) / x;
+  if (nMax >= 1) {
+    yn[1] = -Math.cos(x) / (x * x) - Math.sin(x) / x;
+    for (let n = 1; n < nMax; n++) {
+      yn[n + 1] = ((2 * n + 1) / x) * yn[n] - yn[n - 1];
+    }
+  }
+  // 2. Start Miller's downward recurrence well above BOTH nMax and x = kr
+  const peakN = Math.max(nMax, Math.ceil(x));
+  const nStart = peakN + Math.max(30, Math.ceil(6 * Math.cbrt(peakN) + 20));
+  let jNext = 0.0;
+  let jCurr = 1e-200;
+  const tempJ = new Float64Array(nMax + 1);
+  for (let n = nStart; n >= 1; n--) {
+    const jPrev = ((2 * n + 1) / x) * jCurr - jNext;
+    if (n - 1 <= nMax) tempJ[n - 1] = jPrev;
+    jNext = jCurr;
+    jCurr = jPrev;
+    // Prevent Float64 overflow during long downward recurrences
+    if (Math.abs(jCurr) > 1e200) {
+      jNext *= 1e-200;
+      jCurr *= 1e-200;
+      for (let k = n - 1; k <= nMax; k++) {
+        tempJ[k] *= 1e-200;
+      }
+    }
+  }
+  // 3. Normalize using whichever of j_0(x) or j_1(x) has larger magnitude
+  const j0Exact = Math.sin(x) / x;
+  const j1Exact = (Math.sin(x) / (x * x)) - (Math.cos(x) / x);
+  const scale = Math.abs(tempJ[0]) >= Math.abs(tempJ[1])
+    ? j0Exact / tempJ[0]
+    : j1Exact / tempJ[1];
+  for (let n = 0; n <= nMax; n++) {
+    jn[n] = tempJ[n] * scale;
+  }
+}
+
+// ---
+
 function makeSoftInFluidMFS_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
     const N = x1.length;
     const M = x2.length;
@@ -14393,11 +14491,12 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
         const r1 = Array.from({ length: 360 / l },
           (_,i) => mul(Ry(ph0),[[a1*Math.cos(l*i*pi/180+pi)],[a1*Math.sin(l*i*pi/180+pi)],[0]]));
         var psc = [];
-
+        var fCoeffs;  // used for T-matrix calculations
         if(rest.use_tmatrix) {
+            phi=[]; // no surface data!!!
             var [thetaInc, phiInc]=userToSphericalHarmonics(th0*pi/180+pi, ph0*pi/180);
             console.log("Using Tmatrix: (", th0,ph0,")->(",thetaInc*180/pi, phiInc*180/pi,")")
-            const fCoeffs = computeScatteredCoeffs(rest.Tmatrix, thetaInc, phiInc);
+            fCoeffs = computeScatteredCoeffs(rest.Tmatrix, thetaInc, phiInc);
             for (let th2 = 0; th2 < 360; th2+=l) {
               const [thetaSca, phiSca] = userToSphericalHarmonics(th2*pi/180+pi, ph0*pi/180);
               const F = evaluateScatteringAmplitude(fCoeffs, k, thetaSca, phiSca);
@@ -14475,74 +14574,84 @@ if (obj_type < 2) { // soft (0) or hard (1) — f is already prepared for the ch
        
         postMessage(JSON.stringify(s));  // MM 31.1.2026
 
-        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4 && !rest.use_tmatrix) { 
+        if (thmin == thmax && phmin == phmax && fmin == fmax && method != 3 && method != 4) {
 
-          // -- Near field calculations (when no in scan mode and tmatrix mode)
+          // -- Near field calculations (when no in scan mode)
 
-if(solver==5 || solver==6 || solver==7) { // webgpu solvers
-          // use WebGPU
-          var nn = rest?.nf_n || 5, // co ile stopni
-            NR = rest?.nf_m || 15,
-            NT = 360,
-            r0 = rest?.nf_r0 || 0.004,
-            cx = rest?.nf_cx || 0, cy = rest?.nf_cy || 0, cz = rest?.nf_cz || 0,
-            RR = Array.from({ length: NR }, (_, i) => r0 * (i + 1));
-          
-          s += '## # ' + parseFloat(NR.toPrecision(5)).toString() + 'x' + (NT / nn) + ' r=' + (r0) + ':' + parseFloat((r0 * NR).toPrecision(3)).toString() + ' c=[' + cx + ',' + cy + ',' + cz + ']' + ' ph=' + (ph0) + '\n';
-          s += '\n';
+  {//if(rest.use_tmatrix) { // -- when in tmatrix mode
+  //} else {    // -- when not in tmatrix mode
 
-          const points_per_ring = NT / nn;
+  const nn = rest?.nf_n || 5, 
+  NR = rest?.nf_m || 15, 
+  NT = 360, 
+  r0 = rest?.nf_r0 || 0.004, 
+  cx = rest?.nf_cx || 0, cy = rest?.nf_cy || 0, cz = rest?.nf_cz || 0, 
+  RR = Array.from({ length: NR }, (_, i) => r0 * (i + 1)), 
+  points_per_ring = NT / nn, 
+  isWebGPU = (solver === 5 || solver === 6 || solver === 7),
+  isTmatrix = rest.use_tmatrix;
+  s += '## # ' + parseFloat(NR.toPrecision(5)) + 'x' + points_per_ring + 
+     ' r=' + r0 + ':' + parseFloat((r0 * NR).toPrecision(3)) + 
+     ' c=[' + cx + ',' + cy + ',' + cz + '] ph=' + ph0 + '\n\n';
 
-          for (var j = 0; j < NR; j++) { 
-            // 1. Generowanie współrzędnych punktów siatki polarnej dla j-tego promienia na CPU
-            var grid1 = Array.from({ length: points_per_ring }, (_, i) => {
-              let px = RR[j] * Math.cos(l * i * nn * pi / 180 + pi) + cx;
-              let py = RR[j] * Math.sin(l * i * nn * pi / 180 + pi) + cy;
-              let pz = 0 + cz;
-              let rotated = mul(Ry(ph0), [[px], [py], [pz]]);
-              return [rotated[0][0], rotated[1][0], rotated[2][0]];
-            });
-            if(solver==5) {
-              var psc1 = await webgpu_farField2(gpuCtx, phi, grid1, k);
-            } else {
-              var psc1 = await webgpu_farField3(x2, phi, grid1, k);
-            }
-            s += '## ';
-            for (var i = 0; i < psc1.length; i++) {
-              s += Math.sqrt(psc1[i].re ** 2 + psc1[i].im ** 2).toFixed(6) + ' ';
-            }
-            s += '\n';
-          }
-} else {   // -- non webgpu solvers
-          var psc1 = [];
-          var nn = rest?.nf_n || 5, // every 5 deg
-            NR = rest?.nf_m || 15,
-            NT = 360,
-            r0 = rest?.nf_r0 || 0.004,
-            cx = rest?.nf_cx || 0, cy = rest?.nf_cy || 0, cz = rest?.nf_cz || 0,
-            RR = Array.from({ length: NR }, (_, i) => r0 * (i + 1));
-          s += '## # ' + NR + 'x' + (NT / nn) + ' r=' + (r0) + ':' + (r0 * NR) + ' c=[' + cx + ',' + cy + ',' + cz + ']' + ' ph=' + (ph0) + '\n';
-          s += '\n';
-
-	  // using x, phi from previous calculation phase 
-          for (var j=0; j<NR; j++) { // polar grid: NR x 360/n
-            var grid1 = Array.from({ length: NT/nn }, (_,i) => mul(Ry(ph0),
-              [[RR[j]*Math.cos(l*i*nn*pi/180+pi)+cx]
-              ,[RR[j]*Math.sin(l*i*nn*pi/180+pi)+cy]
-              ,[0+cz]]));
-            const Sff1 = grid1.map(v => x.map(xj => { const r = dist(xj, v);
-              return new Complex(Math.cos(k*r)/(4*pi*r), Math.sin(k*r)/(4*pi*r));
-              }));
-            //console.log("matrixMultiplyVector2(Sff1,phi): ",Sff1.length,Sff1[0].length,phi);
-            psc1 = multiplyMatrixVector(Sff1, phi);
-            s += '## ';
-            for (var i=0; i<psc1.length; i++) {
-              s += psc1[i].abs().toFixed(6) + ' ';
-            }
-            s += '\n';
-          }
-}
-
+  for (let j = 0; j < NR; j++) {
+    const grid1 = Array.from({ length: points_per_ring }, (_, i) => {
+      const angle = l * i * nn * pi / 180 + pi;
+      const px = RR[j] * Math.cos(angle) + cx;
+      const py = RR[j] * Math.sin(angle) + cy;
+      const rotated = mul(Ry(ph0), [[px], [py], [cz]]);
+      return [rotated[0][0], rotated[1][0], rotated[2][0]];
+    });
+    let psc1;
+    if (isTmatrix) {
+/*    // version for cx,cy,cz=0,0,0
+      const r = RR[j]; // Constant radius when cx = cy = cz = 0
+      psc1 = Array.from({ length: points_per_ring }, (_, i) => {
+        const angle = l * i * nn * pi / 180 + pi;
+        const [thetaSca, phiSca] = userToSphericalHarmonics(angle, ph0 * pi / 180);
+        const { re, im } = computeNearFieldPressure( 
+          fCoeffs.fRe, fCoeffs.fIm, fCoeffs.nMax, k, r, thetaSca, phiSca);
+        return new Complex(re, im);
+      });
+*/
+      // Helper: Converts 3D point [gx, gy, gz] (referenced to 0,0,0) into the exact
+      // [thUser, phUser] radians expected by userToSphericalHarmonics(thUser, phUser)
+      function pointToUserAngles(gx, gy, gz, ph0Deg) {
+        const r = Math.hypot(gx, gy, gz);
+        const ph0Rad = ph0Deg * Math.PI / 180;
+        if (r === 0) return [0, ph0Rad];
+        const rXZ = Math.hypot(gx, gz);
+        return [Math.atan2(gy, rXZ), ph0Rad];
+      }
+      psc1 = grid1.map(([gx, gy, gz]) => {
+        const r = Math.hypot(gx, gy, gz);
+        const [thUser, phUser] = pointToUserAngles(gx, gy, gz, ph0);
+        const [thetaSca, phiSca] = userToSphericalHarmonics(thUser, phUser);
+        const { re, im } = computeNearFieldPressure( 
+          fCoeffs.fRe, fCoeffs.fIm, fCoeffs.nMax, k, r, thetaSca, phiSca);
+        return new Complex(re, im);
+      });
+    } else 
+    if (isWebGPU) {
+      psc1 = (solver === 5) 
+        ? await webgpu_farField2(gpuCtx, phi, grid1, k)
+        : await webgpu_farField3(x2, phi, grid1, k);
+    } else {
+      const Sff1 = grid1.map(v => x.map(xj => {
+        const r = dist(xj, v);
+        return new Complex(Math.cos(k * r) / (4 * pi * r), Math.sin(k * r) / (4 * pi * r));
+      }));
+      psc1 = multiplyMatrixVector(Sff1, phi);
+    }
+    s += '## ';
+    for (let i = 0; i < psc1.length; i++) {
+      const mag = typeof psc1[i].abs === 'function' 
+        ? psc1[i].abs() 
+        : Math.hypot(psc1[i].re, psc1[i].im);
+      s += mag.toFixed(6) + ' ';
+    }
+    s += '\n';
+  }
           // surface incident pressure and normal velocity
           for (var i = 0; i < phi.length; i++) {
             s += '#' + (i + 1) +
@@ -14552,6 +14661,7 @@ if(solver==5 || solver==6 || solver==7) { // webgpu solvers
               ' ' + (phi[i].im).toFixed(6) + '\n';
           }
         }
+  } // end of if_not_in_t_matrix - else 
 
         postMessage(JSON.stringify(s));
         LBS.push([(th0 + 180) % 360, ph0, lbs]);
