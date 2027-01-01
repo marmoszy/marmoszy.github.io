@@ -1828,7 +1828,7 @@ if (matches.length > 1) {
 var hcolor = isAveraged ? "#2bba96" : "#2b7bba";
 if(color!=undefined) hcolor=color;
 
-var hidx = 2;
+var hidx = datasets.length>2?2:0;
 // var ping_angle = 270; // !! --- note for svg arc coding - it is North --- !!
 // var tilt_range =[360, 180, 120, 60];  // moved to global section
 const hlayers = [];
@@ -2324,6 +2324,9 @@ document.onkeydown = async function(e) {
   if(e.keyCode==72 && e.ctrlKey && !e.shiftKey) { // ctrl H
 	  e.preventDefault(); alert(about);
   }
+  if(e.keyCode==72 && e.ctrlKey && e.shiftKey) { // ctrl-shift H
+	  e.preventDefault(); e.stopPropagation(); history(); 
+  }
   if(e.keyCode==70 && e.ctrlKey && e.shiftKey) { // ctrl-shift F
 	e.preventDefault(); var e=document.getElementById("r2"); 
         var d=parseFloat(e.value)+0.1;
@@ -2448,6 +2451,25 @@ document.onkeydown = async function(e) {
   }	
   update();  
 };
+
+var history_idx = 0;
+
+function history() {
+  var n = txtContent.length;
+  //console.log("History length: " + n + " ("+history_idx+")");
+  if( (n - history_idx) > 1) {
+    history_idx += 1;
+  } else {
+    history_idx = 0;
+  }
+  if(n>1) {
+    document.getElementById("msh").value = mshContent.at(-history_idx-1);
+    document.getElementById("txt").value = txtContent.at(-history_idx-1);
+    document.getElementById("txt2").value = txt2Content.at(-history_idx-1);
+    document.getElementById("svg").outerHTML = svgCollection.at(-history_idx-1);
+    document.getElementById("svg1").outerHTML = svgCollection1.at(-history_idx-1);
+  }
+}
 
 document.oncopy0 = function(e) {
   var ta = document.getElementById('ta');
@@ -4153,6 +4175,7 @@ ctrl-shift V - change solVer`;
 // ctrl-shift T - change Type of object: 0-soft, 1-hard, ...
 // ctrl-shift D - calculation Disable/enable: 0-enable, 1-disable
 // ctrl-shift O - Open target select options
+// ctrl-shift H - History 
 
 function select0() {
     var d = document.getElementById("target").value.replaceAll('|','\n');
@@ -6583,9 +6606,8 @@ async function change1() {
        document.getElementById("txt2").value = txt2Content.join('\n');
        plot();
        //if(confirm("Add histogram plot?")) {
-debugger;
-         clear_img();
-         hist_plot(document.getElementById("txt").value, true, '#cc0055'); //true:nochange in txt2
+       clear_img();
+       hist_plot(document.getElementById("txt").value, true,'#cc0055'); //true:nochange in txt2
        //}
     }
     document.getElementById("obj").value = objString;
@@ -6996,7 +7018,7 @@ function hist_plot(s, append = false, color=undefined) {
     return; 
   }
   hists = TS_PDF(s); // global
-  var s1 = "# mm-bem-TS_PDF:\n# p_TS(TS) "+(!append?"":"averaged ");
+  var s1 = "# mm-bem-TS_PDF:\n# p_TS(TS) ";
   for(var i=0; i<hists.length; i++) {
     s1 += ' '+hists[i].name;
   }
@@ -7353,7 +7375,9 @@ use_tmatrix: use_tmatrix, Tmatrix: Tmatrix,
                 if(method==2 && fx.length>10000 && navigator.gpu) solver=6;
                 if((solver==5 || solver==6 || solver==7) && !navigator.gpu) solver=3;
                 if((Tmtx>0 || f0<0 || rest.band>0 ) && tmatrix_file) {
-			document.getElementById("txt").value="Selected scan mode not for T-matrix file!"
+		  document.getElementById("txt").value="Selected scan mode not for T-matrix file!"
+                } else if (vx.length==0) {
+			document.getElementById("txt").value="Nothing to calculate!";
                 } else 
 		if(fx.length<=((solver==5 || solver==6||solver==7)?256000:solver==4?22250:solver==3?12250:10000)) {
 			worker.postMessage(JSON.stringify([lines,th,f0,c0,ph,rr,m,solver,rest]));
@@ -8657,8 +8681,12 @@ function latlon_sphere(R = 1, latSteps = 18, lonSteps = 36) {
   return [vx, fx];
 }
 
+function nothing() {
+  return [[],[]];
+}
+
 // createFibonacciDisjointMesh
-function fsphere(sphereRadius = 1, nPoints = 200, fillFactor = 0.7, randomRotation = false) {
+function fsphere(sphereRadius = 0.01, nPoints = 200, fillFactor = 0.7, randomRotation = false) {
   const vx = [], fx = [];
   if(nPoints<50) nPoints *=50;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -9547,8 +9575,8 @@ onmessage = function(e) {
 
         wasm = result.instance;
 	heap = new Float64Array(memory.buffer);
-	console.log(wasm.exports);
-	console.log("wasm memory:",memory.buffer.byteLength/1024/1024,"MB");
+	//console.log(wasm.exports);
+	//console.log("wasm memory:",memory.buffer.byteLength/1024/1024,"MB");
 
 	//gauss = result.instance.exports.gauss;
 	//gauss_factor = result.instance.exports.gauss_factor;
