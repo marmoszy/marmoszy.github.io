@@ -1023,6 +1023,7 @@ The calculation of chirp response of two vertical spheres. The pulse bandwidth d
 -->
   <option value="5">soft inside fluid</option>
   <option value="6">soft and hard</option>
+  <option value="7">soft and fluid</option>
 <!--
   <option value="6">hard inside fluid</option>
   <option value="7">soft and hard inside fluid</option>
@@ -1165,7 +1166,7 @@ onchange="nf_r2=parseFloat(this.value);document.getElementById('nf_r2').textCont
 <a href="https://www.upv.es/en"><img style="height:52px;float:right" src="marca_UPV_espacio_reducido.svg" title="iparjona@upvnet.upv.es
 vespinos@fis.upv.es
 anlave@doctor.upv.es" onerror="this.style.display='none';"></a>
-<p title="(30.12.2026)" style="text-align:center">mm-bem v3.33 (2025-2026)</p>
+<p title="(1.1.2027)" style="text-align:center">mm-bem v3.34 (2025-2027)</p>
 
 		</td>
 	</tr>
@@ -14032,6 +14033,89 @@ function makeSoftInFluidMFS_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04,
     return [matA, f3, x1_in, x_row_3N, x_col_3N];
 }
 
+function makeSoftAndFluidBEM_ACA(x1, s1, x2, n2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
+    const N = x1.length;
+    const M = x2.length;
+    const k2 = k / h;
+    // 1. Scaling to keep all blocks well-conditioned for GMRES & ACA (handles g < 1 safely)
+    const scaleInt = g < 1.0;
+    const gTop = scaleInt ? -g : -1.0;
+    const gBot = scaleInt ? -1.0 : (-1.0 / g);
+    // Precompute sqrt(area) for row-scaling of block 2
+    const sqrtS2 = s2.map(a => Math.sqrt(a));
+   // 2. RHS vector f3 of length (N + 2M)
+    const b0 = pinc(x1, k, d);
+    const b1 = pinc(x2, k, d);
+    const db1 = grad_b(b1, n2, d, k).map((val, idx) => ({
+        re: val.re * sqrtS2[idx],im: val.im * sqrtS2[idx] }));
+    const f3 = [...b0, ...b1, ...db1];
+    // 3. Spatial coordinates for H-matrix clustering in bem_aca_gmres_wasm1
+    const x_ext    = [...x1, ...x2];
+    const x_row_3N = [...x1, ...x2, ...x2];
+    const x_col_3N = [...x1, ...x2, ...x2];
+
+    function evalKernel(xi, xj, ni, wn, isGrad, isSamePatch, area, jumpSign) {
+        if (isSamePatch) {
+            if (!isGrad) {
+                return { re: TRI_SELF_CONST / Math.sqrt(area), im: wn * INV_4PI };
+            } else {
+                // Row-scaled jump term: (jumpSign / area) * sqrt(area) = jumpSign / sqrt(area)
+                return { re: jumpSign / Math.sqrt(area), im: 0 };
+            }
+        }
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-24) return { re: 0, im: 0 };
+        const r = Math.sqrt(r2);
+        const inv = INV_4PI / r;
+        const gre = Math.cos(wn * r) * inv, gim = Math.sin(wn * r) * inv;
+        if (!isGrad) return { re: gre, im: gim };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const cre = -rdotn / r2, cim = (wn * rdotn) / r;
+        return { re: gre * cre - gim * cim, im: gre * cim + gim * cre };
+    }
+    // 4. On-the-fly matrix entry callback (row, col) -> { re, im }
+    function matA(row, col) {
+        // Row blocks: 0 = soft p on x1 [0..N-1], 1 = fluid p on x2 [N..N+M-1], 2 = fluid v on x2 [N+M..N+2M-1]
+        // Col blocks: 0 = q0 on x1 [0..N-1],    1 = q1 ext on x2 [N..N+M-1], 2 = q2 int on x2 [N+M..N+2M-1]
+        const rBlk = row < N ? 0 : (row < N + M ? 1 : 2);
+        const cBlk = col < N ? 0 : (col < N + M ? 1 : 2);
+        const i = rBlk === 0 ? row : (rBlk === 1 ? row - N : row - (N + M));
+        const j = cBlk === 0 ? col : (cBlk === 1 ? col - N : col - (N + M));
+        if (rBlk === 0) { // Soft pressure condition on x1
+            if (cBlk === 2) return { re: 0, im: 0 };
+            const src = cBlk === 0 ? x1[j] : x2[j];
+            const same = (cBlk === 0) && (i === j);
+            return evalKernel(x1[i], src, null, k, false, same, s1[i], 0);
+        }
+        if (rBlk === 1) { // Fluid pressure continuity on x2
+            if (cBlk === 0) {
+                return evalKernel(x2[i], x1[j], null, k, false, false, 0, 0);
+            }
+            const same = (i === j);
+            const wn = cBlk === 1 ? k : k2;
+            const v = evalKernel(x2[i], x2[j], null, wn, false, same, s2[i], 0);
+            if (cBlk === 1) return v;
+            return { re: v.re * gTop, im: v.im * gTop };
+        }
+        // rBlk === 2: Fluid normal velocity continuity on x2 (row-scaled by sqrt(s2[i]))
+        const sc = sqrtS2[i];
+        if (cBlk === 0) {
+            const v = evalKernel(x2[i], x1[j], n2[i], k, true, false, 0, 0);
+            return { re: v.re * sc, im: v.im * sc };
+        }
+        const same = (i === j);
+        const wn = cBlk === 1 ? k : k2;
+        const jumpSign = cBlk === 1 ? -0.5 : 0.5;
+        const v = evalKernel(x2[i], x2[j], n2[i], wn, true, same, s2[i], jumpSign);
+        if (cBlk === 1) {
+            return same ? v : { re: v.re * sc, im: v.im * sc };
+        }
+        const totalScale = same ? gBot : (gBot * sc);
+        return { re: v.re * totalScale, im: v.im * totalScale };
+    }
+    return [matA, f3, x_ext, x_row_3N, x_col_3N];
+}
 
 ` + solve.toString() + geometry.toString() + ffpoints.toString() + cmvmul.toString()
   + softinfluid_Ab2.toString() + grad_Arect.toString() + grad_b.toString()
@@ -14059,7 +14143,7 @@ async function wasm_soft_worker(lines, th, f0, c0, ph, rr, method, solver, rest)
 	solver = 3;
   }
 
-  if(obj_type==4 || obj_type==5) { // if soft in fluid - only ACA-GMRES
+  if(obj_type==4 || obj_type==5 || obj_type==6) { // if soft in fluid, soft and hard, soft and fluid - only ACA-GMRES implemented
         solver = 3;
   }
 
@@ -14124,13 +14208,13 @@ for(var mi = 0; mi < mm; mi++) {
   x2 = x; // for LDLt & BEM
   //var {x, x2} = generateMfsPoints(v, e, 0);
 */
-  var isPair = (obj_type == 4 || obj_type == 5);
+  var isPair = (obj_type == 4 || obj_type == 5 || obj_type == 6);
   if(isPair && meshes.length==mi+1) { // add artificial two times larger mesh
     var { v, e } = meshes[mi];
     var v2 = [];
     for(var i=0; i<v.length; i++) {
        if(obj_type==4) v2.push([2*v[i][0], 2*v[i][1], 2*v[i][2]]);
-       if(obj_type==5) v2.push([v[i][0], v[i][1], v[i][2]-0.05]);
+       if(obj_type==5 || obj_type==6) v2.push([v[i][0], v[i][1], v[i][2]-0.05]);
     }
     meshes.push({v:v2,e}); 
   }
@@ -14362,8 +14446,19 @@ for(var mi = 0; mi < mm; mi++) {
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
 
-if (obj_type < 2 || obj_type==5) { // for soft (0) or hard (1) — f is already prepared
-console.log("Object type: ",obj_type);
+if (obj_type < 2 || obj_type==5 || obj_type==6) { // soft(0) or hard(1) — f is already prepared
+    console.log("Object type: ",obj_type);
+    if(obj_type==6) {
+      var [x1, n1, s1] = geometry(pair[0].v, pair[0].e); // 0: Soft
+      var [x2, n2, s2] = geometry(pair[1].v, pair[1].e); // 1: Fluid
+      const [matA, f3, x_ext, x_row_3N, x_col_3N] =
+        makeSoftAndFluidBEM_ACA(x1, s1, x2, n2, s2, k, d, g, h);
+      const phi_full = bem_aca_gmres_wasm1(x_row_3N, x_col_3N, f3, matA);
+      phi = phi_full.slice(0, x_ext.length);
+      x = x_ext;
+      f = f3.slice(0, x_ext.length);
+console.log("ACA obj_type=6: ",phi.length," ",x.length," ",f.length,x,phi,f); 
+    } else 
     if(obj_type==5) {
   //[sphere(0.01905,4)];[sphere(0.01905,4),[0.01905*2.5,0,0],'type=5,solver=3']
   //[sphere(0.01905,4),[-0.01905*2,0,0]];[sphere(0.01905,4),[0.01905*2,0,0],'type=5,solver=3']
@@ -14760,6 +14855,8 @@ console.log("Inside Sff1 -> |phi[0]|:", Math.hypot(phi[0].re, phi[0].im),
     s += '\n';
   }
           // surface incident pressure and normal velocity
+console.log("near field info: ",phi.length," ",x.length," ",f.length,x,phi,f); 
+
           for (var i = 0; i < phi.length; i++) {
             s += '#' + (i + 1) +
               ' ' + (f[i].re).toFixed(6) +
