@@ -13973,7 +13973,7 @@ function computeSphericalBesselAndNeumann(nMax, x, jn, yn) {
 
 // ---
 
-function makeSoftInFluidMFS_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
+function makeSoftInFluidMFS_ACA0(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
     const N = x1.length;
     const M = x2.length;
     const k2 = k / h;
@@ -14032,6 +14032,104 @@ function makeSoftInFluidMFS_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04,
     }
     return [matA, f3, x1_in, x_row_3N, x_col_3N];
 }
+
+function makeSoftInFluidBEM_ACA(x1, n1, s1, x2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
+    const N = x1.length; // Outer fluid boundary Gamma_1
+    const M = x2.length; // Inner soft bladder Gamma_0
+    const k2 = k / h;
+
+    // 1. Scaling for g < 1 and A_1^(1/2)
+    const scaleInt = g < 1.0;
+    const gTop = scaleInt ? -g : -1.0;
+    const gBot = scaleInt ? -1.0 : (-1.0 / g);
+    const sqrtS1 = s1.map(a => Math.sqrt(a));
+
+    // 2. RHS vector f of length (M + 2N): [0 (M); f_soft (N); sqrt(A_1) * f_hard (N)]
+    function _pinc(pts) {
+        const len = pts.length, out = new Array(len);
+        for (let i = 0; i < len; i++) {
+            const phase = k * (pts[i][0]*d[0] + pts[i][1]*d[1] + pts[i][2]*d[2]);
+            out[i] = { re: -Math.cos(phase), im: -Math.sin(phase) };
+        }
+        return out;
+    }
+
+    const zerosM = new Array(M).fill({ re: 0, im: 0 });
+    const f_soft = _pinc(x1);
+    const f_hard = grad_b(f_soft, n1, d, k).map((val, idx) => ({
+        re: val.re * sqrtS1[idx],
+        im: val.im * sqrtS1[idx]
+    }));
+    const f = [...zerosM, ...f_soft, ...f_hard];
+
+    // 3. Spatial coordinates for H-matrix clustering in bem_aca_gmres_wasm1
+    const x_row_3N = [...x2, ...x1, ...x1];
+    const x_col_3N = [...x2, ...x1, ...x1];
+
+    function evalKernel(xi, xj, ni, wn, isGrad, isSamePatch, area, jumpSign) {
+        if (isSamePatch) {
+            if (!isGrad) {
+                return { re: TRI_SELF_CONST / Math.sqrt(area), im: wn * INV_4PI };
+            } else {
+                // Row-scaled jump term: (jumpSign / area) * sqrt(area) = jumpSign / sqrt(area)
+                return { re: jumpSign / Math.sqrt(area), im: 0 };
+            }
+        }
+        const dx = xi[0] - xj[0], dy = xi[1] - xj[1], dz = xi[2] - xj[2];
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-24) return { re: 0, im: 0 };
+        const r = Math.sqrt(r2);
+        const inv = INV_4PI / r;
+        const gre = Math.cos(wn * r) * inv, gim = Math.sin(wn * r) * inv;
+        if (!isGrad) return { re: gre, im: gim };
+        const rdotn = dx * ni[0] + dy * ni[1] + dz * ni[2];
+        const cre = -rdotn / r2, cim = (wn * rdotn) / r;
+        return { re: gre * cre - gim * cim, im: gre * cim + gim * cre };
+    }
+
+    // 4. On-the-fly matrix entry callback (row, col) -> { re, im }
+    function matA(row, col) {
+        // Row blocks: 0 = inner soft p on x2 [0..M-1], 1 = outer p on x1 [M..M+N-1], 2 = outer v on x1 [M+N..M+2N-1]
+        // Col blocks: 0 = q0 on x2 [0..M-1],          1 = q1 ext on x1 [M..M+N-1], 2 = q2 int on x1 [M+N..M+2N-1]
+        const rBlk = row < M ? 0 : (row < M + N ? 1 : 2);
+        const cBlk = col < M ? 0 : (col < M + N ? 1 : 2);
+        const i = rBlk === 0 ? row : (rBlk === 1 ? row - M : row - (M + N));
+        const j = cBlk === 0 ? col : (cBlk === 1 ? col - M : col - (M + N));
+
+        if (rBlk === 0) { // Row 0: Pressure-release condition on inner soft bladder Gamma_0 (x2)
+            if (cBlk === 1) return { re: 0, im: 0 };
+            const src = cBlk === 0 ? x2[j] : x1[j];
+            const same = (cBlk === 0) && (i === j);
+            return evalKernel(x2[i], src, null, k2, false, same, s2[i], 0);
+        }
+
+        if (rBlk === 1) { // Row 1: Pressure continuity on outer skin Gamma_1 (x1)
+            if (cBlk === 1) {
+                return evalKernel(x1[i], x1[j], null, k, false, i === j, s1[i], 0);
+            }
+            const src = cBlk === 0 ? x2[j] : x1[j];
+            const same = (cBlk === 2) && (i === j);
+            const v = evalKernel(x1[i], src, null, k2, false, same, s1[i], 0);
+            return { re: v.re * gTop, im: v.im * gTop };
+        }
+
+        // rBlk === 2: Normal velocity continuity on Gamma_1 (x1), row-scaled by sqrt(s1[i])
+        const sc = sqrtS1[i];
+        if (cBlk === 1) {
+            const same = (i === j);
+            const v = evalKernel(x1[i], x1[j], n1[i], k, true, same, s1[i], -0.5);
+            return same ? v : { re: v.re * sc, im: v.im * sc };
+        }
+        const src = cBlk === 0 ? x2[j] : x1[j];
+        const same = (cBlk === 2) && (i === j);
+        const v = evalKernel(x1[i], src, n1[i], k2, true, same, s1[i], 0.5);
+        const totalScale = same ? gBot : (gBot * sc);
+        return { re: v.re * totalScale, im: v.im * totalScale };
+    }
+
+    return [matA, f, x_row_3N, x_col_3N];
+}
+
 
 function makeSoftAndFluidBEM_ACA(x1, s1, x2, n2, s2, k, d = [0, -1, 0], g = 1.04, h = 1.04) {
     const N = x1.length;
@@ -14446,8 +14544,7 @@ for(var mi = 0; mi < mm; mi++) {
           } else if (solver == 3) {
             //phi = acagmres1Wasm(v, e, f, k);
 
-if (obj_type < 2 || obj_type==5 || obj_type==6) { // soft(0) or hard(1) — f is already prepared
-    console.log("Object type: ",obj_type);
+if (obj_type < 2 || obj_type==5 || obj_type==6) {// soft or/and hard, f is already prepared
     if(obj_type==6) {
       var [x1, n1, s1] = geometry(pair[0].v, pair[0].e); // 0: Soft
       var [x2, n2, s2] = geometry(pair[1].v, pair[1].e); // 1: Fluid
@@ -14457,7 +14554,6 @@ if (obj_type < 2 || obj_type==5 || obj_type==6) { // soft(0) or hard(1) — f is
       phi = phi_full.slice(0, x_ext.length);
       x = x_ext;
       f = f3.slice(0, x_ext.length);
-console.log("ACA obj_type=6: ",phi.length," ",x.length," ",f.length,x,phi,f); 
     } else 
     if(obj_type==5) {
   //[sphere(0.01905,4)];[sphere(0.01905,4),[0.01905*2.5,0,0],'type=5,solver=3']
@@ -14521,8 +14617,21 @@ console.log("ACA obj_type=6: ",phi.length," ",x.length," ",f.length,x,phi,f);
     //const Q_2N = bem_aca_gmres_wasm1(x_row_2N, x_col_2N, f2, matA_fluid);
     //const Q_2N = solve(matA_fluid, f2);
     phi = Q_2N.slice(0, x.length);
-} else if (obj_type==4) { // soft inside fluid (type 4): x[0]-soft bladder, x[1]-outer fluid skin
-  console.log("soft inside fluid mode:"," isPair=",isPair," pair.length=",pair.length);
+} else if (obj_type==4) { // soft inside fluid (type 4)
+    console.log("soft inside fluid mode:"," isPair=",isPair," pair.length=",pair.length);
+
+/*
+    var [x1, n1, s1] = geometry(pair[1].v, pair[1].e); // Outer fluid boundary (N)
+    var [x2, n2, s2] = geometry(pair[0].v, pair[0].e); // Inner soft bladder (M)
+    const [matA, f3, x_row_3N, x_col_3N] = makeSoftInFluidBEM_ACA(x1,n1,s1, x2,s2, k,d, g,h);
+    const phi_full = bem_aca_gmres_wasm1(x_row_3N, x_col_3N, f3, matA);
+    const M = x2.length; // Only q1 on the outer x1 radiates into the exterior medium k:
+    const N = x1.length;
+    phi = phi_full.slice(M, M + N);
+    x = x1;
+    f = f3.slice(M, M + N);
+*/
+
   if(1) {
     var vx1 = pair[0].v;
     var fx1 = pair[0].e;
@@ -14625,6 +14734,7 @@ console.log("ACA obj_type=6: ",phi.length," ",x.length," ",f.length,x,phi,f);
     phi = Q_3N.slice(M, M + N);
     x = x1;
 
+
 /*
     var vx1 = pair[0].v;
     var fx1 = pair[0].e;
@@ -14654,9 +14764,11 @@ console.log("ACA obj_type=6: ",phi.length," ",x.length," ",f.length,x,phi,f);
     const Q_total = solve(matA_sif, rhs_total);
     phi = Q_total.slice(0, N1);
 */
-  }
-}
 
+
+  }
+
+}
           } else if (solver == 4) {
             phi = ldlt1Wasm(f);       // only for symmetric matrices
           } else if (solver == 5) {
@@ -14855,7 +14967,6 @@ console.log("Inside Sff1 -> |phi[0]|:", Math.hypot(phi[0].re, phi[0].im),
     s += '\n';
   }
           // surface incident pressure and normal velocity
-console.log("near field info: ",phi.length," ",x.length," ",f.length,x,phi,f); 
 
           for (var i = 0; i < phi.length; i++) {
             s += '#' + (i + 1) +
